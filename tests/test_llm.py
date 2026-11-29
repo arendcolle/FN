@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from fn import config
 from fn.contracts import Chips, PagePeople, ParseIn, ParseOut
@@ -24,6 +24,7 @@ from fn.llm import (
     ClaudeCli,
     FixtureLLM,
     FixtureMissing,
+    LLMCallError,
     TagError,
     from_settings,
     prompt_sha,
@@ -35,6 +36,7 @@ from fn.steps import StepContext, fan_out, run_step
 from fn.worker import Worker
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
+API_KEY = "sk-ant-test-0123456789"
 GOOD = {
     "is_error": False, "total_cost_usd": 0.0004, "modelUsage": {"claude-haiku-5-5": {}},
     "usage": {"input_tokens": 2, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 3, "output_tokens": 9},
@@ -123,6 +125,46 @@ class LLMTest(unittest.TestCase):
         step = self.store.list_steps(search.id)[0]
         self.assertEqual((step.cost_usd, step.tokens_in, step.tokens_out, step.model),
                          (0.0004, 105, 9, "claude-haiku-5-5"))
+
+    def test_an_api_key_reaches_the_cli_and_bills_the_api(self):
+        """With a key in the settings the child env holds ANTHROPIC_API_KEY and billing is api.
+
+        Without one the env holds no key, also when the host sets one, and billing is subscription.
+        """
+        for key, billing in ((SecretStr(API_KEY), "api"), (None, "subscription")):
+            cli = ClaudeCli(self.dev.model_copy(update={"anthropic_api_key": key}))
+            proc = FakeProc(json.dumps(GOOD))
+            with self.subTest(billing=billing), mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "host-key"}), \
+                    mock.patch("fn.llm.Popen", proc), mock.patch("fn.llm.current_recorder"):
+                result = cli.structured("parse", {"question": "q"}, Chips)
+                self.assertEqual(proc.kwargs["env"].get("ANTHROPIC_API_KEY"), API_KEY if key else None)
+                self.assertEqual(result.billing, billing)
+
+    def test_a_cli_error_that_echoes_the_api_key_never_holds_it(self):
+        """No part of the key is in the raised error or the recorded call, also where the error text is cut short."""
+        cli = ClaudeCli(self.dev.model_copy(update={"anthropic_api_key": SecretStr(API_KEY)}))
+        proc = FakeProc(json.dumps({"is_error": True, "result": f"bad key {API_KEY}"}),
+                        stderr="x" * 490 + API_KEY, returncode=1)
+        with mock.patch("fn.llm.Popen", proc), mock.patch("fn.llm.current_recorder") as recorder, \
+                self.assertRaises(LLMCallError) as raised:
+            cli.structured("parse", {"question": "q"}, Chips)
+        recorded = recorder.return_value.record.call_args.kwargs["error"]
+        for text in (str(raised.exception), raised.exception.stderr, recorded):
+            self.assertNotIn(API_KEY[:10], text)
+
+    def test_from_env_takes_the_anthropic_key_from_its_env_var_only(self):
+        """The Keychain never supplies the Anthropic key. A blank env var counts as unset.
+
+        A key from the env var is trimmed and is one of the secrets redact() removes.
+        """
+        for value, expected in ((None, None), ("", None), (" \r\n", None), (f"{API_KEY}\r\n", API_KEY)):
+            env = {} if value is None else {"ANTHROPIC_API_KEY": value}
+            with self.subTest(value=value), mock.patch.dict("os.environ", env, clear=True), \
+                    mock.patch("fn.config.keychain", return_value="from-keychain"):
+                settings = config.from_env()
+                key = settings.anthropic_api_key
+                self.assertEqual(key and key.get_secret_value(), expected)
+        self.assertIn(API_KEY, settings.secrets())
 
     def test_cli_error_result_raises_with_stderr(self):
         """A result with is_error raises LLMCallError carrying the return code and stderr, stored on the step."""

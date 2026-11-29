@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from fn.config import Settings
 from fn.contracts import LLMResult
-from fn.steps import current_recorder
+from fn.steps import current_recorder, redact
 
 PROMPTS = Path(__file__).parent / "prompts"
 CLI_ENV = ("PATH", "HOME", "USER", "LANG", "TMPDIR")
@@ -84,13 +84,14 @@ def proc_slots(limit: int) -> threading.BoundedSemaphore:
 
 
 class ClaudeCli:
-    """Calls `claude -p` on the owner's subscription; the user turn goes to stdin, never argv."""
+    """Calls `claude -p` on the API key if set, else the subscription; the user turn goes to stdin, never argv."""
 
     def __init__(self, settings: Settings, model: str = MODEL):
         if settings.env == "test":
             raise RuntimeError("ClaudeCli refuses to run under FN_ENV=test; use FixtureLLM in replay mode")
         self.model = model
         self.slots = proc_slots(settings.llm_procs)
+        self.api_key, self.secrets = settings.anthropic_api_key, settings.secrets()
 
     def argv(self, system: str, schema_text: str, tools: str = "") -> list[str]:
         return [
@@ -99,6 +100,13 @@ class ClaudeCli:
             "--setting-sources=", "--strict-mcp-config", "--no-session-persistence",
             f"--system-prompt={system}",
         ]
+
+    def child_env(self) -> dict[str, str]:
+        """The CLI's environment: this process's CLI_ENV variables, plus the API key when one is set."""
+        env = {k: os.environ[k] for k in CLI_ENV if k in os.environ}
+        if self.api_key:
+            env["ANTHROPIC_API_KEY"] = self.api_key.get_secret_value()
+        return env
 
     def structured[T: BaseModel](self, task: str, data: dict[str, str], schema: type[T]) -> LLMResult[T]:
         """Run the task prompt over data and return the schema-checked answer.
@@ -114,16 +122,16 @@ class ClaudeCli:
 
             def fail(message: str, returncode: int | None, stderr: str) -> LLMCallError:
                 ms = round((time.monotonic() - started) * 1000)
-                error = LLMCallError(message, returncode, stderr, ms)
+                # Redact before LLMCallError cuts stderr short, which would leave part of a key unmatched.
+                error = LLMCallError(redact(message, self.secrets), returncode, redact(stderr, self.secrets), ms)
                 recorder.record("llm", f"{task} {sha[:12]}: {user}", ms, status=returncode, error=str(error),
                                 model=self.model, prompt_sha=sha)
                 return error
 
-            env = {k: os.environ[k] for k in CLI_ENV if k in os.environ}
             try:
                 proc = Popen(
                     self.argv(system, schema_text, TOOLS.get(task, "")), stdin=PIPE, stdout=PIPE, stderr=PIPE,
-                    text=True, env=env, start_new_session=True,
+                    text=True, env=self.child_env(), start_new_session=True,
                 )
             except OSError as exc:
                 raise fail("claude could not start", None, str(exc)) from exc
@@ -153,7 +161,8 @@ class ClaudeCli:
                             tokens_out=usage.get("output_tokens", 0), cost_usd=cost, model=model, prompt_sha=sha)
             return LLMResult[schema](
                 value=schema.model_validate(payload["structured_output"]), model=model, cost_usd=cost,
-                tokens_in=tokens_in, tokens_out=usage.get("output_tokens", 0), billing="subscription",
+                tokens_in=tokens_in, tokens_out=usage.get("output_tokens", 0),
+                billing="api" if self.api_key else "subscription",
             )
 
 
