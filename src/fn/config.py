@@ -26,6 +26,7 @@ class Settings(BaseModel):
     openalex_api_key: SecretStr | None = None
     parallel_api_key: SecretStr | None = None
     apify_token: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
     linkedin_live: bool = False
     linkedin_auto: bool = False
     llm_workers: int = Field(12, ge=1)
@@ -60,6 +61,7 @@ def keychain(name: str) -> str | None:
 def from_env(server: bool = False) -> Settings:
     """Settings from FN_* env vars; each key from the env var of its field name in capitals, else the Keychain.
 
+    The Anthropic key comes from its env var only.
     The staff server (server=True) runs the LinkedIn lane on its own unless FN_LINKEDIN=0.
     """
     env = os.environ
@@ -78,6 +80,8 @@ def from_env(server: bool = False) -> Settings:
         "openalex_api_key": secret("OPENALEX_API_KEY"),
         "parallel_api_key": secret("PARALLEL_API_KEY"),
         "apify_token": secret("APIFY_TOKEN"),
+        # No Keychain fallback: its key may belong to another project, and local runs stay on the subscription.
+        "anthropic_api_key": env.get("ANTHROPIC_API_KEY", "").strip() or None,
         "linkedin_live": env.get("FN_LINKEDIN") == "1",
         "linkedin_auto": server and env.get("FN_LINKEDIN") != "0",
         "llm_workers": env.get("FN_LLM_WORKERS"),
