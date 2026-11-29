@@ -2,11 +2,11 @@
 
 ## TL;DR
 
-Today `fn-score` counts gold picks, kept people, doubles and the share of cards with a topic word or a place. Nobody judges whether the first ten people are worth inviting. This note adds that judgement: 14 new questions in Paul's voice that ask for business people and professionals, and a rubric that three judges apply to each of the first 20 cards. The hill-climbing target is the number of invitable people in the first 10 (I10), summed over the 10 development questions. The 4 held-out questions and the existing gold gates guard against overfitting. "Drastically better" means I10 at least doubles from a baseline still to be measured, with at least 3 invitable people in the first 10 on 8 of 10 development questions. The questions also exist as JSON with the same fields, for the harness that runs them.
+Today `lionet-score` counts gold picks, kept people, doubles and the share of cards with a topic word or a place. Nobody judges whether the first ten people are worth inviting. This note adds that judgement: 14 new questions in Paul's voice that ask for business people and professionals, and a rubric that three judges apply to each of the first 20 cards. The hill-climbing target is the number of invitable people in the first 10 (I10), summed over the 10 development questions. The 4 held-out questions and the existing gold gates guard against overfitting. "Drastically better" means I10 at least doubles from a baseline still to be measured, with at least 3 invitable people in the first 10 on 8 of 10 development questions. The questions also exist as JSON with the same fields, for the harness that runs them.
 
 ## What is measured today and what is missing
 
-`src/fn/score.py` reports, per stored search: gold picks at positions 10, 20 and 50, people kept, doubles, card fields filled, topic word found, place inside or outside, and which lanes found each card. On the final snapshot (replay, 31 searches, scorecard read from the last round's run) the first 20 cards were:
+`src/lionet/score.py` reports, per stored search: gold picks at positions 10, 20 and 50, people kept, doubles, card fields filled, topic word found, place inside or outside, and which lanes found each card. On the final snapshot (replay, 31 searches, scorecard read from the last round's run) the first 20 cards were:
 
 - found only by OpenAlex: 0.43
 - found only by seed lists: 0.36
@@ -114,7 +114,7 @@ For the non-researcher share, a card counts as a researcher when its role is an 
 
 ## List-level numbers
 
-Per question, from the first 20 cards in the order FN shows them:
+Per question, from the first 20 cards in the order Lionet shows them:
 
 | Number | Definition |
 | --- | --- |
@@ -143,7 +143,7 @@ Before a run, each judge scores the worked examples above. A judge that misses m
 The target is total I10 over the 10 dev questions. It is the number closest to Paul's job: how many people on the first screen he could write to. M10 breaks ties between versions with equal I10. Guards that must not get worse:
 
 - held-out I10 total (catches overfitting to the dev questions)
-- gold picks in the first 20 from `fn-score` (13 of 99 on the final snapshot)
+- gold picks in the first 20 from `lionet-score` (13 of 99 on the final snapshot)
 - pairs of one person in a first 20 and labelled-different pairs on one card, as gated today
 
 Proposed pass lines for "drastically better" against the baseline B, measured on current main:
@@ -162,9 +162,9 @@ The lines above 30 and 0.70 are a judgement call; the baseline may already excee
 
 ## What a judge may look at, and why
 
-A judge may read only the question with its wishes, the card (role, employer, place, organisations, tie evidence, why line, combined-records line, source links) and the person page FN shows behind it, including the source excerpts stored there. Nothing else.
+A judge may read only the question with its wishes, the card (role, employer, place, organisations, tie evidence, why line, combined-records line, source links) and the person page Lionet shows behind it, including the source excerpts stored there. Nothing else.
 
-- Paul decides from these two screens. A score from the open web would credit FN for facts it never showed him.
+- Paul decides from these two screens. A score from the open web would credit Lionet for facts it never showed him.
 - An open-web judge fills gaps, so a thin card would score as well as a full one. The rubric's job is to punish thin cards.
 - The score must be repeatable. The stored page does not change between judges; the web does.
 - The run stays inside the outside-call limits and sends no person's name to any service.
@@ -173,9 +173,9 @@ Facts the page shows can still be wrong. A separate audit outside the score cove
 
 ## How the benchmark runs
 
-The 14 questions have no stored searches, so the scorecard's replay mode cannot run them yet. Each must run live once on main, recorded with `FN_LLM=record` and the HTTP cache, so later ranking changes can replay. A change to a lane needs new live runs. The cost of 14 live searches in Parallel calls was not checked. One live search took 68 s on the owner's server (progress log).
+The 14 questions have no stored searches, so the scorecard's replay mode cannot run them yet. Each must run live once on main, recorded with `LIONET_LLM=record` and the HTTP cache, so later ranking changes can replay. A change to a lane needs new live runs. The cost of 14 live searches in Parallel calls was not checked. One live search took 68 s on the owner's server (progress log).
 
-Proposed `fn-score` addition: a `judge` command that exports the first 20 cards of each benchmark search with names masked, and a `bench` metric block (M10, I10, I20, NR20, Z10) read back from the judges' JSON. Judging is a model call per card per judge: 14 x 20 x 3 = 840 calls per round, which needs its own budget (not checked).
+Proposed `lionet-score` addition: a `judge` command that exports the first 20 cards of each benchmark search with names masked, and a `bench` metric block (M10, I10, I20, NR20, Z10) read back from the judges' JSON. Judging is a model call per card per judge: 14 x 20 x 3 = 840 calls per round, which needs its own budget (not checked).
 
 ## Not checked
 

@@ -4,7 +4,7 @@ One panel of three ruled on three design decisions on 25 November 2026. Each pan
 
 ## 1. How a profile that Parallel read becomes claims
 
-Options: (R1) FN's page reader as it is, a model call per chunk of the page; (R2) a parser for Parallel's labelled profile text that builds the fields the strict LinkedIn route already turns into claims; (R3) the page reader with a new prompt for profile pages and a 40,000-character limit.
+Options: (R1) Lionet's page reader as it is, a model call per chunk of the page; (R2) a parser for Parallel's labelled profile text that builds the fields the strict LinkedIn route already turns into claims; (R3) the page reader with a new prompt for profile pages and a 40,000-character limit.
 
 Winner: R2, 3 to 0.
 

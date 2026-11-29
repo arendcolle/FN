@@ -2,7 +2,7 @@
 
 Branch `feat/card-actions`. After this task a result card has its buttons, a search shows 50 kept people at a time, skipped people are hidden, and reopening an old search shows who was added since.
 
-Read first: [design.md](../design.md) "What staff decisions do" and "Candidates and the cut"; [panel-records.md](../panel-records.md) records D5 and D6; the plan's section "T10 to T13 provide"; the design system parts PersonCard, ShowMore, FilterBar (the count line) and Banner; the mockup `page-results.html`; the Results strings in `notes/e2e/design-system/STRINGS.md`; and `src/fn/network.py`, `src/fn/present.py`, `src/fn/web/staff.py`, `src/fn/web/parts.py` and `src/fn/web/static/map.js` as they are now.
+Read first: [design.md](../design.md) "What staff decisions do" and "Candidates and the cut"; [panel-records.md](../panel-records.md) records D5 and D6; the plan's section "T10 to T13 provide"; the design system parts PersonCard, ShowMore, FilterBar (the count line) and Banner; the mockup `page-results.html`; the Results strings in `notes/e2e/design-system/STRINGS.md`; and `src/lionet/network.py`, `src/lionet/present.py`, `src/lionet/web/staff.py`, `src/lionet/web/parts.py` and `src/lionet/web/static/map.js` as they are now.
 
 ## What changes
 
@@ -28,7 +28,7 @@ Read first: [design.md](../design.md) "What staff decisions do" and "Candidates 
 - `POST /searches/{id}/people/{person_id}/add`, `/skip`, `/same` (field `match`: the network person) and `/new` (field `match`: stored as not the same). `person_id` is the candidate's person id. The route reads the candidate's hit persons and its rank and section from the stored search and passes them to `network.add`, `network.skip` or `network.merge`, so the event records where the decision was made. Unknown search or person: 404.
 - Undo is `POST /events/{id}/undo`, which exists.
 - A request that carries the header `X-Requested-With: fetch` gets the card's HTML back (200). Any other request is redirected (303) to the results page at the card's anchor, so the buttons work without JavaScript.
-- `GET /searches/{id}/export.csv`: the search's kept, not skipped people through `exporter.csv_text`, named `fn-search-<date>.csv`.
+- `GET /searches/{id}/export.csv`: the search's kept, not skipped people through `exporter.csv_text`, named `lionet-search-<date>.csv`.
 
 ### 3. `results.js` (new static file, loaded on the results page)
 

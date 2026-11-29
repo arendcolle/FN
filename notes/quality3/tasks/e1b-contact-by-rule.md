@@ -6,7 +6,7 @@ The lookup step (task E1, in this worktree, not merged yet) asks the model for a
 
 ## What to build
 
-### `src/fn/extract.py`
+### `src/lionet/extract.py`
 
 - `contacts(person_id: str, source: Source, name: str) -> list[ClaimDraft]` replaces today's `contacts(person_id, source, located, mention)`. It reads `source.text` only:
   - Email: every match of the existing `EMAIL` pattern in the text (searched, not full-matched; trailing punctuation left out). An address is the person's when the surname stands in its local part, or when it starts within `CONTACT_REACH = 300` characters of a place where the text writes the person's name. The surname is the last word of `name_key(name)`, compared with the local part after `name_key` with spaces removed, and counts only when it has 3 letters or more. The name's places in the text are found with the same word-run search `_near` uses for a name (reuse it; do not copy it). At most one email: the first that qualifies, an address with the surname before one that only stands near the name.
@@ -14,7 +14,7 @@ The lookup step (task E1, in this worktree, not merged yet) asks the model for a
   - Each claim has the value as printed, the quote from `_line`, and the date fields of `page_dated(source)`, as today.
 - `PersonMention` loses `email` and `phone`; `died` stays. Remove what only they used.
 
-### `src/fn/prompts/extract_person.md`
+### `src/lionet/prompts/extract_person.md`
 
 The whole file becomes, word for word:
 
@@ -22,7 +22,7 @@ The whole file becomes, word for word:
 Report only the person named in the <person> block, in one entry that gathers what the text says about them. Report a person only when the name the text writes matches that name: the text may write it with initials for the first names, without a middle name, or with the same words in another order. Report nobody else, even though the rules above say to list every person the text names. The entry has one more field. died: the four-digit year the text says this person died, else null. When the text does not name this person, return an empty list.
 ```
 
-### `src/fn/deepen.py`
+### `src/lionet/deepen.py`
 
 - Contact details are stored from every confirmed page of kind `employer` or `own`, for every looked-up person: drop the `pick.contact` condition where claims are stored, and call `extract.contacts(person_id, source, pick.name)` once per confirmed page, not once per mention. `Pick.contact` keeps its one job: it lets a person of the first `CONTACT_TOP` without contact details be picked.
 - `WORKERS` goes away: the lookup calls run `ctx.settings.llm_workers` at once, like every other fan-out.
@@ -48,7 +48,7 @@ The tests this slice added for the old `contacts` and for `PersonMention.email` 
 
 ## Hand check
 
-`uv run python -m unittest` all green. `uv run python -c "from fn import llm; print(llm.system_prompt('extract_person')[-700:])"` ends with the new paragraph. No live call.
+`uv run python -m unittest` all green. `uv run python -c "from lionet import llm; print(llm.system_prompt('extract_person')[-700:])"` ends with the new paragraph. No live call.
 
 ## Not doing
 

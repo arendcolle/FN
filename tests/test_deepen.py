@@ -3,8 +3,8 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from unittest import mock
 
-from fn import deepen, extract, llm, pageread
-from fn.contracts import (
+from lionet import deepen, extract, llm, pageread
+from lionet.contracts import (
     Candidate,
     CardFit,
     Chip,
@@ -20,9 +20,9 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.llm import FixtureMissing
-from fn.steps import StepContext, run_step
-from fn.worker import new_id, now
+from lionet.llm import FixtureMissing
+from lionet.steps import StepContext, run_step
+from lionet.worker import new_id, now
 from tests.helpers import StubHttp, make_db, make_settings
 
 V2 = Chips(topics=[Chip(text="physics", origin="edited")], version=2)
@@ -127,8 +127,8 @@ class DeepenTest(unittest.TestCase):
         self.store.save_candidates(search_id, ranked, [])
         self.llm = LookupLLM(answers or {}, people)
         ctx = StepContext(search_id=search_id, store=self.store, llm=self.llm, http=StubHttp(), now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
-        with mock.patch("fn.pageread.read_all", self.read_all):
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
+        with mock.patch("lionet.pageread.read_all", self.read_all):
             out = run_step(ctx, "deepen", deepen.run, DeepenIn(chips=chips, skip=skip or [], used=used))
         self.step = self.store.list_steps(search_id)[-1]
         return out
@@ -210,7 +210,7 @@ class DeepenTest(unittest.TestCase):
         self.assertEqual(self.llm.calls[1][1]["person"], "Jan Peeters")
 
     def test_a_namesake_page_and_a_claimless_card_give_not_sure_and_nothing(self):
-        """A page that names the person but no fact FN holds attaches nothing, as does any page for a card without claims."""
+        """A page that names the person but no fact Lionet holds attaches nothing, as does any page for a card without claims."""
         other = self.person("Jan Peeters")
         bare = self.person("Eva Maes", claims=False)
         self.serve(URL.format("jan"), "Faculty\nJan Peeters is a chef at Cafe Test.\nMore text.")
@@ -390,7 +390,7 @@ class DeepenTest(unittest.TestCase):
 
     def lookup_ctx(self, search_id: str, http=True) -> StepContext:
         return StepContext(search_id=search_id, store=self.store, llm=self.llm, http=StubHttp() if http else None, now=now,
-                           new_id=new_id, log=logging.getLogger("fn.step"), settings=self.settings)
+                           new_id=new_id, log=logging.getLogger("lionet.step"), settings=self.settings)
 
     def test_one_looks_a_person_up_within_ninety_days_and_run_job_reads_the_id_from_the_question(self):
         """A lookup of 1 day ago does not stop a staff lookup; the job's question names the person it looks up."""
@@ -403,7 +403,7 @@ class DeepenTest(unittest.TestCase):
         job = Search(id="j1", kind="job", question=deepen.job_question(person_id), status="running", code_sha="abc",
                      dirty=False, llm_mode="replay", settings_json="{}", boot_id="boot", created_at=CREATED)
         self.store.create_search(job)
-        with mock.patch("fn.pageread.read_all", self.read_all):
+        with mock.patch("lionet.pageread.read_all", self.read_all):
             deepen.run_job(self.lookup_ctx("j1"), job)
         self.assertEqual(self.looked_up(), ["Jan Peeters"])
         self.assertEqual([(s.step, s.status) for s in self.store.list_steps("j1")], [(deepen.STEP, "ok")])

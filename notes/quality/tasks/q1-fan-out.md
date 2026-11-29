@@ -8,11 +8,11 @@ Measured since the research: four calls at the same time take as long as one cal
 
 ## What to build
 
-1. `steps.fan_out(fn, items, workers) -> list` in `src/fn/steps.py`. It runs `fn(item)` for each item on a thread pool. Each task runs in a copy of the caller's context with a buffer in place of the step's call recorder. The buffer keeps the task's calls in memory and never touches the store. When all tasks have ended, the step thread writes every buffered call into the step's recorder in item order, also when a task raised. The result list has one entry per item, in item order: the return value or the exception.
+1. `steps.fan_out(fn, items, workers) -> list` in `src/lionet/steps.py`. It runs `fn(item)` for each item on a thread pool. Each task runs in a copy of the caller's context with a buffer in place of the step's call recorder. The buffer keeps the task's calls in memory and never touches the store. When all tasks have ended, the step thread writes every buffered call into the step's recorder in item order, also when a task raised. The result list has one entry per item, in item order: the return value or the exception.
 2. Log lines written inside a task stay on the step: `_LogCapture.emit` keeps a record whose recorder is the step's recorder or a buffer of it.
-3. `extract.read_all(ctx, sources)` in `src/fn/extract.py` collects every chunk of every page, calls `fan_out` with the model call, and then checks each answer on the step thread, page by page and chunk by chunk, as `mentions` does today. The four error types `mentions` catches today become the same `chunk` rows and warnings. Any other exception is raised after the buffered calls are written. `mentions(ctx, source)` stays as the one-page form of the same code, so there is one implementation.
-4. `web.people` in `src/fn/lanes/web.py` calls `read_all` once for all stored pages, then writes each page in its own short transaction as today. Store writes and `geo.coordinates` stay on the step thread.
-5. `Settings.llm_workers: int`, env `FN_LLM_WORKERS`, default 6. The step context gives `read_all` the value; find how `ctx` reaches settings today and follow it, or pass the number where the lane is built. With 1 worker the calls run in order on the pool, with the same results.
+3. `extract.read_all(ctx, sources)` in `src/lionet/extract.py` collects every chunk of every page, calls `fan_out` with the model call, and then checks each answer on the step thread, page by page and chunk by chunk, as `mentions` does today. The four error types `mentions` catches today become the same `chunk` rows and warnings. Any other exception is raised after the buffered calls are written. `mentions(ctx, source)` stays as the one-page form of the same code, so there is one implementation.
+4. `web.people` in `src/lionet/lanes/web.py` calls `read_all` once for all stored pages, then writes each page in its own short transaction as today. Store writes and `geo.coordinates` stay on the step thread.
+5. `Settings.llm_workers: int`, env `LIONET_LLM_WORKERS`, default 6. The step context gives `read_all` the value; find how `ctx` reaches settings today and follow it, or pass the number where the lane is built. With 1 worker the calls run in order on the pool, with the same results.
 `llm.py` does not change. The fake models in the tests keep working because they ask `current_recorder()`, which returns the buffer inside a task.
 
 ## What must hold
@@ -41,7 +41,7 @@ Each new test must be seen failing without the change it covers.
 
 ## Hand check
 
-Replay one stored search with web pages on a throwaway var folder (`mkvar.sh q1`, `FN_HTTP=replay FN_LLM=replay`, extract fixtures from `.claude/worktrees/fn-scope-new/tests/fixtures/llm` copied into the worktree's `tests/fixtures/llm`, which git ignores) and paste the web lane's step row and its call order.
+Replay one stored search with web pages on a throwaway var folder (`mkvar.sh q1`, `LIONET_HTTP=replay LIONET_LLM=replay`, extract fixtures from `.claude/worktrees/fn-scope-new/tests/fixtures/llm` copied into the worktree's `tests/fixtures/llm`, which git ignores) and paste the web lane's step row and its call order.
 
 ## Changes to existing tests, approved
 

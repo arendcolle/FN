@@ -7,11 +7,11 @@ from unittest import mock
 import httpx
 from pypdf import PdfReader, PdfWriter
 
-from fn import net, pageread, pdftext
-from fn.contracts import ParseIn, ParseOut
-from fn.pageread import Read, allowed, html_text, page_date, read, read_all, windows
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import net, pageread, pdftext
+from lionet.contracts import ParseIn, ParseOut
+from lionet.pageread import Read, allowed, html_text, page_date, read, read_all, windows
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import StubLLM, make_db, make_settings, pdf_bytes
 
 LONG = "Ada Example leads the Example Labs team on quiet measurement. " * 8
@@ -48,7 +48,7 @@ class PageReadTest(unittest.TestCase):
         search = worker.create_search("question")
         client = net.Client(settings, httpx.MockTransport(self.handle))
         ctx = StepContext(search_id=search.id, store=self.store, llm=None, http=client, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         out = []
         run_step(ctx, "read", lambda c, i: (out.append(fn(c)), ParseOut(chips={}))[1], ParseIn(question="q"))
         return out[0]
@@ -197,7 +197,7 @@ class PageReadTest(unittest.TestCase):
         self.routes["https://b.example/start"] = httpx.Response(302, headers={"location": "https://c.example/private/page"})
         self.routes["https://c.example/robots.txt"] = httpx.Response(200, text="User-agent: *\nDisallow: /private/")
         self.routes["https://c.example/private/page"] = httpx.Response(200, content=page(LONG).encode())
-        with mock.patch("fn.pageread.time.sleep"):
+        with mock.patch("lionet.pageread.time.sleep"):
             first, second = self.reading("https://a.example/start", "https://b.example/start")
         self.assertIn("a local or private address", first.failed)
         self.assertIn("robots.txt disallows it", second.failed)
@@ -209,7 +209,7 @@ class PageReadTest(unittest.TestCase):
         dated = f'<html><head><meta property="article:published_time" content="2024-05-17"></head><body><p>{LONG}</p></body></html>'
         self.serve("https://a.example/dated", dated)
         self.serve("https://a.example/plain", page(LONG))
-        with mock.patch("fn.pageread.time.sleep"):
+        with mock.patch("lionet.pageread.time.sleep"):
             got = self.reading("https://a.example/dated", "https://a.example/plain")
         self.assertEqual([r.published for r in got], ["2024-05-17", None])
 
@@ -217,19 +217,19 @@ class PageReadTest(unittest.TestCase):
         """Two pages of one host and one of another: one pause, between the two pages that share a host."""
         for url in ("https://a.example/1", "https://a.example/2", "https://b.example/1"):
             self.serve(url, page(LONG))
-        with mock.patch("fn.pageread.time.sleep") as slept:
+        with mock.patch("lionet.pageread.time.sleep") as slept:
             got = self.reading("https://a.example/1", "https://b.example/1", "https://a.example/2")
         self.assertEqual([r.url for r in got], ["https://a.example/1", "https://b.example/1", "https://a.example/2"])
         self.assertEqual(slept.call_args_list, [mock.call(pageread.PAUSE_S)])
         asked = [str(r.url) for r in self.sent if "a.example" in str(r.url) and "robots" not in str(r.url)]
         self.assertEqual(asked, ["https://a.example/1", "https://a.example/2"])
 
-    def test_the_page_and_its_robots_txt_are_asked_for_as_fn_alone(self):
-        """Both requests carry exactly FN/0.1 as User-Agent, without the repository address."""
+    def test_the_page_and_its_robots_txt_are_asked_for_as_lionet_alone(self):
+        """Both requests carry exactly Lionet/0.1 as User-Agent, without the repository address."""
         self.serve("https://a.example/p", page(LONG))
         self.reading("https://a.example/p")
         self.assertEqual({str(r.url): r.headers["user-agent"] for r in self.sent},
-                         {"https://a.example/robots.txt": "FN/0.1", "https://a.example/p": "FN/0.1"})
+                         {"https://a.example/robots.txt": "Lionet/0.1", "https://a.example/p": "Lionet/0.1"})
 
     def test_allowed_is_none_for_a_permitted_url(self):
         """allowed returns None when robots.txt permits the path and names the reason when it does not."""

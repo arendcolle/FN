@@ -9,7 +9,7 @@ D5, final round. All three reviewers agree on rules 1 and 3 to 8. Rule 2 (Add wh
 3. resolve splits a card into separate entries when a not_same row exists between two of its records, or when they hold distinct ORCIDs. This is a pure read rule in resolve.py with no stored state. Conflicts in seed and openalex do not split a card.
 4. Network name match. A network person with the same name key and no shared identifier replaces Add with "Same person" / "Add as new". Nothing is preselected. "Same person" merges the hits into the network record and attaches the new facts, marked new. "Add as new" adds the hits and writes not_same.
 5. Skip. Skip sets list_status='skipped' on the hit records and lasts across searches. A later search cuts an entry when all of its hits are skipped. A new same-name record still shows. The result list ends with "N skipped hidden · Show", and the cards it shows carry their Undo.
-6. Undo. Every action writes one event row with detail_json, and Undo reverses that event with no time limit. FN refuses the Undo with a message when a later event touched the same records. Cut: toasts and undo windows.
+6. Undo. Every action writes one event row with detail_json, and Undo reverses that event with no time limit. Lionet refuses the Undo with a message when a later event touched the same records. Cut: toasts and undo windows.
 7. Repair happens on the profile, in two sections. "Found as" lists the records, each with "Not this person", which unmerges the record and writes not_same. "Possible matches" lists same-key records and conflicting hits, each with Same / Different.
 8. Ownership. network.py owns the rules and the conflict-scheme constant, store.py owns the SQL, and store.resolve_person does not change.
 
@@ -83,7 +83,7 @@ None.
 
 **Evidence**
 
-- Replay over var/fn.sqlite3 (read-only): 24 stored searches have candidates; with no cut, the median is 1,098 per search (range 363 to 2,132); under the rule, the median is 518 (range 205 to 1,130); the drop is 52.8%
+- Replay over var/lionet.sqlite3 (read-only): 24 stored searches have candidates; with no cut, the median is 1,098 per search (range 363 to 2,132); under the rule, the median is 518 (range 205 to 1,130); the drop is 52.8%
 - Lanes seen in lane_ranks_json: openalex, web, seeds, linkedin
 - rank.py:108 sets the network section from list_status == 'in_list'; rank.py:112 numbers rank per section over every entry; rank.py:120 loads statuses at rank time
 - rank.py:86-87: each lane part is worth 1/(K+rank), so scores are not comparable across searches
@@ -133,11 +133,11 @@ Skeptic, on the hand edit: wants two actions with two events, Add (add_contact) 
 
 **Evidence**
 
-- store.claims_of is at src/fn/store.py:354. Its callers are rank.py:121, gold.py:129, gold.py:147, gold.py:198 and web/app.py:260, :360 and :452, so a rule kept in present.py would miss the ranker and the gold runner.
-- grep finds neither rejected_at nor first_seen_at in src/fn/store.py, so both columns are new. design.md:58-61 plans them and says a rejected claim is 'ignored by the ranker'.
+- store.claims_of is at src/lionet/store.py:354. Its callers are rank.py:121, gold.py:129, gold.py:147, gold.py:198 and web/app.py:260, :360 and :452, so a rule kept in present.py would miss the ranker and the gold runner.
+- grep finds neither rejected_at nor first_seen_at in src/lionet/store.py, so both columns are new. design.md:58-61 plans them and says a rejected claim is 'ignored by the ranker'.
 - ClaimKind at contracts.py:18 has five kinds and no email or phone. SourceKind at contracts.py:28 already includes 'import'. DateMethod at contracts.py:23-25 includes sheet_date and staff_edit.
 - design.md:40 says every staff decision writes one event that its undo reads. design.md:41 says a merge is a merged_into pointer. design.md:83 lists edit_contact among the event kinds.
-- merged_into exists in migrations/001_init.sql:72 and contracts.py:264, but no merge function exists in src/fn yet. network.merge is planned in design.md.
+- merged_into exists in migrations/001_init.sql:72 and contracts.py:264, but no merge function exists in src/lionet yet. network.merge is planned in design.md.
 - story-map.md:118 (D2): a same-name match with no shared identifier stays a possible match that staff merge.
 - TODO.md (the email and phone item): add email and phone as contact details. A person today has no place for them.
 - resolve_person is at store.py:218. It must never receive a name key as an identifier.
@@ -148,7 +148,7 @@ Rounds: 3 · consensus: True
 
 All three panelists agree on every point. Home, Network and Results are one view built from existing design-system parts.
 
-(1) Home (/): SearchBox first. Then RecentSearches, capped at 3, with an "All searches" link. Then the network block, which is the same list-beside-map view as /people. `/` and `/people` render the block through one function, `present.network_view`. An empty network shows a Notice that points to Import and to adding people from results, and it hides the map with `fn-results--no-map`. Home has no stats.
+(1) Home (/): SearchBox first. Then RecentSearches, capped at 3, with an "All searches" link. Then the network block, which is the same list-beside-map view as /people. `/` and `/people` render the block through one function, `present.network_view`. An empty network shows a Notice that points to Import and to adding people from results, and it hides the map with `lionet-results--no-map`. Home has no stats.
 
 (2) The header has two links, Search and Network, as the Header README already says.
 
@@ -169,7 +169,7 @@ Cut: the PersonSummary panel, offset, submit on blur, live typing, place and org
 **Rules**
 
 - Home shows SearchBox, then RecentSearches capped at 3 with an 'All searches' link, then the network block rendered by present.network_view, the same function /people uses.
-- An empty network shows a Notice and hides the map (fn-results--no-map). Home has no stats.
+- An empty network shows a Notice and hides the map (lionet-results--no-map). Home has no stats.
 - The header has two links, Search and Network.
 - Network uses ResultsLayout (list beside the map, List/Map switch under 900px) and NetworkRow rows between rules. No cards.
 - Rows are sorted newest added first. There is no sort control.
@@ -181,7 +181,7 @@ Cut: the PersonSummary panel, offset, submit on blur, live typing, place and org
 - The popup shows the linked name, role · employer, place, N new facts (slice 4) and Open profile. A shared dot lists everyone at it, with a scroll cap.
 - Only the profile page sets seen_at.
 - Import and Export sit as action links on the Network SectionHeading. Results also gets Export.
-- Code changes: map.js selects [data-person], not .fn-card[data-person]; choose() opens the popup on wide screens too; the person name becomes a link.
+- Code changes: map.js selects [data-person], not .lionet-card[data-person]; choose() opens the popup on wide screens too; the person name becomes a link.
 - The design system gets these before code: FilterBar, the network MapMarker popup and row-click rule, the New facts mark on NetworkRow, action links on SectionHeading, the empty-network Notice and the RecentSearches cap.
 - Log per request: filter text, tokens, limit, rows rendered, markers and render time. Also log popup opens (row or dot) and profile opens by source.
 - Tests: export row count equals the count line for the same query; the filter survives a URL round trip; an empty network renders the Notice.
@@ -193,12 +193,12 @@ None.
 
 **Evidence**
 
-- src/fn/web/static/map.js:25 builds `cards` from `.fn-card[data-person]` only, so NetworkRow rows would not link to dots until it selects [data-person].
+- src/lionet/web/static/map.js:25 builds `cards` from `.lionet-card[data-person]` only, so NetworkRow rows would not link to dots until it selects [data-person].
 - map.js popup() (about lines 65-79) already builds a popup with name and employer · place for every person at a dot.
 - map.js choose() (about line 81) runs `narrow.matches ? popup(index) : pick(index)`, so on a wide screen today a dot click only picks the card and opens no popup.
-- src/fn/store.py:113 has `list_searches(self, limit)`; nothing in the store lists network people or takes a limit for them yet.
-- src/fn/web/app.py:374 renders the card name as a plain h3 with no link to the person page.
-- sqlite3 -readonly var/fn.sqlite3: 25,845 persons; 16,973 have at least one claim with lat set (about 66%); the searches table holds 29 rows.
+- src/lionet/store.py:113 has `list_searches(self, limit)`; nothing in the store lists network people or takes a limit for them yet.
+- src/lionet/web/app.py:374 renders the card name as a plain h3 with no link to the person page.
+- sqlite3 -readonly var/lionet.sqlite3: 25,845 persons; 16,973 have at least one claim with lat set (about 66%); the searches table holds 29 rows.
 - TODO.md lines 7-9: ideate the homepage to show the current network with one consistent view; map view, list view and basic filtering; person detail as a pop-up from the list or the map.
 - The design system has Header, NetworkRow, PersonCard, MapMarker, ResultsLayout, ViewSwitch, SearchBox, RecentSearches, SectionHeading and Notice. It has no FilterBar.
 
@@ -210,7 +210,7 @@ D9, decided unanimously in round 3. Lanes keep running one after another on the 
 
 1. Partial results. search.run calls run_step(ctx, "publish", ...) after each lane except the last. The step runs resolve, rank and save_candidates on the lane outputs so far and returns PublishOut{count}. The final resolve, rank and save steps stay as they are. With 4 lanes (seeds, openalex, web, linkedin), a search records 3 publish steps and 1 save step, so version rises at most 4 times. The user sees cards appear and re-rank after each lane. A partial card can be opened and acted on. Add and Skip are keyed on (search_id, person_id) and never stored on candidate rows, because save_candidates deletes and re-inserts those rows. This rule binds D5.
 
-2. Refresh. GET /searches/{id}/status returns {status, people, version}. version is one COUNT over step_runs WHERE step IN ('publish','save') AND status='ok', with no schema change. A script of about 30 lines polls every 2 s. When status or version changes, it swaps the list fragment, keeps the scroll position and calls setData on the existing map without rebuilding it. The swap waits while a `.fn-card` has focus (:focus-within) or the pointer, and runs on pointerleave or focusout. The status line keeps updating during a hold. When status leaves running, the poller renders the final fragment with its Notice and stops. The meta refresh moves into `<noscript>` as the fallback.
+2. Refresh. GET /searches/{id}/status returns {status, people, version}. version is one COUNT over step_runs WHERE step IN ('publish','save') AND status='ok', with no schema change. A script of about 30 lines polls every 2 s. When status or version changes, it swaps the list fragment, keeps the scroll position and calls setData on the existing map without rebuilding it. The swap waits while a `.lionet-card` has focus (:focus-within) or the pointer, and runs on pointerleave or focusout. The status line keeps updating during a hold. When status leaves running, the poller renders the final fragment with its Notice and stops. The meta refresh moves into `<noscript>` as the fallback.
 
 3. Concurrency. Lanes stay serial this week. design.md records a gate: revisit once /debug/stats shows live lane times. The gate also names what has to change first: next_step_seq reads MAX(seq)+1 outside a transaction, the call recorder uses a context variable, and Store keeps one connection per thread with a 5 s busy timeout. SSE, htmx, skeletons, time estimates, a progress table, lane names or a source count in the UI, and a tab-title count are all left out.
 
@@ -229,7 +229,7 @@ D9, decided unanimously in round 3. Lanes keep running one after another on the 
 - Add and Skip state is keyed on (search_id, person_id) and never stored on candidate rows.
 - GET /searches/{id}/status returns {status, people, version}; version = COUNT of ok steps named publish or save.
 - A ~30-line script polls every 2 s; on a status or version change it swaps the list fragment, keeps scroll, calls map setData.
-- The swap waits while a .fn-card has focus or the pointer; it runs on pointerleave or focusout.
+- The swap waits while a .lionet-card has focus or the pointer; it runs on pointerleave or focusout.
 - Meta refresh moves into <noscript>.
 - A lane exception keeps its error row and the search ends done; parse/resolve/rank/save errors and all-lanes-failed stay fatal.
 - gold.py reports lane errors on done searches.
@@ -246,15 +246,15 @@ None.
 
 **Evidence**
 
-- src/fn/search.py:33 runs lanes in order via run_step(ctx, f"lane:{lane.name}", ...); :34-36 run resolve, rank, save once at the end
-- src/fn/lanes/__init__.py:15 LANES = [seeds, openalex, web, linkedin], so 3 publishes + 1 save at most
-- src/fn/store.py:374-392 save_candidates DELETEs and re-INSERTs candidates and match_flags in one transaction
-- src/fn/store.py:132-134 next_step_seq reads COALESCE(MAX(seq),0)+1 outside a transaction; src/fn/steps.py:146 allocates seq per step
-- src/fn/worker.py:89-96 any exception from search.run sets the search to failed; done is set after run returns
-- src/fn/web/app.py:64 TRACED holds only LaneOut, ResolveOut, RankOut; :552 trace_rows uses TRACED.get, so PublishOut stays out of the trace
-- src/fn/web/app.py:422 hides people for failed or interrupted searches (the panel cited :421, where `stopped` is set)
-- src/fn/web/app.py:438 refresh=2 while active; src/fn/web/html.py:103 renders it as a meta refresh
-- src/fn/gold.py:99 selects lanes with startswith("lane:"), so the name `publish` does not collide
+- src/lionet/search.py:33 runs lanes in order via run_step(ctx, f"lane:{lane.name}", ...); :34-36 run resolve, rank, save once at the end
+- src/lionet/lanes/__init__.py:15 LANES = [seeds, openalex, web, linkedin], so 3 publishes + 1 save at most
+- src/lionet/store.py:374-392 save_candidates DELETEs and re-INSERTs candidates and match_flags in one transaction
+- src/lionet/store.py:132-134 next_step_seq reads COALESCE(MAX(seq),0)+1 outside a transaction; src/lionet/steps.py:146 allocates seq per step
+- src/lionet/worker.py:89-96 any exception from search.run sets the search to failed; done is set after run returns
+- src/lionet/web/app.py:64 TRACED holds only LaneOut, ResolveOut, RankOut; :552 trace_rows uses TRACED.get, so PublishOut stays out of the trace
+- src/lionet/web/app.py:422 hides people for failed or interrupted searches (the panel cited :421, where `stopped` is set)
+- src/lionet/web/app.py:438 refresh=2 while active; src/lionet/web/html.py:103 renders it as a meta refresh
+- src/lionet/gold.py:99 selects lanes with startswith("lane:"), so the name `publish` does not collide
 - tests/test_web.py:431-433 asserts the exact step list parse, 4 lanes, resolve, rank, save
 
 ## D10. Is the module map and data model right
@@ -310,5 +310,5 @@ None.
 - claims table today has no rejected_at column (PRAGMA table_info(claims)), so the panelists' claim that claims_of already filters rejected claims is not true yet; both filters come with the new column
 - sqlite3 -readonly claims JOIN sources GROUP BY kind: record 263096, seed_page 11840, vendor_page 2744, vendor_record 331
 - store.py is 421 lines (wc -l)
-- var/fn.sqlite3 is 509091840 bytes (about 509 MB)
+- var/lionet.sqlite3 is 509091840 bytes (about 509 MB)
 - design.md:40 rule 1, a staff decision is data; design.md:52 merge text; design.md:53 added_at/added_via/seen_at columns; design.md:60 definition of a new claim; design.md:83 event kinds including open_person, unmerge, restore_claim

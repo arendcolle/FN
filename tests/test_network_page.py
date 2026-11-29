@@ -4,10 +4,10 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import Candidate, ClaimDraft, Identifier, Search, Source
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import network
+from lionet.contracts import Candidate, ClaimDraft, Identifier, Search, Source
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 START = now() - timedelta(days=30)
@@ -43,10 +43,10 @@ class NetworkPageTest(unittest.TestCase):
         return person_id
 
     def names(self, html: str) -> list[str]:
-        return re.findall(r'<h3 class="fn-row__name text-name"><a href="/people/[^"]+">([^<]+)</a>', html)
+        return re.findall(r'<h3 class="lionet-row__name text-name"><a href="/people/[^"]+">([^<]+)</a>', html)
 
     def count_line(self, html: str) -> str:
-        return re.search(r'<p class="fn-count text-meta"><span>([^<]*?)(?: · <a|</span>)', html).group(1)
+        return re.search(r'<p class="lionet-count text-meta"><span>([^<]*?)(?: · <a|</span>)', html).group(1)
 
     def test_people_lists_the_network_newest_added_first_and_never_a_candidate(self):
         """Rows are network people only, ordered by their latest add, each a link to the Person page."""
@@ -55,7 +55,7 @@ class NetworkPageTest(unittest.TestCase):
         self.person("Cy Candidate", None)
         html = self.client.get("/people").text
         self.assertEqual(self.names(html), ["Bo Newer", "Ada Older"])
-        self.assertIn(f'class="fn-row" id="person-1" data-person="{newer}" data-place>', html)
+        self.assertIn(f'class="lionet-row" id="person-1" data-person="{newer}" data-place>', html)
         self.assertIn("Example Labs · Gent", html)
         self.assertIn(">Ada Older</a></h3></div>", html)
         self.assertEqual(self.count_line(html), "2 people · 1 not on the map")
@@ -84,12 +84,12 @@ class NetworkPageTest(unittest.TestCase):
         self.claim(fresh, "topic", "Tidal energy", START + timedelta(days=1))
         html = self.client.get("/people", params={"import": "imp1"}).text
         self.assertEqual(self.names(html), ["Ada Imported"])
-        self.assertIn('<li class="fn-token text-meta"><span>From import contacts.csv</span>'
+        self.assertIn('<li class="lionet-token text-meta"><span>From import contacts.csv</span>'
                       '<a href="/people" aria-label="Clear From import contacts.csv">Clear</a></li>', html)
         self.assertIn('<input type="hidden" name="import" value="imp1">', html)
         html = self.client.get("/people", params={"new": "1"}).text
         self.assertEqual(self.names(html), ["Cy Fresh"])
-        self.assertIn('<span class="fn-new text-meta-strong">1 new fact</span>', html)
+        self.assertIn('<span class="lionet-new text-meta-strong">1 new fact</span>', html)
         self.assertIn("New facts only", html)
         self.assertNotIn(imported, self.client.get("/people", params={"new": "1", "import": "imp1"}).text)
 
@@ -100,12 +100,12 @@ class NetworkPageTest(unittest.TestCase):
         first = self.client.get("/people").text
         self.assertEqual(len(self.names(first)), 200)
         self.assertEqual(self.count_line(first), "230 people · 230 not on the map")
-        self.assertIn('<div class="fn-more text-meta"><span>200 of 230 shown</span>'
-                      '<a class="fn-btn fn-btn--quiet text-control" href="/people?limit=400#person-201">Show 30 more</a>',
+        self.assertIn('<div class="lionet-more text-meta"><span>200 of 230 shown</span>'
+                      '<a class="lionet-btn lionet-btn--quiet text-control" href="/people?limit=400#person-201">Show 30 more</a>',
                       first)
         more = self.client.get("/people", params={"limit": "400"}).text
         self.assertEqual(len(self.names(more)), 230)
-        self.assertNotIn("fn-more", more)
+        self.assertNotIn("lionet-more", more)
         for raw in ("abc", "-5", "999999999", "0", "250"):
             with self.subTest(limit=raw):
                 self.assertEqual(len(self.names(self.client.get("/people", params={"limit": raw}).text)), 200)
@@ -117,16 +117,16 @@ class NetworkPageTest(unittest.TestCase):
             with self.subTest(url=url):
                 html = self.client.get(url).text
                 self.assertIn("Your network is empty", html)
-                self.assertIn("fn-results--no-map", html)
-                self.assertNotIn("fn-row", html)
+                self.assertIn("lionet-results--no-map", html)
+                self.assertNotIn("lionet-row", html)
         self.person("Ada Vermeer", 1, ("Gent", 51.05, 3.72))
         html = self.client.get("/people", params={"q": "zzz"}).text
-        self.assertIn('<p class="fn-count text-meta"><span>0 people</span><a href="/people">Clear all</a></p>', html)
+        self.assertIn('<p class="lionet-count text-meta"><span>0 people</span><a href="/people">Clear all</a></p>', html)
         self.assertIn("Nobody matches", html)
         self.assertIn("Nobody in your network has “zzz” in their name, place or organization. Check the spelling, "
                       "or use Clear all to see all 1 person.", html)
-        self.assertIn("fn-results--no-map", html)
-        self.assertNotIn("fn-results--no-map", self.client.get("/people").text)
+        self.assertIn("lionet-results--no-map", html)
+        self.assertNotIn("lionet-results--no-map", self.client.get("/people").text)
 
     def test_geo_has_one_point_per_placed_person_matching_the_count_line(self):
         """The network geo covers the whole filtered set, without the limit: total minus 'not on the map' points."""
@@ -152,23 +152,23 @@ class NetworkPageTest(unittest.TestCase):
         self.assertEqual(home.count('<li><a href="/searches/'), 3)
         self.assertNotIn('href="/searches">All searches', home)
         self.assertEqual(self.names(home), ["Ada Vermeer"])
-        self.assertIn('class="fn-results fn-results--page"', home)
+        self.assertIn('class="lionet-results lionet-results--page"', home)
         self.assertIn('action="/people"', home)
         self.store.create_search(Search(id="s3", question="Question 3", status="done", created_at=START + timedelta(hours=9),
                                         code_sha=None, dirty=False, llm_mode="replay", settings_json="{}", boot_id="b"))
         home = self.client.get("/").text
         self.assertEqual(home.count('<li><a href="/searches/'), 3)
         self.assertNotIn("Question 0", home)
-        self.assertIn('<p class="fn-recent__all text-meta"><a href="/searches">All searches</a></p>', home)
+        self.assertIn('<p class="lionet-recent__all text-meta"><a href="/searches">All searches</a></p>', home)
         every = self.client.get("/searches").text
-        self.assertIn('<h1 class="fn-section text-label">All searches <span>4</span></h1>', every)
+        self.assertIn('<h1 class="lionet-section text-label">All searches <span>4</span></h1>', every)
         self.assertEqual(re.findall(r">Question (\d)</a>", every), ["3", "2", "1", "0"])
 
     def test_the_header_links_search_and_network_and_marks_the_current_one(self):
         """Every staff page has Search and Network in the header, with aria-current on the page's own link."""
         for url, current in (("/", "Search"), ("/searches", "Search"), ("/people", "Network")):
             with self.subTest(url=url):
-                nav = re.search(r'<nav class="fn-nav text-body" aria-label="Main">(.*?)</nav>', self.client.get(url).text).group(1)
+                nav = re.search(r'<nav class="lionet-nav text-body" aria-label="Main">(.*?)</nav>', self.client.get(url).text).group(1)
                 self.assertEqual(re.findall(r'<a href="([^"]+)"', nav.replace(' aria-current="page"', "")), ["/", "/people"])
                 self.assertEqual(re.findall(r'aria-current="page">(\w+)<', nav), [current])
 

@@ -2,7 +2,7 @@
 
 2026-11-12 · follows [design.md](design.md) version 2 · progress in [progress.md](progress.md)
 
-**Goal.** The owner can walk each of the seven flows in the [story map](../design/story-map.md) end to end on the local server, and FN logs what later work on speed and result quality needs.
+**Goal.** The owner can walk each of the seven flows in the [story map](../design/story-map.md) end to end on the local server, and Lionet logs what later work on speed and result quality needs.
 
 **Approach.** Fourteen tasks. Each ends in something to run by hand, gets its own branch and pull request, and merges before the next task that touches the same files starts. One builder agent does a task from its task file in [tasks/](tasks/), an Opus reviewer checks the diff against that file, and the manager reads the diff, runs the tests and the hand check, then merges.
 
@@ -14,7 +14,7 @@
 | T2 | A place text resolves to the right city (merged, PR #7) | "Bay Area" gives San Francisco | |
 | T3 | Fayat scholars as a seed list (merged, PR #5) | 95 people load from the public page | |
 | T4 | Network core, no pages | A test adds, merges, skips and undoes on a real database copy | T1 |
-| T5 | New parts in the design system, then `fn.css` | The design system shows every part the pages below use | |
+| T5 | New parts in the design system, then `lionet.css` | The design system shows every part the pages below use | |
 | T6 | View models and the claim format on cards | A results card shows "Works at … 2019–2024" and no raw record line | T4 |
 | T7 | Network page, home, header, all searches, map popup | `/people` lists the network beside the map | T5, T6 |
 | T8 | Person page | `/people/{id}` shows a person, edits a contact detail, removes a fact | T7 |
@@ -31,19 +31,19 @@ T2, T3 and T5 touch no file the others touch and run beside them.
 
 | File | Responsible for | Tasks |
 | --- | --- | --- |
-| `src/fn/migrations/006_network.sql` | Columns on `persons`, `claims` and `candidates`; tables `events`, `not_same`, `imports` | T4 |
-| `src/fn/contracts.py` | New Literals, `Event`, view models, the CSV column list | T4, T6, T7, T8, T9 |
-| `src/fn/store.py` | SQL for all of it | T4, T7, T9, T11, T13 |
-| `src/fn/network.py` (new) | Membership rules and the events | T4 |
-| `src/fn/resolve.py`, `src/fn/rank.py`, `src/fn/gold.py` | Canonical ids, card splits, section from hits; the cut; a cut pick reported as lost at rank | T4, T11 |
-| `src/fn/present.py` (new in T1) | View models | T6, T7, T8 |
-| `src/fn/importer.py`, `src/fn/exporter.py` (new) | CSV in and out | T9 |
-| `src/fn/search.py`, `src/fn/worker.py` | Publish steps, going on after a failed lane | T12 |
-| `src/fn/stats.py` (new) | Timings and feedback read models | T13 |
-| `src/fn/geo.py`, `data/place_aliases.csv` | Place lookup | T2 |
-| `src/fn/web/staff.py`, `web/parts.py`, `web/debug.py`, `web/app.py`, `web/html.py` | Routes and HTML; the header links are in `html.py` | T1, T6 to T13 |
-| `src/fn/web/static/fn.css`, `tokens.css` | Byte copies of the design system's files | T5 |
-| `src/fn/web/static/map.js`, `results.js` (new) | Map popup and row link; the poll and in-place card updates | T7, T10, T12 |
+| `src/lionet/migrations/006_network.sql` | Columns on `persons`, `claims` and `candidates`; tables `events`, `not_same`, `imports` | T4 |
+| `src/lionet/contracts.py` | New Literals, `Event`, view models, the CSV column list | T4, T6, T7, T8, T9 |
+| `src/lionet/store.py` | SQL for all of it | T4, T7, T9, T11, T13 |
+| `src/lionet/network.py` (new) | Membership rules and the events | T4 |
+| `src/lionet/resolve.py`, `src/lionet/rank.py`, `src/lionet/gold.py` | Canonical ids, card splits, section from hits; the cut; a cut pick reported as lost at rank | T4, T11 |
+| `src/lionet/present.py` (new in T1) | View models | T6, T7, T8 |
+| `src/lionet/importer.py`, `src/lionet/exporter.py` (new) | CSV in and out | T9 |
+| `src/lionet/search.py`, `src/lionet/worker.py` | Publish steps, going on after a failed lane | T12 |
+| `src/lionet/stats.py` (new) | Timings and feedback read models | T13 |
+| `src/lionet/geo.py`, `data/place_aliases.csv` | Place lookup | T2 |
+| `src/lionet/web/staff.py`, `web/parts.py`, `web/debug.py`, `web/app.py`, `web/html.py` | Routes and HTML; the header links are in `html.py` | T1, T6 to T13 |
+| `src/lionet/web/static/lionet.css`, `tokens.css` | Byte copies of the design system's files | T5 |
+| `src/lionet/web/static/map.js`, `results.js` (new) | Map popup and row link; the poll and in-place card updates | T7, T10, T12 |
 | `tests/test_network.py`, `test_present.py`, `test_importer.py`, `test_exporter.py`, `test_stats.py`, `test_flows.py` (new) | One per new module, and the flows | T4 to T14 |
 
 ## Change to the search steps
@@ -144,7 +144,7 @@ Names and types are fixed here so a later task can rely on them. A builder who h
 - `importer.create(store, filename: str, raw: bytes, now) -> str`, `importer.preview(store, http, import_id) -> ImportPreview`, `importer.confirm(store, http, import_id, merge_rows: set[int], now) -> ImportPreview`.
 - `exporter.csv_text(views: list[PersonView]) -> str`
 - Routes `/imports/new`, `POST /imports`, `/imports/{id}`, `POST /imports/{id}/confirm`, `/people/export.csv`. The export route is registered before `/people/{id}`, or the profile route would answer it.
-- The upload is `multipart/form-data` and FN has no multipart library. `POST /imports` reads the body from `request.stream()`, stops past 5 MB, and parses it with `email.parser.BytesParser(policy=email.policy.HTTP)` on the Content-Type header plus the body.
+- The upload is `multipart/form-data` and Lionet has no multipart library. `POST /imports` reads the body from `request.stream()`, stops past 5 MB, and parses it with `email.parser.BytesParser(policy=email.policy.HTTP)` on the Content-Type header plus the body.
 
 ### T10 to T13 provide
 
@@ -167,7 +167,7 @@ Each has a test in the task that owns the code.
 | A tab-separated or UTF-16 file from a spreadsheet's "Unicode text" export | Refused with the expected-format sentence | T9 |
 | A cell starting with `=`, a cell with a line break, a 10 MB file, 5,000 rows | Text stays text; files over 5 MB are refused; 5,000 rows import | T9 |
 | A LinkedIn URL without `www`, with a trailing slash or a query string; an ORCID as a bare id; an email with capitals | The same person as the canonical form | T9 |
-| A city FN cannot find, a state as a name or a code | The person imports without a dot and the preview says so | T9 |
+| A city Lionet cannot find, a state as a name or a code | The person imports without a dot and the preview says so | T9 |
 | Add pressed twice, or in two tabs | One person, one event | T4, T10 |
 | Undo after a later decision on the same person | Refused with a sentence | T4, T8 |
 | Skip, then Add from another search | Added; the skip is gone | T4 |
@@ -179,7 +179,7 @@ Each has a test in the task that owns the code.
 
 ## Risks
 
-- **The migration is a one-way door for the owner's database.** The manager copies `var/fn.sqlite3` with `sqlite3 .backup` before the first start on the new code. T4 times the migration on a copy of the 509 MB file.
+- **The migration is a one-way door for the owner's database.** The manager copies `var/lionet.sqlite3` with `sqlite3 .backup` before the first start on the new code. T4 times the migration on a copy of the 509 MB file.
 - **The cut hides people.** T11 is rejected when it cuts one of the 12 gold picks that reach the ranker, when fewer than 4 picks stand in the first 50 or fewer than 6 in the first 100, or when the median kept count falls by less than 40%.
 - **A one-click Add can merge two different people.** Hits with conflicting identifiers stay apart, the profile shows "Found as" with "Not this person", and every merge is a pointer that Undo reverses.
 - **Imports change what the seed lane finds.** The gold runner pins its database copy.

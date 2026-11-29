@@ -2,7 +2,7 @@
 
 ## Goal
 
-`pageread.read` refuses every PDF with "a PDF, not a web page" (`src/fn/pageread.py:259`). On the owner's database 6 of the 59 people the lookup step looked up met a PDF, for 2 the only page. The HTTP cache holds 7 PDF bodies (the seventh from another read). Most are CVs, with the current job, place, email and phone. pypdf read all seven bodies in 0.01 to 0.57 s with 99 to 100% of the words, each with a modification date. This task reads a PDF's text, title and date in a child process with a time limit.
+`pageread.read` refuses every PDF with "a PDF, not a web page" (`src/lionet/pageread.py:259`). On the owner's database 6 of the 59 people the lookup step looked up met a PDF, for 2 the only page. The HTTP cache holds 7 PDF bodies (the seventh from another read). Most are CVs, with the current job, place, email and phone. pypdf read all seven bodies in 0.01 to 0.57 s with 99 to 100% of the words, each with a modification date. This task reads a PDF's text, title and date in a child process with a time limit.
 
 ## What to build
 
@@ -10,17 +10,17 @@
 
 `uv add pypdf` in the worktree (7.1.0 on 2026-11-17). No extras, no other dependency.
 
-### `src/fn/pdftext.py` (new)
+### `src/lionet/pdftext.py` (new)
 
 - `PDF_PAGES = 60`.
 - `text_of(body: bytes, max_chars: int) -> dict`: `PdfReader(io.BytesIO(body))` (default, not strict). When `reader.is_encrypted`, raise `pypdf.errors.FileNotDecryptedError("the PDF is encrypted")` (pypdf opens a file with an empty user password by itself). Then for the first `PDF_PAGES` pages, stopping before a page once the text passes `max_chars`: `page.extract_text()`, NULs removed, lone surrogates replaced (`.encode("utf-8", "replace").decode()`), stripped, empty pages left out, joined by "\n". Returns `{"title", "text", "modified", "created", "more"}`: `title` is `metadata.title` stripped, or None when empty or without metadata; `modified` and `created` are the days (`date().isoformat()`) of `metadata.modification_date` and `metadata.creation_date`, None when missing, and None on `ValueError` (pypdf 7.1.0 raises it for a malformed date string); `more` is true when pages were left unread.
 - `main()`: reads stdin as bytes, `max_chars` from `sys.argv[1]`, writes `json.dumps(text_of(...))` to stdout; any `Exception` gives `{"error": f"{type(exc).__name__}: {exc}"}`. Exit 0 in both cases. `if __name__ == "__main__": main()`.
-- No limit of `pageread` and no import of any `fn` module.
+- No limit of `pageread` and no import of any `lionet` module.
 
-### `src/fn/pageread.py`
+### `src/lionet/pageread.py`
 
 - `PDF_SECONDS = 20`.
-- `pdf_read(url: str, body: bytes) -> Read`: `subprocess.run([sys.executable, "-m", "fn.pdftext", str(MAX_CHARS)], input=body, capture_output=True, timeout=PDF_SECONDS, check=False)`. `subprocess.run` kills the child when the limit passes. Reasons, word for word, none with `retry`:
+- `pdf_read(url: str, body: bytes) -> Read`: `subprocess.run([sys.executable, "-m", "lionet.pdftext", str(MAX_CHARS)], input=body, capture_output=True, timeout=PDF_SECONDS, check=False)`. `subprocess.run` kills the child when the limit passes. Reasons, word for word, none with `retry`:
   - `TimeoutExpired`: `a PDF that took over {PDF_SECONDS}s to read`.
   - A non-zero exit, stdout that is not a JSON object, or an `error` key: `a PDF that could not be read: {error}`, where error is the `error` value, else the last non-empty stderr line, else `the reader ended with status {returncode}`, made `" ".join(error.split())[:120]`.
   - `len(text) < MIN_CHARS`: `a PDF with {len(text)} characters of text, under {MIN_CHARS}` (title kept, as for HTML).
@@ -100,12 +100,12 @@ In `tests/test_pageread.py`:
 
 ## Recorded answers and replays (S6)
 
-No prompt changes. A cached PDF now gives text whose extract call has no recording. With `FN_LLM=replay` the scout lane's `extract_leads` chunk fails with `FixtureMissing` (logged as a warning) and the lookup's `extract_person` chunk fails silently ("the page reading failed"); the search ends done with the same people as before. `fn-score run --mode replay` marks a search whose scout lane read such a PDF as degraded and exits 2 without `--allow-degraded`. `rescore` and `rerank` read no page and do not change.
+No prompt changes. A cached PDF now gives text whose extract call has no recording. With `LIONET_LLM=replay` the scout lane's `extract_leads` chunk fails with `FixtureMissing` (logged as a warning) and the lookup's `extract_person` chunk fails silently ("the page reading failed"); the search ends done with the same people as before. `lionet-score run --mode replay` marks a search whose scout lane read such a PDF as degraded and exits 2 without `--allow-degraded`. `rescore` and `rerank` read no page and do not change.
 
 ## Hand check
 
 1. `uv run python -m unittest`: all green.
-2. `mkvar.sh g1`, then with `FN_VAR=<copy> FN_HTTP=replay`, a script run with `uv run python -` that takes the URLs from `SELECT detail FROM lookups WHERE kind = 'web_person' AND detail LIKE '%a PDF, not a web page%'` (split on "; ", keep entries ending ": a PDF, not a web page", cut that ending), builds a `StepContext` as `rerank_main` does (`search.py:303`), calls `pageread.read_all` inside `run_step` as `run_in_step` in `tests/test_pageread.py` does, and prints per URL only `n, len(text or ""), published, failed` with the URL replaced by `<url>`. Expected: 6 reads, each over 300 characters, each with a date, no failure. No URL in any file or commit.
+2. `mkvar.sh g1`, then with `LIONET_VAR=<copy> LIONET_HTTP=replay`, a script run with `uv run python -` that takes the URLs from `SELECT detail FROM lookups WHERE kind = 'web_person' AND detail LIKE '%a PDF, not a web page%'` (split on "; ", keep entries ending ": a PDF, not a web page", cut that ending), builds a `StepContext` as `rerank_main` does (`search.py:303`), calls `pageread.read_all` inside `run_step` as `run_in_step` in `tests/test_pageread.py` does, and prints per URL only `n, len(text or ""), published, failed` with the URL replaced by `<url>`. Expected: 6 reads, each over 300 characters, each with a date, no failure. No URL in any file or commit.
 
 ## Lead rulings before the build
 

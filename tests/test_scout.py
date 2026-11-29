@@ -2,11 +2,11 @@ import logging
 import unittest
 from unittest import mock
 
-from fn import config, scout
-from fn.contracts import Chip, Chips, ScoutLead, ScoutLeads
-from fn.llm import FixtureMissing
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet import config, scout
+from lionet.contracts import Chip, Chips, ScoutLead, ScoutLeads
+from lionet.llm import FixtureMissing
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import make_db, make_settings
 
 MUST = Chips(tie=Chip(text="Belgian", origin="edited", need="must"), version=2)
@@ -41,7 +41,7 @@ class ScoutTest(unittest.TestCase):
     def find(self, chips: Chips, by_angle: dict[str, ScoutLeads | Exception]):
         self.llm = AngleLLM(by_angle)
         ctx = StepContext(search_id="s", store=self.store, llm=self.llm, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return scout.find(ctx, QUESTION, chips)
 
     def every(self, chips: Chips, answer: ScoutLeads | Exception) -> dict:
@@ -85,7 +85,7 @@ class ScoutTest(unittest.TestCase):
         leads, rows = self.find(WISH, answers)
         self.assertEqual([(x.name, x.pages) for x in leads], [("Eva Maes", [blocked[4]])])
         (dropped,) = [r for r in rows if r.stage == "mention"]
-        self.assertEqual((dropped.kept, dropped.name, dropped.reason), (False, "Jan Peeters", "Jan Peeters: no page FN may read"))
+        self.assertEqual((dropped.kept, dropped.name, dropped.reason), (False, "Jan Peeters", "Jan Peeters: no page Lionet may read"))
 
     def test_a_lead_without_a_name_is_dropped_with_a_row(self):
         """An empty name and a name of only a title give the row; the name stays empty."""
@@ -121,10 +121,10 @@ class ScoutTest(unittest.TestCase):
         with self.assertRaises(FixtureMissing):
             self.find(MUST, self.every(MUST, RuntimeError("y")) | {"press": FixtureMissing("x")})
 
-    def test_fn_scout_turns_the_setting_off_only_for_0_or_false(self):
-        """FN_SCOUT unset keeps the lane on; 0 and false turn it off; any other text keeps it on."""
+    def test_lionet_scout_turns_the_setting_off_only_for_0_or_false(self):
+        """LIONET_SCOUT unset keeps the lane on; 0 and false turn it off; any other text keeps it on."""
         for value, expected in ((None, True), ("0", False), ("false", False), ("False", False), ("1", True)):
             with self.subTest(value=value):
-                env = {} if value is None else {"FN_SCOUT": value}
-                with mock.patch.dict("os.environ", env, clear=True), mock.patch("fn.config.keychain", return_value=None):
+                env = {} if value is None else {"LIONET_SCOUT": value}
+                with mock.patch.dict("os.environ", env, clear=True), mock.patch("lionet.config.keychain", return_value=None):
                     self.assertEqual(config.from_env().scout, expected)

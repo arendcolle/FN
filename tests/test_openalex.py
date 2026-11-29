@@ -8,12 +8,12 @@ from unittest import mock
 
 import httpx
 
-from fn import net, resolve
-from fn.contracts import Chip, Chips, LaneOut, Org, Place
-from fn.lanes import openalex
-from fn.store import Store
-from fn.web.debug import cards, lane_matches, trace_rows
-from fn.worker import Worker
+from lionet import net, resolve
+from lionet.contracts import Chip, Chips, LaneOut, Org, Place
+from lionet.lanes import openalex
+from lionet.store import Store
+from lionet.web.debug import cards, lane_matches, trace_rows
+from lionet.worker import Worker
 from tests.helpers import (
     FIXTURES,
     StubLLM,
@@ -164,8 +164,8 @@ class OpenAlexLaneTest(unittest.TestCase):
         self.assertEqual(len(self.claims(hit.person_id)), 6)
         self.assertEqual(self.store.conn.execute("SELECT COUNT(*) FROM persons").fetchone()[0], 1)
 
-    def test_affiliation_institutions_are_saved_as_orgs_without_replacing_fn_orgs_rows(self):
-        """An institution without a ROR id is stored under its OpenAlex id and country; a ROR one keeps its fn-orgs row."""
+    def test_affiliation_institutions_are_saved_as_orgs_without_replacing_lionet_orgs_rows(self):
+        """An institution without a ROR id is stored under its OpenAlex id and country; a ROR one keeps its lionet-orgs row."""
         record = author("A1", "Some Author", MIT, {"KU Leuven": [2020], MIT["display_name"]: [2021]})
 
         def handler(request: httpx.Request) -> httpx.Response:

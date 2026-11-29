@@ -18,18 +18,18 @@ Q-2 and Q-3 run at the same time after Q-1: Q-2 touches only `lanes/seeds.py` an
 
 | File | Q-1 | Q-2 | Q-3 | Q-4 | Q-5 |
 | --- | --- | --- | --- | --- | --- |
-| `src/fn/contracts.py` | Chip, Place, Chips, Relation, PageTopic, Located | | TieGrade, RoleFit | PlaceFit, CardFit, Candidate.tier and .fit, CutReason | LaneName, LaneIn |
-| `src/fn/prompts/parse.md`, `parse.py` | changed | | | | |
-| `src/fn/prompts/extract.md`, `extract.py` | changed | | | | |
-| `src/fn/store.py` | `unlocated_places` | | | tier and fit columns | |
-| `src/fn/present.py`, `src/fn/web/debug.py` | origin ("Origin: {value}"); chips form | | | | |
-| `src/fn/lanes/seeds.py` | | changed | | | |
-| `src/fn/evidence.py` | origin is no place | | changed | | |
-| `src/fn/rank.py` | | | `run` uses `card_of` | changed | |
-| `src/fn/migrations/012_candidate_tier.sql` | | | | new | |
-| `src/fn/score.py` | | | | tier counts | |
-| `src/fn/websearch.py`, `lanes/web_topic.py` | | | | | new |
-| `src/fn/lanes/web.py`, `lanes/__init__.py`, `search.py` | | | | | changed |
+| `src/lionet/contracts.py` | Chip, Place, Chips, Relation, PageTopic, Located | | TieGrade, RoleFit | PlaceFit, CardFit, Candidate.tier and .fit, CutReason | LaneName, LaneIn |
+| `src/lionet/prompts/parse.md`, `parse.py` | changed | | | | |
+| `src/lionet/prompts/extract.md`, `extract.py` | changed | | | | |
+| `src/lionet/store.py` | `unlocated_places` | | | tier and fit columns | |
+| `src/lionet/present.py`, `src/lionet/web/debug.py` | origin ("Origin: {value}"); chips form | | | | |
+| `src/lionet/lanes/seeds.py` | | changed | | | |
+| `src/lionet/evidence.py` | origin is no place | | changed | | |
+| `src/lionet/rank.py` | | | `run` uses `card_of` | changed | |
+| `src/lionet/migrations/012_candidate_tier.sql` | | | | new | |
+| `src/lionet/score.py` | | | | tier counts | |
+| `src/lionet/websearch.py`, `lanes/web_topic.py` | | | | | new |
+| `src/lionet/lanes/web.py`, `lanes/__init__.py`, `search.py` | | | | | changed |
 
 ## Interfaces
 
@@ -130,7 +130,7 @@ Owners added or changed, as in the design's table: `parse.wants_research` (Q-1),
 | A card mixing a web mention and a seed record | Q-3 |
 | A page title standing in for a role | Q-3 |
 | An org name holding every topic word | Q-3 |
-| A Wikidata seed row tied only by an employer; a seed list key FN does not know | Q-3 |
+| A Wikidata seed row tied only by an employer; a seed list key Lionet does not know | Q-3 |
 | A related word in a claim, with and without an own-word match | Q-3, Q-4 |
 | "Research scientist" at a company and at a university | Q-3 |
 | Mixed research and non-research roles | Q-3, Q-4 |
@@ -157,8 +157,8 @@ This section owns the order of every task in both plans; [plan-pages.md](plan-pa
 Why each rule holds:
 
 - Q-1 before any pages task that edits `present.py`. UI-1 to UI-5 all do (`walk`, the fact lines, the source sentence, the card lines, the headings), and Q-1 changes `what_of` and `place_of` there for the origin relation.
-- UI-1 is the only task that copies the design-system bundle into `src/fn/web/static/fn.css` and pins its hash (`tests/test_results_page.py:25`). A later task that needs a new class stops and asks for a design-system change.
-- UI-5 and UI-4 need Q-4: they read `Candidate.tier`, `Candidate.fit` and `rank.heading`, and their hand checks run `fn-rerank --all` to fill them.
+- UI-1 is the only task that copies the design-system bundle into `src/lionet/web/static/lionet.css` and pins its hash (`tests/test_results_page.py:25`). A later task that needs a new class stops and asks for a design-system change.
+- UI-5 and UI-4 need Q-4: they read `Candidate.tier`, `Candidate.fit` and `rank.heading`, and their hand checks run `lionet-rerank --all` to fill them.
 - Q-4 and Q-5 run one after the other: both touch `contracts.py`, and Q-5 counts the tiers Q-4 saves.
 - Tasks in one wave touch different functions. Shared files (`contracts.py`, `present.py`, `staff.py`, `parts.py`, `tests/test_web.py`) conflict only in import lists, new classes and different tests; resolve by keeping both.
 - Migration 012 is Q-4's. No pages task adds a migration.
@@ -166,7 +166,7 @@ Why each rule holds:
 ## Done check
 
 - Every task merged with `uv run python -m unittest` green and no existing test changed beyond the ones its task names.
-- `fn-score run <snapshot> --mode rerank` on main and after Q-4, then `fn-score compare`: no gold pick main keeps is cut and no person main cuts is kept (version-1 chips make no tie a must and let nobody back in); `pairs_wrong` 0; tier sizes and `first_heading_under_5` reported. The people the exemption let back in are reported after the live-preferring run.
-- The lead's paid live-preferring run of the dev gold cases (`FN_LLM=prefer FN_HTTP=prefer fn-gold`) re-reads the stored pages with the new extract prompt; then `fn-score snapshot` and `--mode rescore`, and `--mode replay` is no longer degraded on that snapshot.
+- `lionet-score run <snapshot> --mode rerank` on main and after Q-4, then `lionet-score compare`: no gold pick main keeps is cut and no person main cuts is kept (version-1 chips make no tie a must and let nobody back in); `pairs_wrong` 0; tier sizes and `first_heading_under_5` reported. The people the exemption let back in are reported after the live-preferring run.
+- The lead's paid live-preferring run of the dev gold cases (`LIONET_LLM=prefer LIONET_HTTP=prefer lionet-gold`) re-reads the stored pages with the new extract prompt; then `lionet-score snapshot` and `--mode rescore`, and `--mode replay` is no longer degraded on that snapshot.
 - The benchmark of [research/benchmark.md](research/benchmark.md) on the ten development questions: I10 rises by more than twice the judged noise; the held-out questions and the guards do not fall.
 - `/debug/stats` shows `lane:web_topic` seconds and cost, and `lane:openalex` skipped on questions with only non-research roles.

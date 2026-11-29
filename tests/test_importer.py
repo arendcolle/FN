@@ -3,9 +3,9 @@ import unittest
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fn import importer, network
-from fn.contracts import ClaimDraft, Identifier, ImportRow, Org, Source
-from fn.worker import Worker
+from lionet import importer, network
+from lionet.contracts import ClaimDraft, Identifier, ImportRow, Org, Source
+from lionet.worker import Worker
 from tests.helpers import StubHttp, make_db, make_settings
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -64,7 +64,7 @@ class ReadTest(ImporterTest):
                                                "linkedin_url": "https://linkedin.com/in/ann"})
         self.assertEqual(found.ignored_columns, ["Notes"])
 
-    def test_files_fn_cannot_read_are_refused_with_one_sentence(self):
+    def test_files_lionet_cannot_read_are_refused_with_one_sentence(self):
         """No name column, empty, header only, .xlsx, UTF-16, tabs and over 5 MB each raise ImportRefused."""
         cases = [
             (csv_bytes("ann@example.org", header="email"),
@@ -115,10 +115,10 @@ class OutcomeTest(ImporterTest):
         ))
         got = [(r.n, r.outcome, r.person_id, r.message) for r in found.rows]
         self.assertEqual(got, [
-            (3, "skipped", None, "Row 3 has no name, so FN skips it."),
+            (3, "skipped", None, "Row 3 has no name, so Lionet skips it."),
             (4, "new", None, ""),
-            (5, "skipped", None, "Row 5 is the same as row 4, so FN skips it."),
-            (6, "skipped", None, "Row 6's LinkedIn URL belongs to Lina Known and its ORCID to Otto Known, so FN skips it."),
+            (5, "skipped", None, "Row 5 is the same as row 4, so Lionet skips it."),
+            (6, "skipped", None, "Row 6's LinkedIn URL belongs to Lina Known and its ORCID to Otto Known, so Lionet skips it."),
             (7, "update", linked, ""),
             (8, "name_match", named, ""),
             (9, "new", None, ""),
@@ -130,7 +130,7 @@ class OutcomeTest(ImporterTest):
         """The second row says it is another person, and confirm makes two network people."""
         found = self.upload(csv_bytes("Ann Example,,,,Professor,,,,,", "Ann Example,,,,Painter,,,,,"))
         self.assertEqual([r.outcome for r in found.rows], ["new", "new"])
-        self.assertEqual(found.rows[1].message, "Row 2 has the same name, so FN imports this row as another person.")
+        self.assertEqual(found.rows[1].message, "Row 2 has the same name, so Lionet imports this row as another person.")
         importer.confirm(self.worker, found.import_id, set(), T0)
         self.assertEqual(len(self.network()), 2)
 
@@ -153,12 +153,12 @@ class OutcomeTest(ImporterTest):
         self.assertEqual([(r.outcome, r.person_id) for r in again.rows],
                          [("update", ids[0])] * 3 + [("update", ids[1]), ("update", ids[2])])
 
-    def test_a_place_fn_cannot_find_is_said_and_a_state_works_as_a_name_or_a_code(self):
+    def test_a_place_lionet_cannot_find_is_said_and_a_state_works_as_a_name_or_a_code(self):
         """A city with its state as a code or a name locates; an unknown city says the person is not on the map."""
         found = self.upload(csv_bytes("Ann Example,,,,,Cambridge,Massachusetts,,,", "Bea Example,,,,,Cambridge,MA,,,",
                                       "Cas Example,,,,,Gotham,NY,USA,,"))
         self.assertEqual([r.message for r in found.rows], [
-            "", "", "FN cannot find Gotham, NY, USA on the map, so this person will not be on the map."])
+            "", "", "Lionet cannot find Gotham, NY, USA on the map, so this person will not be on the map."])
         done = importer.confirm(self.worker, found.import_id, set(), T0)
         places = [[(c.value, c.lat is not None) for c in self.store.claims_of([r.person_id]) if c.kind == "location"]
                   for r in done.rows]
@@ -166,7 +166,7 @@ class OutcomeTest(ImporterTest):
                                   [("Gotham, NY, USA", False)]])
 
     def test_a_located_row_keeps_its_coordinates(self):
-        """A row whose city FN finds keeps its latitude and longitude, one it cannot find has none, and a summary
+        """A row whose city Lionet finds keeps its latitude and longitude, one it cannot find has none, and a summary
         stored before the columns existed still validates."""
         found = self.upload(csv_bytes("Ann Example,,,,,Cambridge,MA,USA,,", "Cas Example,,,,,Gotham,NY,USA,,"))
         self.assertAlmostEqual(found.rows[0].lat, 42.37, places=1)
@@ -244,7 +244,7 @@ class ConfirmTest(ImporterTest):
         network.remove(self.store, nora, now=T0)
         done = importer.confirm(self.worker, found.import_id, {2}, T0)
         self.assertEqual((done.rows[0].outcome, done.rows[0].message), (
-            "new", "Nora Network left your network since this preview, so FN imported this row as a new person."))
+            "new", "Nora Network left your network since this preview, so Lionet imported this row as a new person."))
         self.assertNotEqual(done.rows[0].person_id, nora)
         self.assertEqual(self.network(), [done.rows[0].person_id])
 
@@ -335,7 +335,7 @@ class ProfileTest(ImporterTest):
         first, second = found.rows
         self.assertEqual((first.outcome, first.person_id, second.outcome, second.person_id),
                          ("new", self.bo, "update", self.bo))
-        self.assertIn("Row 2 has the same profile address, so FN adds it to the same person.", second.message)
+        self.assertIn("Row 2 has the same profile address, so Lionet adds it to the same person.", second.message)
         before = self.people_count()
         importer.confirm(self.worker, found.import_id, set(), T0)
         self.assertEqual(self.people_count(), before)
@@ -389,9 +389,9 @@ class ProfileTest(ImporterTest):
             f"Ann Fictive,0000-0002-1825-0097,,,{ann_address}", f"Ann Fictive,,cy@example.org,,{ann_address}")
         self.assertEqual((agree.outcome, agree.message), ("update", ""))
         self.assertEqual((orcid.outcome, orcid.message), ("skipped",
-            "Row 3's ORCID belongs to Cy Invented and its profile address to Ann Fictive, so FN skips it."))
+            "Row 3's ORCID belongs to Cy Invented and its profile address to Ann Fictive, so Lionet skips it."))
         self.assertEqual((email.outcome, email.message), ("skipped",
-            "Row 4's email address belongs to Cy Invented and its profile address to Ann Fictive, so FN skips it."))
+            "Row 4's email address belongs to Cy Invented and its profile address to Ann Fictive, so Lionet skips it."))
 
     def test_an_employer_written_as_its_organizations_name_adds_no_claim(self):
         """A claim worded "Example Labs Inc" and linked to the org "Example Labs" holds the row's organization."""

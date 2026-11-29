@@ -12,8 +12,8 @@ from unittest import mock
 
 import httpx
 
-from fn import db, net, orgjob, orgs, search, seedload
-from fn.contracts import (
+from lionet import db, net, orgjob, orgs, search, seedload
+from lionet.contracts import (
     REGISTRY_ID,
     Chip,
     Chips,
@@ -33,10 +33,10 @@ from fn.contracts import (
     page_source,
     record_source,
 )
-from fn.steps import StepContext, run_step
-from fn.store import Store
-from fn.web.debug import debug_search_page
-from fn.worker import Worker, new_id, now
+from lionet.steps import StepContext, run_step
+from lionet.store import Store
+from lionet.web.debug import debug_search_page
+from lionet.worker import Worker, new_id, now
 from tests.helpers import (
     FIXTURES,
     StubHttp,
@@ -195,7 +195,7 @@ class FnOrgsTest(unittest.TestCase):
     def test_recorded_responses_give_vub_ulb_kvab_facts_each_with_its_source(self):
         """VUB is BE/BRU/nl and ULB BE/BRU/fr from ROR, KVAB is BE from Wikidata; every alias-file id gets a row."""
         job = save_recorded_orgs(self.store, self.settings)
-        self.assertEqual((job.kind, job.question, job.status), ("job", "fn-orgs", "done"))
+        self.assertEqual((job.kind, job.question, job.status), ("job", "lionet-orgs", "done"))
         found = self.store.get_orgs(orgs.ids())
         self.assertEqual(set(found), set(orgs.ids()))
         facts = {o: (found[o].country_code, found[o].region, found[o].name_lang) for o in (VUB, ULB, KU_LEUVEN, KVAB)}
@@ -244,7 +244,7 @@ class FnOrgsTest(unittest.TestCase):
 
         for handler, org, expected in ((ror_404, VUB, "returned 404"), (kvab_missing, KVAB, "no such item"),
                                        (vub_not_json, VUB, "unexpected answer, JSONDecodeError")):
-            with self.subTest(org=org), self.assertLogs("fn.worker", "ERROR"):
+            with self.subTest(org=org), self.assertLogs("lionet.worker", "ERROR"):
                 job = save_recorded_orgs(self.store, self.settings, handler)
                 (step,) = self.store.list_steps(job.id)
                 self.assertEqual((job.status, step.status, step.error_type), ("failed", "error", "OrgError"))
@@ -259,13 +259,13 @@ class FnOrgsTest(unittest.TestCase):
                 return httpx.Response(200, content=(FIXTURES / "http" / "ror" / "006e5kg04.json").read_bytes())
             return recorded_orgs(request)
 
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             job = save_recorded_orgs(self.store, self.settings, wrong_record)
         (step,) = self.store.list_steps(job.id)
         self.assertEqual((job.status, step.error_type), ("failed", "OrgError"))
         self.assertEqual(step.error_message, f"{ULB}: the record fetched is {VUB}")
 
-    def test_a_lane_save_keeps_a_stored_row_and_an_fn_orgs_save_replaces_it(self):
+    def test_a_lane_save_keeps_a_stored_row_and_an_lionet_orgs_save_replaces_it(self):
         """save with replace=False leaves a stored org as it is; replace=True overwrites it with the new source."""
         at = datetime(2026, 11, 2, tzinfo=UTC)
         first, _ = record_source("https://ror.org/006e5kg04", "first", [("id", "a")], {}, at)
@@ -341,7 +341,7 @@ class OrgPlacesTest(unittest.TestCase):
         self.assertEqual(orgs.backfill_places(self.store), 0)
 
     def test_the_places_job_fills_cities_and_locates_stored_place_claims_in_one_recorded_step(self):
-        """fn-orgs --places is a job with a places step whose output counts the orgs and the claims it filled."""
+        """lionet-orgs --places is a job with a places step whose output counts the orgs and the claims it filled."""
         settings = make_settings(self)
         self.store = make_db(self, settings)
         self.put("openalex:I2")
@@ -359,7 +359,7 @@ class OrgPlacesTest(unittest.TestCase):
         self.assertAlmostEqual(self.store.get_claim(claim.id).lat, 42.38, places=1)
 
     def test_the_deaths_job_stores_one_death_on_a_two_person_page_and_a_rerun_adds_no_row(self):
-        """fn-orgs --deaths is a job with a deaths step; only the person whose own entry states a death gets a claim,
+        """lionet-orgs --deaths is a job with a deaths step; only the person whose own entry states a death gets a claim,
         and a second run reports the same counts without a new row."""
         settings = make_settings(self)
         self.store = make_db(self, settings)
@@ -572,7 +572,7 @@ class MatchTest(unittest.TestCase):
         """Names are asked in key order; the 429 stops the run at its name, earlier answers stay, the rerun skips them."""
         first, limited, last = self.claim(AGRICULTURE), self.claim("Zed Limited Lab"), self.claim("Zzz Lab")
         self.answers["Zed Limited Lab"] = (429, b"slow down")
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             job, out = self.run_match()
         step = self.store.list_steps(job.id)[-1]
         self.assertEqual((job.status, step.status, out), ("failed", "error", None))
@@ -633,7 +633,7 @@ class MatchTest(unittest.TestCase):
         """A 429 on the first asked name fails the job, and the claim of an alias name is already linked."""
         limited, alias = self.claim("Aa Lab"), self.claim("VRT NWS")
         self.answers["Aa Lab"] = (429, b"slow down")
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             job, out = self.run_match()
         self.assertEqual((job.status, out, self.asked), ("failed", None, ["Aa Lab"]))
         self.assertEqual(self.org_of(limited, alias), [None, orgs.org_id("VRT")])
@@ -662,7 +662,7 @@ class MatchTest(unittest.TestCase):
         worker = Worker(self.store, self.settings, llm=StubLLM(), http=StubHttp())
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("Who knows wind?", chips, "edited").id
-        with mock.patch("fn.search.LANES", [SimpleNamespace(name="seeds", run=run)]):
+        with mock.patch("lionet.search.LANES", [SimpleNamespace(name="seeds", run=run)]):
             worker.execute(search_id)
         (before,) = self.store.list_candidates(search_id)
         self.run_match()
@@ -709,7 +709,7 @@ class MatchTest(unittest.TestCase):
         worker = Worker(self.store, self.settings, llm=StubLLM(), http=http)
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("Who knows wind?", chips, "edited").id
-        with mock.patch("fn.search.LANES", [lane(n, p, r) for n, (p, r) in lanes.items()]):
+        with mock.patch("lionet.search.LANES", [lane(n, p, r) for n, (p, r) in lanes.items()]):
             worker.execute(search_id)
         return search_id
 

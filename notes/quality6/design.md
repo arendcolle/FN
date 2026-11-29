@@ -1,4 +1,4 @@
-# Could FN find LinkedIn people on Apify's free plan?
+# Could Lionet find LinkedIn people on Apify's free plan?
 
 Round six, 25 and 26 November 2026. The votes are in [panel-records.md](panel-records.md), the steps in [progress.md](progress.md) and the slice's task in [tasks/m1-linkedin-through-google.md](tasks/m1-linkedin-through-google.md).
 
@@ -8,7 +8,7 @@ The LinkedIn lane needed a paid Apify plan, so it found nobody. The owner chose 
 
 ## What the owner asked and decided
 
-The owner asked whether Apify's $19 plan is worth its price. It unlocks one thing FN lacks on the free plan: the strict LinkedIn search of round five, which allows a free account ten runs in total. Two cheaper LinkedIn scrapers returned the wrong people. A Google search limited to `www.linkedin.com/in` returned ten profiles for $0.001 in about 5 s, and Parallel read a whole profile for $0.001. The owner decided to stay on the free plan and asked for that route.
+The owner asked whether Apify's $19 plan is worth its price. It unlocks one thing Lionet lacks on the free plan: the strict LinkedIn search of round five, which allows a free account ten runs in total. Two cheaper LinkedIn scrapers returned the wrong people. A Google search limited to `www.linkedin.com/in` returned ten profiles for $0.001 in about 5 s, and Parallel read a whole profile for $0.001. The owner decided to stay on the free plan and asked for that route.
 
 ## Measured before
 
@@ -29,13 +29,13 @@ On main, three judges found nobody invitable in the first ten cards for four of 
 | Id | Decision | Why |
 | --- | --- | --- |
 | M1 | The route is a second route of the `linkedin` lane. The strict scraper runs on a paid plan with budget, the Google route when the scraper may not pay. | Panel, 2 to 1, then 3 to 0. A seventh lane would give one person two score parts on a paid plan. |
-| M2 | A parser turns Parallel's labelled profile text into the fields the strict route already makes claims from. No model call. | Panel, 3 to 0. FN's page reader made a `studied_at` claim on 16 of 62 stored profiles that list a school, and on 12 of 94 pages it gave claims to several people. |
+| M2 | A parser turns Parallel's labelled profile text into the fields the strict route already makes claims from. No model call. | Panel, 3 to 0. Lionet's page reader made a `studied_at` claim on 16 of 62 stored profiles that list a school, and on 12 of 94 pages it gave claims to several people. |
 | M3 | A profile is kept only when its education names a Belgian school. The others leave a trace row without a name or address. | Panel, 3 to 0. Google cannot filter on school, and 33 of 89 measured profiles had none. |
 | M4 | Google goes through the scraper `scraperlink/google-search-results-serp-scraper`. | It took 15 s for three queries at $0.001 each. Apify's own scraper took 57 s at $0.0045 a page. |
 | M5 | A query is `site:www.linkedin.com/in`, up to three role words, LinkedIn's area name and "City, State" in quotes, and three schools. | Without `www` four or five of ten results lived in Belgium. A bare city name matched profiles that only mention the city. Five schools in one query returned no profile. |
 | M6 | One Parallel call reads the first 20 distinct addresses, up to 40,000 characters each. | The schools come last in a profile. A limit of 12,000 showed a Belgian school on 5 of 10 profiles, 40,000 on 8. |
 | M7 | An answer where under half the results are profile addresses is asked once more, with the site limit at the end of the query. | In the first live run 3 of 13 Google calls came back with other websites. The second wording has its own recording, so a replay serves both. |
-| M8 | Off the staff server the route serves recorded answers only. No recording for the first query means the lane is off. A recording for the first and none for a later call is a fault, and `fn-score` counts it as one. | Before, `fn-score` skipped every missing recording of this lane. |
+| M8 | Off the staff server the route serves recorded answers only. No recording for the first query means the lane is off. A recording for the first and none for a later call is a fault, and `lionet-score` counts it as one. | Before, `lionet-score` skipped every missing recording of this lane. |
 | M9 | The lane resolves a person with the profile address and with the identifiers the web lane gives the owner of a profile page. | One profile read by both lanes was two person records, and the page showed the facts of one. |
 | M10 | The Google route makes no account call. Each Google call has a charge limit of $0.05. | A free Apify account is blocked once its $5 is used, so it cannot be overdrawn. |
 
@@ -77,7 +77,7 @@ Five live searches on a copy of the owner's database, on main and on the branch,
 - The strict scraper's replays of round five put 7 invitable people in the first ten for two of these questions; this route puts 1 and 2 there. Google matches a role word anywhere in a profile, so the economists question returned students and exchange years.
 - A card that combines a seed-list record with a LinkedIn record opens the seed record's page. One journalist card was scored as not invitable because its job was not on that page.
 - The HTTP cache and the recorded Extract request keep the text and the addresses of profiles the lane drops.
-- A Belgian school outside the nine names is recognized only when FN has stored its organization as Belgian.
+- A Belgian school outside the nine names is recognized only when Lionet has stored its organization as Belgian.
 - One profile under two spellings of its address, in capitals or with encoded letters, is two records.
 - A scraper answer without a results list reads in the trace as "no profile address".
 - The Washington area name is located in Baltimore.

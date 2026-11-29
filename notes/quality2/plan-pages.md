@@ -19,12 +19,12 @@ The order of every task in both tracks, with what may run at the same time, is i
 
 | File | UI-1 | UI-2 | UI-3 | UI-4 | UI-5 |
 | --- | --- | --- | --- | --- | --- |
-| `src/fn/web/static/fn.css`, `notes/e2e/design-system/` | copy (only here) | | | | |
-| `src/fn/contracts.py` | BackLink, ListPlace | SummaryRow; ProfileView, ClaimView fields | | ReasonView, WhyView; CardView, PersonView, ProfileView fields | ResultsHeading; ResultsView field |
-| `src/fn/present.py` | `walk` | `employer_of`, `what_of`, `place_of`, `source_name`, `debris`, `proof_quote`, `group_of`, `fact_lines`, `tie_claim`, `card_records`, `profile` | `source_sentence`, `passage` | `reason_of`, `place_words`, `person_views`, `card_view`, `card`, `results` (passes fit and tie ids; conflicts with UI-5, merge UI-5 first); `why_of` goes | `HEADINGS`, `heading_of`, `results` |
-| `src/fn/web/parts.py` | links, `back_line`, `profile_head`, `network_row`, claim anchors | `claim_line`, `summary_list`, `fact_groups`, `profile_state`, `found_as_block` | | `person_card`, `why_block` | |
-| `src/fn/web/staff.py` | `back_link`, `person_here`, `person_page`, `card_action`, `network_block`, `geo_features`, `source_page` back, `reject` | `person_page`, `card_action` (accepts a person page as `next`) | `source_page`, `show_source` | `card_action`, `person_page`, `geo_features` (`place_fit`) | `person_cards` |
-| `src/fn/web/static/` | `results.js`, `map.js` popup links | | | `map.js` | |
+| `src/lionet/web/static/lionet.css`, `notes/e2e/design-system/` | copy (only here) | | | | |
+| `src/lionet/contracts.py` | BackLink, ListPlace | SummaryRow; ProfileView, ClaimView fields | | ReasonView, WhyView; CardView, PersonView, ProfileView fields | ResultsHeading; ResultsView field |
+| `src/lionet/present.py` | `walk` | `employer_of`, `what_of`, `place_of`, `source_name`, `debris`, `proof_quote`, `group_of`, `fact_lines`, `tie_claim`, `card_records`, `profile` | `source_sentence`, `passage` | `reason_of`, `place_words`, `person_views`, `card_view`, `card`, `results` (passes fit and tie ids; conflicts with UI-5, merge UI-5 first); `why_of` goes | `HEADINGS`, `heading_of`, `results` |
+| `src/lionet/web/parts.py` | links, `back_line`, `profile_head`, `network_row`, claim anchors | `claim_line`, `summary_list`, `fact_groups`, `profile_state`, `found_as_block` | | `person_card`, `why_block` | |
+| `src/lionet/web/staff.py` | `back_link`, `person_here`, `person_page`, `card_action`, `network_block`, `geo_features`, `source_page` back, `reject` | `person_page`, `card_action` (accepts a person page as `next`) | `source_page`, `show_source` | `card_action`, `person_page`, `geo_features` (`place_fit`) | `person_cards` |
+| `src/lionet/web/static/` | `results.js`, `map.js` popup links | | | `map.js` | |
 | New test file | `test_way_back.py` | `test_profile_page.py` | `test_source_page.py` | `test_card_lines.py` | `test_results_headings.py` |
 
 ## Interfaces
@@ -91,7 +91,7 @@ Left out, all nits: history entries added by each post (no task replaces history
 ## Done check
 
 1. The whole suite is green: `uv run python -m unittest`.
-2. The two walkthroughs run again with their flows and widths, on a throwaway copy with `fn-rerank --all` run first. Neither reports a blocker or a should.
+2. The two walkthroughs run again with their flows and widths, on a throwaway copy with `lionet-rerank --all` run first. Neither reports a blocker or a should.
 3. Word counts on 20 cards of a stored search and 5 person pages, measured as the research did (`innerText`, forms and the content of closed `details` left out): median card at most 25 words, every person page's first screen at most 90.
 4. The test files of UI-2 and UI-4 hold the same budgets on fixtures, so a later change that breaks them fails a test.
 
@@ -107,18 +107,18 @@ Settled by the lead's rulings in [design.md](design.md), and written into the ta
 The tasks copy the built parts and the mockups `ds/preview/page-person-v11.html`, `page-source-v11.html` and `page-results-v11.html`. What changed against the first drafts of the tasks:
 
 - UI-1 pins `BUNDLE_SHA` to the sha256 above. The results label cuts the question at 60 characters at a word; the walk line drops " · " with a missing Previous or Next; a fact's source link returns to `#claim-{id}`.
-- UI-2: section headings are `h2.fn-section text-title` inside `section.fn-profile__section`. In a claim, the what span and the proof `details` sit inline in `fn-claim__line` with a space between them, and "Not correct" is its own form, a direct child of `fn-claim__head`. A record's proof has no quote, and only an `fn:` url drops "Original page". A date that is not known is left out. Show more is `p.fn-more > a.fn-link` to `?all={anchor}#{anchor}`, without a "3 of 5 shown" line. Sources is left out with one record.
+- UI-2: section headings are `h2.lionet-section text-title` inside `section.lionet-profile__section`. In a claim, the what span and the proof `details` sit inline in `lionet-claim__line` with a space between them, and "Not correct" is its own form, a direct child of `lionet-claim__head`. A record's proof has no quote, and only an `fn:` url drops "Original page". A date that is not known is left out. Show more is `p.lionet-more > a.lionet-link` to `?all={anchor}#{anchor}`, without a "3 of 5 shown" line. Sources is left out with one record.
 - UI-2, two Profile rules the lead added after the mockup: each fact stands in one section only (a Belgian job under Work, a Belgian degree under Education, and "Ties to Flanders and Belgium" holds a birthplace, an origin, a fellowship, a membership, a consul's post or a list entry), and Places is left out when its only fact is the place the head shows.
-- UI-3: the source page sits in `main.fn-source`, with `p.fn-source__url` and the stored record's `summary.text-meta`.
+- UI-3: the source page sits in `main.lionet-source`, with `p.lionet-source__url` and the stored record's `summary.text-meta`.
 - UI-4: the card's second line says "No known tie to Flanders" when there are no tie words. The why block's first line leaves out the source name, and its place line starts with a capital.
 - Every word budget leaves out forms and the content of closed `details`.
 
 ## Where the design does not fit the code
 
 - Tier 4 in [research/tiers.md](research/tiers.md) held "a tie and abroad" under "Topic, no known tie". The seven tiers of the lead's ruling put those people in tier 2, abroad last, and `rank.heading` splits tier 6 by its tie.
-- The map already fits its dots with maximum zoom 11 (`src/fn/web/static/map.js:36`, `:199`). It opens on the world because the bounds hold every person, Belgians included. Fitting to the shown people helps only when the first 20 are local; Belgian people among them still widen the view.
+- The map already fits its dots with maximum zoom 11 (`src/lionet/web/static/map.js:36`, `:199`). It opens on the world because the bounds hold every person, Belgians included. Fitting to the shown people helps only when the first 20 are local; Belgian people among them still widen the view.
 - U3's "Studied: the highest degree" cannot be built: no claim stores a degree level. The lead ruled the newest `studied_at`; UI-2 shows it.
 - An `origin` location claim would make "Belgian" a person's place. Q-1 skips it in `evidence.places`, `store.unlocated_places` and `present.place_of`, and merges before every pages task.
 - The site's copy of the strings (`notes/e2e/design-system/`) is newer than the design system's working copy; UI-0 starts from the site's copy.
-- `fn.css` is pinned by hash (`tests/test_results_page.py:25`), so only UI-1 copies the bundle. A later page task that needs a new class must stop and ask for a design-system change.
+- `lionet.css` is pinned by hash (`tests/test_results_page.py:25`), so only UI-1 copies the bundle. A later page task that needs a new class must stop and ask for a design-system change.
 - The debris rule leaves out a correct but short quote, such as a name and an organization only; the title and links remain.

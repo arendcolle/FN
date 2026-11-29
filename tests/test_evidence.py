@@ -1,8 +1,8 @@
 import unittest
 from datetime import UTC, datetime
 
-from fn import evidence, geo
-from fn.contracts import Chip, Chips, Claim, GeoArea, Identifier, Org, Place, Question
+from lionet import evidence, geo
+from lionet.contracts import Chip, Chips, Claim, GeoArea, Identifier, Org, Place, Question
 from tests.helpers import cities_zip
 
 TODAY = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)
@@ -181,7 +181,7 @@ class WhereTest(unittest.TestCase):
 
     def test_the_ranker_reads_the_place_the_card_shows(self):
         """Two stated places in one year, and one with only an end year: the page layer and the ranker pick the same one."""
-        from fn import present
+        from lionet import present
         cases = [
             [lives("c1", "Boston", 42.36, -71.06).model_copy(update={"claim_date": "2026-01-05"}),
              lives("c2", "New York", 40.71, -74.0).model_copy(update={"claim_date": "2026-10-01"})],
@@ -450,8 +450,8 @@ class AgeTest(unittest.TestCase):
         found = self.age(born, dated("c2", "Engineer", "1950"), dated("c3", "Manager", "1955"))
         self.assertEqual((found.first, found.back), (1950, 76))
 
-    def test_a_role_dated_by_the_day_fn_read_the_page_is_neither_a_year_nor_recent(self):
-        """A read_date stamp says when FN read the page, not when the role was held."""
+    def test_a_role_dated_by_the_day_lionet_read_the_page_is_neither_a_year_nor_recent(self):
+        """A read_date stamp says when Lionet read the page, not when the role was held."""
         self.assertEqual(self.age(dated("c1", "Professor of physics", "2026-11-16", "read_date")), evidence.Age())
 
     def test_an_emeritus_role_dated_2025_is_recent_but_not_current(self):
@@ -484,7 +484,7 @@ class AgeTest(unittest.TestCase):
 
 class RecentFactTest(unittest.TestCase):
     def test_a_recent_date_or_year_counts_and_a_read_date_does_not(self):
-        """A recent claim date, valid_to or listed year is a recent fact; the same date set by the day FN read the page is not."""
+        """A recent claim date, valid_to or listed year is a recent fact; the same date set by the day Lionet read the page is not."""
         today = TODAY.date()
         self.assertTrue(evidence.recent_fact([job("c1", MIT, "2024")], today))
         self.assertTrue(evidence.recent_fact([claim("c1", valid_to="2025", claim_date="2001")], today))

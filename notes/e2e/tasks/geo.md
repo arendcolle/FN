@@ -4,9 +4,9 @@ Branch `fix/geo-places`. Two small changes, each with its own test.
 
 ## Why
 
-`geo.py` keeps one city per name worldwide, the most populous, and ignores the state and country (`src/fn/geo.py:31-48`, `:59-76`). Measured on the cached GeoNames file:
+`geo.py` keeps one city per name worldwide, the most populous, and ignores the state and country (`src/lionet/geo.py:31-48`, `:59-76`). Measured on the cached GeoNames file:
 
-- "Bay Area" resolves to Bay in the Philippines. Two stored searches use that place. The LinkedIn lane then searches the location "Bay" (`src/fn/lanes/linkedin.py:91-102`), and the OpenAlex lane sorts every Bay Area author outside the radius (`src/fn/lanes/openalex.py:193-203`).
+- "Bay Area" resolves to Bay in the Philippines. Two stored searches use that place. The LinkedIn lane then searches the location "Bay" (`src/lionet/lanes/linkedin.py:91-102`), and the OpenAlex lane sorts every Bay Area author outside the radius (`src/lionet/lanes/openalex.py:193-203`).
 - "Cambridge, Massachusetts" resolves to Cambridge in the UK, "Portland, Maine" to Portland in Oregon and "Paris, Texas" to Paris in France.
 - 307 of the 2,947 US city names in the file occur in more than one state.
 
@@ -20,7 +20,7 @@ Rules:
 
 1. A metro alias wins first. A new hand-kept file `data/place_aliases.csv` (columns `kind,alias,target`) holds metro names (`metro,bay area,"San Francisco, CA, US"`), US state names and codes (`state,massachusetts,MA`) and country names and codes (`country,united kingdom,GB`). Match the longest alias in the folded text. Build the country rows from GeoNames `countryInfo.txt` once and commit the result; add the common short forms (USA, U.S., UK, Holland). GeoNames data is CC BY 4.0: add one attribution line to `README.md`.
 2. Text with commas: the part before the first comma names the city, the later parts are qualifiers. A qualifier that is a known state or country filters the cities of that name (GeoNames column 11 is the admin1 code, which is the state code for US cities; column 9 is the country code). A state implies the US. Among the cities left, the most populous wins.
-3. A known qualifier that no city of that name matches gives `None`. FN does not guess a city in another state. An unknown qualifier, such as "Flemish Region", is ignored.
+3. A known qualifier that no city of that name matches gives `None`. Lionet does not guess a city in another state. An unknown qualifier, such as "Flemish Region", is ignored.
 4. Text without commas keeps the word scan it has today, and a state or country name found among the other words filters the matched cities the same way ("Portland Maine", "New York and New Jersey area").
 5. A bare name keeps today's rule: the city's own name beats an alternate name, then the larger population wins. "Cambridge" stays Cambridge in the UK.
 6. A text that names only a state or country and no city gives `None`.
@@ -65,11 +65,11 @@ Hand check: resolve every distinct place of the stored searches (Atlanta, New Yo
 
 ## G2. A web-page "lives in" claim gets coordinates
 
-`extract.py` writes a location claim for `born_in` and `lives_in` (`src/fn/extract.py:159-176`) with no coordinates. Give a `lives_in` claim the coordinates `geo` finds for its text, at the place where the claim is built. A `born_in` claim stays without coordinates, because the map shows where a person is, not where they were born. A place `geo` cannot resolve leaves the claim without coordinates and adds one log line naming the text.
+`extract.py` writes a location claim for `born_in` and `lives_in` (`src/lionet/extract.py:159-176`) with no coordinates. Give a `lives_in` claim the coordinates `geo` finds for its text, at the place where the claim is built. A `born_in` claim stays without coordinates, because the map shows where a person is, not where they were born. A place `geo` cannot resolve leaves the claim without coordinates and adds one log line naming the text.
 
 ## Not doing: a location claim in the LinkedIn lane
 
-The first version of this task also had the LinkedIn lane write a location claim from the profile's location text. It is left out. The change breaks 8 existing LinkedIn tests, because they assert exact claim sets and call counts, and the lane is off unless `FN_LINKEDIN=1`, so it would help nobody today. It stays on the to-do list.
+The first version of this task also had the LinkedIn lane write a location claim from the profile's location text. It is left out. The change breaks 8 existing LinkedIn tests, because they assert exact claim sets and call counts, and the lane is off unless `LIONET_LINKEDIN=1`, so it would help nobody today. It stays on the to-do list.
 
 ## Rules for this task
 

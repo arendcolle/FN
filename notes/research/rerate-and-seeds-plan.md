@@ -16,9 +16,9 @@
 ## Rules for the re-rating
 
 - The rubric is the round-1 rubric: adopt, benchmark, borrow, drop, with "no maybe" and at most one adopt per group of siblings.
-- K6 now means "public pages and APIs FN can reach". Vendor terms, scraping bans, robots.txt, text-and-data-mining reservations and LinkedIn origin no longer fail K6.
+- K6 now means "public pages and APIs Lionet can reach". Vendor terms, scraping bans, robots.txt, text-and-data-mining reservations and LinkedIn origin no longer fail K6.
 - K1 to K5 stay as written.
-- A vendor profile record, LinkedIn-derived included, may back a claim (settled in chat). The card quotes the profile field, links the profile URL even when it needs a login, and dates the claim by the record's own position dates, else the read date. It is marked "vendor record" so staff can tell it from a page FN read.
+- A vendor profile record, LinkedIn-derived included, may back a claim (settled in chat). The card quotes the profile field, links the profile URL even when it needs a login, and dates the claim by the record's own position dates, else the read date. It is marked "vendor record" so staff can tell it from a page Lionet read.
 - LinkedIn data passes K6 through APIs and through scrapers such as Apify (settled in chat). Scrapers are still judged on speed and breakage, where the POC measured 3.4 s typical and up to 17 s.
 - A paid self-serve plan passes K5 at any published price. Price counts against value, not as a knockout. Only a sales call fails K5 (settled in chat).
 - A source that needs a registration or a personal login (journalist login, personal-use licence, member account) still fails K5 (settled in chat).
@@ -72,7 +72,7 @@
 | Parse one list into seed rows and guard its structure | that list's script in `scripts/seeds/` |
 | Count each list by hand and review 20 random rows | a seed verifier agent per list |
 | Expected counts and gold picks, checked against all seed files | `scripts/seeds/check.py`, written by me from the verifiers' counts |
-| Load seed rows into FN | the Importer, not built yet |
+| Load seed rows into Lionet | the Importer, not built yet |
 | Rate one finding | a rater agent |
 | Keep at most one adopt per job, against the incumbents | the group judge agent |
 | Attack each verdict, drops included | a verifier agent |
@@ -84,4 +84,4 @@
 - Fayat, consuls outside the US, BAEF 2020 to 2026 (no public names) and enrichment through OpenAlex or Wikidata
 - Creating accounts or keys, or paying for any source
 - Committing; that waits for an OK
-- Retrying pages that refused FN (403, login wall, CAPTCHA) through a headless browser. That gets around bot protection, so the press probe was dropped
+- Retrying pages that refused Lionet (403, login wall, CAPTCHA) through a headless browser. That gets around bot protection, so the press probe was dropped

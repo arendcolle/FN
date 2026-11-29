@@ -4,7 +4,7 @@
 
 The OpenAlex lane finds an author because a work of theirs matched the topic of the question, and then stores only where the author works. So a card cannot say why the person fits, and the ranker cannot tell an author of a matching paper from a colleague at the same university: 68% of first-20 cards hold no claim that names the topic. This task stores the matching works as topic claims. It also runs the lane's batch calls at the same time. Background: [research/ranking.md](../research/ranking.md) finding 3, [research/speed.md](../research/speed.md) finding 4.
 
-## What to build (`src/fn/lanes/openalex.py`)
+## What to build (`src/lionet/lanes/openalex.py`)
 
 ### 1. Topic claims from matching works
 
@@ -23,7 +23,7 @@ The OpenAlex lane finds an author because a work of theirs matched the topic of 
 
 ## What must hold
 
-- The requests of a replayed search are the same set as before, so `fn-score run --mode replay` on the frozen snapshot has no new degraded search.
+- The requests of a replayed search are the same set as before, so `lionet-score run --mode replay` on the frozen snapshot has no new degraded search.
 - The order of the lane's hits does not change.
 - The logged call order is the same on every run.
 
@@ -50,7 +50,7 @@ Two tests in `tests/test_openalex.py` pin the claims of an author who is found o
 
 ## Hand check and gate
 
-From this worktree: `uv run fn-score run var/score/2026-11-12 --mode replay --out <a scratch folder> --allow-degraded`, and the same from the main checkout (read only), then `uv run fn-score compare main.json branch.json`. Expected: exit 0, `topic` rises, the gold counts stay, the only degraded search is the one that is degraded on main too. Accepted after measuring: the median of people kept moves by half a person and one gold pick moves from 144 to 152, because the new topic claims enter the text index whose statistics the seed lane's ranking uses. Paste both aggregates and, with SQL on your throwaway copy, the number of topic claims on OpenAlex records after one replayed search.
+From this worktree: `uv run lionet-score run var/score/2026-11-12 --mode replay --out <a scratch folder> --allow-degraded`, and the same from the main checkout (read only), then `uv run lionet-score compare main.json branch.json`. Expected: exit 0, `topic` rises, the gold counts stay, the only degraded search is the one that is degraded on main too. Accepted after measuring: the median of people kept moves by half a person and one gold pick moves from 144 to 152, because the new topic claims enter the text index whose statistics the seed lane's ranking uses. Paste both aggregates and, with SQL on your throwaway copy, the number of topic claims on OpenAlex records after one replayed search.
 
 ## Not doing
 

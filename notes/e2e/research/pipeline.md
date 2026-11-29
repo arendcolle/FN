@@ -1,10 +1,10 @@
-# How one search runs, and what FN logs about it
+# How one search runs, and what Lionet logs about it
 
 Read at commit e1250ca. All references are repo-relative `file:line`. This note describes today's behaviour only.
 
 ## Summary
 
-`POST /searches` stores a `queued` row on the uvicorn event-loop thread, then hands the id to a one-thread pool (`worker.py:47`). That worker thread runs `search.run`: parse, four lanes in a fixed order, resolve, rank, save. Each is a `run_step`, which writes a `step_runs` row, a `step_payloads` row and one `step_calls` row per outbound HTTP or LLM call. Every step, and every lane, runs one after another on that thread. Queued searches wait in a FIFO. A restart marks unfinished searches `interrupted` and never resumes them. The net client caches responses on disk and can replay them. The LLM client runs `claude -p` on the subscription and can replay fixtures. Logs go to `var/log/fn.log` and into the step row.
+`POST /searches` stores a `queued` row on the uvicorn event-loop thread, then hands the id to a one-thread pool (`worker.py:47`). That worker thread runs `search.run`: parse, four lanes in a fixed order, resolve, rank, save. Each is a `run_step`, which writes a `step_runs` row, a `step_payloads` row and one `step_calls` row per outbound HTTP or LLM call. Every step, and every lane, runs one after another on that thread. Queued searches wait in a FIFO. A restart marks unfinished searches `interrupted` and never resumes them. The net client caches responses on disk and can replay them. The LLM client runs `claude -p` on the subscription and can replay fixtures. Logs go to `var/log/lionet.log` and into the step row.
 
 ## 1. Call tree from POST to done
 
@@ -17,21 +17,21 @@ Read at commit e1250ca. All references are repo-relative `file:line`. This note 
 | `worker.create_search` builds a `Search` with `status="queued"`, code sha, dirty flag, `llm_mode`, `boot_id`, redacted settings JSON, and inserts it | `worker.py:49-61`, `store.py:89-100` | event-loop thread, its own SQLite connection |
 | `worker.submit` puts `execute` on the pool and adds a done callback | `worker.py:63-67`, `web/app.py:686` | event-loop thread |
 | Handler returns 303 to `/searches/{id}` | `web/app.py:687` | event-loop thread |
-| `Worker.execute` loads the row, sets `running`, builds a `StepContext` | `worker.py:75-88` | `fn-worker_0` thread |
-| `search.run(ctx, found)` | `worker.py:90`, `search.py:24-36` | `fn-worker_0` |
-| Step `parse` (LLM), or `skip_step` when the search already has chips | `search.py:27-31` | `fn-worker_0` |
-| `set_search_chips(..., "parsed")` after a real parse | `search.py:31` | `fn-worker_0` |
-| Steps `lane:seeds`, `lane:openalex`, `lane:web`, `lane:linkedin`, in `LANES` order | `search.py:32-33`, `lanes/__init__.py:15` | `fn-worker_0` |
-| Step `resolve`, then `rank` | `search.py:34-35` | `fn-worker_0` |
-| Step `save`: `store.save_candidates` replaces candidates and match flags in one transaction | `search.py:20-21,36`, `store.py:374-392` | `fn-worker_0` |
-| `execute` sets status `done` and `finished_at` | `worker.py:95-96` | `fn-worker_0` |
+| `Worker.execute` loads the row, sets `running`, builds a `StepContext` | `worker.py:75-88` | `lionet-worker_0` thread |
+| `search.run(ctx, found)` | `worker.py:90`, `search.py:24-36` | `lionet-worker_0` |
+| Step `parse` (LLM), or `skip_step` when the search already has chips | `search.py:27-31` | `lionet-worker_0` |
+| `set_search_chips(..., "parsed")` after a real parse | `search.py:31` | `lionet-worker_0` |
+| Steps `lane:seeds`, `lane:openalex`, `lane:web`, `lane:linkedin`, in `LANES` order | `search.py:32-33`, `lanes/__init__.py:15` | `lionet-worker_0` |
+| Step `resolve`, then `rank` | `search.py:34-35` | `lionet-worker_0` |
+| Step `save`: `store.save_candidates` replaces candidates and match flags in one transaction | `search.py:20-21,36`, `store.py:374-392` | `lionet-worker_0` |
+| `execute` sets status `done` and `finished_at` | `worker.py:95-96` | `lionet-worker_0` |
 
 Other facts about the path:
 
 - A rerun (`POST /searches/{id}/rerun`) follows the same tree. It creates a search with edited chips and `rerun_of`, so `parse` is recorded as `skipped` (`web/app.py:737-748`, `search.py:27-28`).
 - The browser polls. A page for a `queued` or `running` search carries `refresh=2`, a 2-second page reload (`web/app.py:438`).
-- The same `Worker.execute` also runs the CLI search `python -m fn.search` (`search.py:39-57`), `fn-gold` (`gold.py:217,353`) and `fn-orgs` (`orgjob.py:22-24`). Those call `execute` directly on the calling thread, with no pool and no sweep.
-- Only `Exception` is caught in `execute` (`worker.py:91`). The failure path stores the redacted traceback in `searches.error` and logs it as `fn.worker` at ERROR (`worker.py:92-94`).
+- The same `Worker.execute` also runs the CLI search `python -m lionet.search` (`search.py:39-57`), `lionet-gold` (`gold.py:217,353`) and `lionet-orgs` (`orgjob.py:22-24`). Those call `execute` directly on the calling thread, with no pool and no sweep.
+- Only `Exception` is caught in `execute` (`worker.py:91`). The failure path stores the redacted traceback in `searches.error` and logs it as `lionet.worker` at ERROR (`worker.py:92-94`).
 - `submit` adds a done callback for anything that escapes `execute`, for example a database error while writing the status. It logs `search <id> crashed outside its guard` (`worker.py:63-73`).
 
 ## 2. Steps, `run_step` and `StepContext`
@@ -80,7 +80,7 @@ The response body is not stored in the database. The row keeps the SHA-256 and t
 
 ### `request_errors`
 
-The HTTP middleware `guard` catches an unhandled exception from a route, stores `(id, route, traceback, at)` in `request_errors`, logs it as `fn.web` at ERROR, and returns a 500 page with the traceback (`web/app.py:821-838`, `store.py:187-195`). The list is at `GET /debug/errors` (`web/app.py:790-794`). It is separate from step errors: a search failing inside the worker never reaches this table.
+The HTTP middleware `guard` catches an unhandled exception from a route, stores `(id, route, traceback, at)` in `request_errors`, logs it as `lionet.web` at ERROR, and returns a 500 page with the traceback (`web/app.py:821-838`, `store.py:187-195`). The list is at `GET /debug/errors` (`web/app.py:790-794`). It is separate from step errors: a search failing inside the worker never reaches this table.
 
 ### Redaction
 
@@ -109,7 +109,7 @@ What would break if two steps ran at the same time (inference from the code, not
 
 ## 4. Queue, pickup, interrupt, rerun, process start
 
-**Queue.** `ThreadPoolExecutor(max_workers=1, thread_name_prefix="fn-worker")` holds the queue in memory (`worker.py:47`). A search is a `queued` row in `searches` plus a pending future. The queue has no limit and no priority.
+**Queue.** `ThreadPoolExecutor(max_workers=1, thread_name_prefix="lionet-worker")` holds the queue in memory (`worker.py:47`). A search is a `queued` row in `searches` plus a pending future. The queue has no limit and no priority.
 
 **Pickup.** The pool thread calls `execute`, which sets `running` (`worker.py:84`). There is no timestamp for "started running" on the search row. The first step's `started_at` is the closest.
 
@@ -121,9 +121,9 @@ What would break if two steps ran at the same time (inference from the code, not
 - sets them to `interrupted` with `finished_at`,
 - sets their steps with status `running` to `interrupted` with `ended_at`.
 
-Only the server sweeps. `fn.search`, `fn-gold` and `fn-orgs` do not. Interrupted searches are not requeued. The page tells the user "FN was restarted while this search ran" and offers `Try again`, a form that POSTs the question to `/searches` as a new search that parses again (`web/app.py:394-408`). The debug page offers a rerun with edited chips, which skips parse (`web/app.py:737-748`).
+Only the server sweeps. `lionet.search`, `lionet-gold` and `lionet-orgs` do not. Interrupted searches are not requeued. The page tells the user "Lionet was restarted while this search ran" and offers `Try again`, a form that POSTs the question to `/searches` as a new search that parses again (`web/app.py:394-408`). The debug page offers a rerun with edited chips, which skips parse (`web/app.py:737-748`).
 
-**Search kinds.** `kind` is `search` or `job`. `list_searches` leaves jobs out (`store.py:113-116`). `fn-orgs` is a job that goes through `execute` with its own steps (`orgjob.py:22-24`).
+**Search kinds.** `kind` is `search` or `job`. `list_searches` leaves jobs out (`store.py:113-116`). `lionet-orgs` is a job that goes through `execute` with its own steps (`orgjob.py:22-24`).
 
 ## 5. HTTP client (`net.py`)
 
@@ -135,7 +135,7 @@ One class, `net.Client`, for all outbound HTTP. It exposes `get` and `post`. Eve
 | Timeouts | 30 s total, 10 s connect. `post(timeout_s=)` replaces the 30 s, not the 10 s connect | `net.py:17,74` |
 | Redirects | Not followed | `net.py:69` |
 | Size cap | 5 MB, checked while streaming. Over it raises `HttpError` | `net.py:18,93-103` |
-| User agent | `FN/0.1 (https://github.com/arendcolle/FN) httpx/<version>` | `net.py:23` |
+| User agent | `Lionet/0.1 (https://github.com/arendcolle/Lionet) httpx/<version>` | `net.py:23` |
 | Keys | Per host from `KEYS`: OpenAlex `Authorization: Bearer` (optional), Parallel `x-api-key` (required), Apify `Authorization: Bearer` (required). Added only over https. A missing required key raises `MissingKey` before any request | `net.py:34-38,80-91` |
 | Where keys come from | `config.from_env`: the env var named like the field (`OPENALEX_API_KEY`, `PARALLEL_API_KEY`, `APIFY_TOKEN`), else a Keychain lookup with `security find-generic-password -a $USER -s NAME -w` (10 s timeout) | `config.py:40-51,58-59,68-70` |
 | Retries | A GET retries a 429 or 503 once. A POST retries a 429 only. Needs a numeric `Retry-After` of at most 30 s, then waits with `time.sleep`. A second failure or a longer wait raises `HttpError` that names the wait | `net.py:19,135,163-173` |
@@ -146,7 +146,7 @@ One class, `net.Client`, for all outbound HTTP. It exposes `get` and `post`. Eve
 
 ### Cache modes
 
-`FN_HTTP` gives the global mode (`live` or `replay`). `cache` on `post` gives the per-call mode (`net.py:119-129`).
+`LIONET_HTTP` gives the global mode (`live` or `replay`). `cache` on `post` gives the per-call mode (`net.py:119-129`).
 
 | Setting | Behaviour |
 |---|---|
@@ -178,9 +178,9 @@ Cost for a live answer: the `cost(body)` callback if given, else OpenAlex's `met
 
 ## 6. LLM client (`llm.py`)
 
-`StructuredLLM` is a protocol with one method, `structured(task, data, schema) -> LLMResult[T]` (`llm.py:27-28`). Callers are `parse.run` (task `parse`) and `extract.mentions` (task `extract`, one call per chunk) (`parse.py:73`, `extract.py:136`). `data` values go to the model as `<name>...</name>` blocks. A value holding its own closing tag raises `TagError` (`llm.py:53-62`). The system prompt is the file `src/fn/prompts/<task>.md` (`llm.py:49-50`).
+`StructuredLLM` is a protocol with one method, `structured(task, data, schema) -> LLMResult[T]` (`llm.py:27-28`). Callers are `parse.run` (task `parse`) and `extract.mentions` (task `extract`, one call per chunk) (`parse.py:73`, `extract.py:136`). `data` values go to the model as `<name>...</name>` blocks. A value holding its own closing tag raises `TagError` (`llm.py:53-62`). The system prompt is the file `src/lionet/prompts/<task>.md` (`llm.py:49-50`).
 
-### Modes (`FN_LLM`, default `live`)
+### Modes (`LIONET_LLM`, default `live`)
 
 | Mode | Class built by `from_settings` | Behaviour | Reference |
 |---|---|---|---|
@@ -189,7 +189,7 @@ Cost for a live answer: the `cost(body)` callback if given, else OpenAlex's `met
 | `replay` | `FixtureLLM`, no CLI | Serves the fixture. A miss raises `FixtureMissing` with the key and the start of the prompt | `llm.py:169-178` |
 | `prefer` | `FixtureLLM` over a `ClaudeCli` | Serves the fixture if present, else calls the CLI. Never writes | `llm.py:170-171` |
 
-`FixtureLLM` requires a CLI for `record` and `prefer` (`llm.py:152-156`). `ClaudeCli` refuses to start when `FN_ENV=test` (`llm.py:77-79`).
+`FixtureLLM` requires a CLI for `record` and `prefer` (`llm.py:152-156`). `ClaudeCli` refuses to start when `LIONET_ENV=test` (`llm.py:77-79`).
 
 ### Fixtures
 
@@ -208,52 +208,52 @@ Failures raise `LLMCallError` for: no start, timeout, non-JSON output, `is_error
 - `cost_usd` is the CLI's `total_cost_usd`. The result says `billing="subscription"` (`llm.py:135,141`). The subscription is not charged per call, so this is the list-price equivalent.
 - A replayed fixture records `duration_ms=0`, `status=0`, and the original `cost_usd`, tokens and model from the fixture file, not zero (`llm.py:174-177`). A replay run therefore shows the cost of the recording run in its steps.
 
-## 7. Settings: every `FN_*` variable
+## 7. Settings: every `LIONET_*` variable
 
 `config.from_env` reads these (`config.py:54-73`). Unset means the `Settings` default applies.
 
 | Variable | Field | Default | Effect | Reference |
 |---|---|---|---|---|
-| `FN_VAR` | `var_dir` | `<repo>/var` | Root of the database (`fn.sqlite3`), `cache/`, `log/`, `gold/` | `config.py:18,31-32` |
-| `FN_HOST` | `host` | `127.0.0.1` | Bind address. `serve()` exits unless it is `127.0.0.1` or `::1` | `config.py:20`, `web/app.py:841-843` |
-| `FN_PORT` | `port` | `8765` | Bind port | `config.py:21` |
-| `FN_ENV` | `env` | `dev` | `dev` or `test`. `test` makes `ClaudeCli` refuse to start | `config.py:22`, `llm.py:78` |
-| `FN_LLM` | `llm_mode` | `live` | `live`, `record`, `replay`, `prefer` (section 6) | `config.py:23` |
-| `FN_HTTP` | `http_mode` | `live` | `live` or `replay` (section 5) | `config.py:24` |
-| `FN_LINKEDIN` | `linkedin_live` | `False` | Only the exact value `1` turns it on. On: LinkedIn POST uses `cache="prefer"` (cache, else a paid Apify run). Off: `cache="only"`, and a miss gives a note "off" | `config.py:71`, `lanes/linkedin.py:247-257` |
+| `LIONET_VAR` | `var_dir` | `<repo>/var` | Root of the database (`lionet.sqlite3`), `cache/`, `log/`, `gold/` | `config.py:18,31-32` |
+| `LIONET_HOST` | `host` | `127.0.0.1` | Bind address. `serve()` exits unless it is `127.0.0.1` or `::1` | `config.py:20`, `web/app.py:841-843` |
+| `LIONET_PORT` | `port` | `8765` | Bind port | `config.py:21` |
+| `LIONET_ENV` | `env` | `dev` | `dev` or `test`. `test` makes `ClaudeCli` refuse to start | `config.py:22`, `llm.py:78` |
+| `LIONET_LLM` | `llm_mode` | `live` | `live`, `record`, `replay`, `prefer` (section 6) | `config.py:23` |
+| `LIONET_HTTP` | `http_mode` | `live` | `live` or `replay` (section 5) | `config.py:24` |
+| `LIONET_LINKEDIN` | `linkedin_live` | `False` | Only the exact value `1` turns it on. On: LinkedIn POST uses `cache="prefer"` (cache, else a paid Apify run). Off: `cache="only"`, and a miss gives a note "off" | `config.py:71`, `lanes/linkedin.py:247-257` |
 
-Other settings fields are not FN_* variables:
+Other settings fields are not LIONET_* variables:
 
 - `OPENALEX_API_KEY`, `PARALLEL_API_KEY`, `APIFY_TOKEN`: env var or Keychain (`config.py:68-70`).
 - `root` (repo root) and `mode` (`local` only) have no env var (`config.py:17,19`).
-- `FN_ENV=dev` allows live mode with the real services. Nothing else in `src` reads `os.environ`, except `ClaudeCli` copying five names into the child env (`llm.py:107`).
+- `LIONET_ENV=dev` allows live mode with the real services. Nothing else in `src` reads `os.environ`, except `ClaudeCli` copying five names into the child env (`llm.py:107`).
 
 ## 8. Logging to files under `var/log`
 
-`setup_logging` runs only from `serve()` (`web/app.py:844`). It does not run for `fn.search`, `fn-gold` or `fn-orgs`, whose log lines reach only the step rows.
+`setup_logging` runs only from `serve()` (`web/app.py:844`). It does not run for `lionet.search`, `lionet-gold` or `lionet-orgs`, whose log lines reach only the step rows.
 
 | Item | Detail | Reference |
 |---|---|---|
-| File | `var/log/fn.log` | `steps.py:113-115` |
-| Rotation | `RotatingFileHandler`, 2,000,000 bytes, 5 backups (`fn.log.1` to `.5`) | `steps.py:115` |
+| File | `var/log/lionet.log` | `steps.py:113-115` |
+| Rotation | `RotatingFileHandler`, 2,000,000 bytes, 5 backups (`lionet.log.1` to `.5`) | `steps.py:115` |
 | Second sink | A `StreamHandler` to stderr with the same format | `steps.py:116` |
-| Format | `%(asctime)s %(levelname)s %(name)s [%(search_id)s %(step)s] %(message)s`. Example: `... INFO fn.step [<search id> parse] calling with ***` | `steps.py:118-119`, `tests/test_steps.py:127` |
+| Format | `%(asctime)s %(levelname)s %(name)s [%(search_id)s %(step)s] %(message)s`. Example: `... INFO lionet.step [<search id> parse] calling with ***` | `steps.py:118-119`, `tests/test_steps.py:127` |
 | Tag | `search_id` and `step` come from the running step's recorder, else `-` and `-` | `steps.py:98-100` |
 | Redaction | A filter formats the message, redacts it, and turns exception info into redacted `exc_text` | `steps.py:90-107` |
-| Level | Root at INFO, `httpx` at WARNING. `fn` logger is set to INFO at import | `steps.py:23,121-122` |
+| Level | Root at INFO, `httpx` at WARNING. `lionet` logger is set to INFO at import | `steps.py:23,121-122` |
 | Directory mode | `var` and `var/log` created with mode 0700 | `steps.py:112-114` |
 | uvicorn | `log_config=None`, so uvicorn's loggers propagate to the root handlers | `web/app.py:845` |
 
-What reaches the file, by logger name: `fn.worker` ERROR for a failed or crashed search (`worker.py:73,93`), `fn.web` ERROR for a request error (`web/app.py:834`), `fn.step`, `fn.parse` (span moves), `fn.lanes.web` and lane INFO lines, `fn.step` warnings from lanes (`parse.py:50`, `lanes/linkedin.py:256`, `lanes/web.py:127`). There is no per-call or per-step timing line in the file. Timings and costs live in SQLite only (`step_runs`, `step_calls`).
+What reaches the file, by logger name: `lionet.worker` ERROR for a failed or crashed search (`worker.py:73,93`), `lionet.web` ERROR for a request error (`web/app.py:834`), `lionet.step`, `lionet.parse` (span moves), `lionet.lanes.web` and lane INFO lines, `lionet.step` warnings from lanes (`parse.py:50`, `lanes/linkedin.py:256`, `lanes/web.py:127`). There is no per-call or per-step timing line in the file. Timings and costs live in SQLite only (`step_runs`, `step_calls`).
 
 Files under `var/` that other code writes:
 
 | Path | Writer | Reference |
 |---|---|---|
-| `var/fn.sqlite3` (+ WAL files) | `Store` | `config.py:31-32`, `db.py:12-17` |
+| `var/lionet.sqlite3` (+ WAL files) | `Store` | `config.py:31-32`, `db.py:12-17` |
 | `var/cache/<sha>.json` | `net.Client` | `net.py:67,156-159` |
-| `var/log/fn.log*` | `setup_logging` | above |
-| `var/gold/<timestamp>/report.md`, `top5.csv` | `fn-gold` | `gold.py:335,361` |
+| `var/log/lionet.log*` | `setup_logging` | above |
+| `var/gold/<timestamp>/report.md`, `top5.csv` | `lionet-gold` | `gold.py:335,361` |
 
 ## 9. How long each step takes in practice
 
@@ -275,6 +275,6 @@ The tests (`tests/test_worker.py`, `test_steps.py`, `test_net.py`, `test_llm.py`
 | File | Pins |
 |---|---|
 | `tests/test_worker.py` | sweep marks only earlier-boot queued and running searches and their running steps; failures outside a step fail the search; redaction in log and error; unknown id raises `LookupError`; `submit` runs to `done`; settings stored redacted |
-| `tests/test_steps.py` | step row is `running` while `fn` runs; error steps store traceback; totals of cost, tokens, model and prompt sha; secrets absent from payloads, calls, errors, log text and `fn.log`; log line tags |
+| `tests/test_steps.py` | step row is `running` while `fn` runs; error steps store traceback; totals of cost, tokens, model and prompt sha; secrets absent from payloads, calls, errors, log text and `lionet.log`; log line tags |
 | `tests/test_net.py` | Retry-After rules, replay, cache file naming, key per host over https, `MissingKey`, `cache` modes, `keep`, `cost`, atomic cache write, 300-character error bodies, per-call timeout |
-| `tests/test_llm.py` | replay miss, record then replay, stdin not argv, error results, process-group kill, `prefer`, per-task timeouts, refusal under `FN_ENV=test` |
+| `tests/test_llm.py` | replay miss, record then replay, stdin not argv, error results, process-group kill, `prefer`, per-task timeouts, refusal under `LIONET_ENV=test` |

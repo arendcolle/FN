@@ -28,13 +28,13 @@ Only the design system's working copy, called `ds/` below; the lead gives you it
 3. A role a source states joins its organization when one source gives both: "`{Role}`, `{organization}`, `{years}`", such as "Head of gynecology, UZ Leuven, 2014–2026". The role starts with a capital letter. A role whose organization comes from another source stands alone: "Chief scientist, 2024".
 4. A list entry reads as its relation and the list's organization, never as the list's title: "Fellow of Belgian American Educational Foundation, 2015", not "BAEF Belgian Fellows, 2015".
 5. A page's title is no fact. When a page names a person without a role, the title never shows as a line, a role line or a sentence; the page shows under Sources only.
-6. Years: the line shows the fact's own years as one span, first to last ("2009–2026"), or one year ("2015"). A fact's own years are the years its source states for it. The day a record was changed or read is never shown as a fact's year. When the years have gaps, the proof adds, before the cite, `<p class="fn-cite text-small">Years: 2009, 2011–2012, 2019, 2021–2026</p>`.
+6. Years: the line shows the fact's own years as one span, first to last ("2009–2026"), or one year ("2015"). A fact's own years are the years its source states for it. The day a record was changed or read is never shown as a fact's year. When the years have gaps, the proof adds, before the cite, `<p class="lionet-cite text-small">Years: 2009, 2011–2012, 2019, 2021–2026</p>`.
 
 ## Profile (README)
 
 7. Work order, word for word: "Work opens with the current job: of the jobs a source states as current or whose years reach the last two years, the one with the longest span, with the role a source states for it. Then the other roles pages and lists state, then the other facts at Belgian organizations, then the rest, longest span first. Affiliations a record lists for one year only fold into one last line."
 8. The head's role line is the first Work line when it is a job (the current job or a stated role): its role and organization, then " · " and the place. A topic, a paper, a past job or a list entry never names the head. With no such line, the role line is left out.
-9. The folded line, last in Work, with no Not correct: `<div class="fn-claim" id="work-fold"><div class="fn-claim__head"><div class="fn-claim__line"><span class="fn-claim__what text-body">Also named at 30 other organizations</span> <details class="fn-proof"><summary class="fn-proof__name text-small" aria-label="Source for Also named at 30 other organizations: OpenAlex record">OpenAlex record</summary><div class="fn-proof__body"><p class="fn-cite text-small">University of Pisa, 2019 · Stony Brook University, 2021 · …</p></div></details></div></div></div>`. It counts as one line for "Show `{n}` more". One-year affiliations at a Belgian organization never fold.
+9. The folded line, last in Work, with no Not correct: `<div class="lionet-claim" id="work-fold"><div class="lionet-claim__head"><div class="lionet-claim__line"><span class="lionet-claim__what text-body">Also named at 30 other organizations</span> <details class="lionet-proof"><summary class="lionet-proof__name text-small" aria-label="Source for Also named at 30 other organizations: OpenAlex record">OpenAlex record</summary><div class="lionet-proof__body"><p class="lionet-cite text-small">University of Pisa, 2019 · Stony Brook University, 2021 · …</p></div></details></div></div></div>`. It counts as one line for "Show `{n}` more". One-year affiliations at a Belgian organization never fold.
 10. "Ties to Flanders and Belgium" holds ties only: a birthplace in Belgium, a Belgian origin, a fellowship, a membership and a consul's post from a Belgian list or at a Belgian organization. A job is under Work, a degree under Education, a topic under Work as "Topic:", any other place under Places.
 11. Sources: one row per record, as many rows as "Combined from `{n}` records" says. A row is named by where the record came from: a page by its host ("columbia.edu"), a list by its name ("BAEF Belgian Fellows"), a record by its kind ("OpenAlex record", "LinkedIn record"). Two rows with one name each add ", `{organization of that record's first Work line}`". Then "· `{n}` facts", or "· no facts" for a page that only names the person. "Not this person" shows on every record but the page's own, which comes first. With one record the section is left out, unless the page has no fact line: then its one row shows.
 12. Same person, Different person, their Undo and the back link from a possible match return to `#matches`; Not this person and its Undo return to `#sources`.
@@ -52,9 +52,9 @@ Only the design system's working copy, called `ds/` below; the lead gives you it
 
 ## SourceText (README, STRINGS "Source", bundle.css)
 
-18. Under the sentence, the cite line names the source: `<p class="fn-source__cite text-small">{source label}, {date}</p>`, the label and date of the proof's cite, the date left out when unknown: "BAEF Belgian Fellows, 2015", "columbia.edu, May 2024", "OpenAlex record, 2025".
+18. Under the sentence, the cite line names the source: `<p class="lionet-source__cite text-small">{source label}, {date}</p>`, the label and date of the proof's cite, the date left out when unknown: "BAEF Belgian Fellows, 2015", "columbia.edu, May 2024", "OpenAlex record, 2025".
 19. For a page that only names the person, the sentence reads "The page names `{name}`."
-20. `bundle.css`: add `overflow-wrap: anywhere;` to `.fn-source__passage` and `.fn-source__lead`, so a long word or address never widens the page at 390 px. Add `.fn-source__cite { margin: calc(-1 * var(--space-3)) 0 var(--space-4); color: var(--muted); max-width: var(--measure); overflow-wrap: anywhere; }`, so it sits `space-1` under the lead.
+20. `bundle.css`: add `overflow-wrap: anywhere;` to `.lionet-source__passage` and `.lionet-source__lead`, so a long word or address never widens the page at 390 px. Add `.lionet-source__cite { margin: calc(-1 * var(--space-3)) 0 var(--space-4); color: var(--muted); max-width: var(--measure); overflow-wrap: anywhere; }`, so it sits `space-1` under the lead.
 
 ## Previews and mockups
 
@@ -73,11 +73,11 @@ One entry per changed part (Claim, Profile, SummaryList, Quote, SourceText): the
 
 ## Done check
 
-Open every changed preview and both mockups headless at 390 px and 1280 px: no horizontal scroll, each state as written. `grep -c "fn-source__cite\|overflow-wrap: anywhere" ds/project/components/bundle.css` grows by at least 3 over version 11. `grep -n "Affiliated with\|Based in\|Field:" ds/STRINGS.md ds/project/components/*/README.md` prints nothing. Report the new sha256 of `bundle.css` (`shasum -a 256`); UI-6b pins it.
+Open every changed preview and both mockups headless at 390 px and 1280 px: no horizontal scroll, each state as written. `grep -c "lionet-source__cite\|overflow-wrap: anywhere" ds/project/components/bundle.css` grows by at least 3 over version 11. `grep -n "Affiliated with\|Based in\|Field:" ds/STRINGS.md ds/project/components/*/README.md` prints nothing. Report the new sha256 of `bundle.css` (`shasum -a 256`); UI-6b pins it.
 
 ## Not doing
 
-- Site code, `src/fn/web/static/fn.css`, tests.
+- Site code, `src/lionet/web/static/lionet.css`, tests.
 - The card's reason and second line, the why block and the map (UI-4 has them; their strings stay).
 - "Not correct" on hover only (review 12): V12 takes forms out of the budget instead.
-- Regenerating `ds/site-fn.css` or the v11 mockups.
+- Regenerating `ds/site-lionet.css` or the v11 mockups.

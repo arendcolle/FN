@@ -1,4 +1,4 @@
-"""Vendor MapLibre GL JS and the OpenFreeMap Positron style into src/fn/web/static.
+"""Vendor MapLibre GL JS and the OpenFreeMap Positron style into src/lionet/web/static.
 
 Run: python3 scripts/vendor_map.py [VERSION]. It downloads the npm tarball, checks it against the
 registry's dist.integrity, copies the dist files and writes vendor.json with the sha256 of every file.
@@ -12,7 +12,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-STATIC = Path(__file__).resolve().parents[1] / "src" / "fn" / "web" / "static"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "lionet" / "web" / "static"
 VERSION = sys.argv[1] if len(sys.argv) > 1 else "5.24.0"
 FILES = {"package/dist/maplibre-gl.js": "maplibre-gl.js", "package/dist/maplibre-gl.css": "maplibre-gl.css",
          "package/LICENSE.txt": "maplibre-gl.LICENSE.txt"}
@@ -20,7 +20,7 @@ STYLE_URL = "https://tiles.openfreemap.org/styles/positron"
 
 
 def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "fn-vendor-map"})
+    request = urllib.request.Request(url, headers={"User-Agent": "lionet-vendor-map"})
     with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 

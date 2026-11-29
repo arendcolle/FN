@@ -1,4 +1,4 @@
-# How does FN get faster, show fewer wrong people and fill the profiles of the best ones?
+# How does Lionet get faster, show fewer wrong people and fill the profiles of the best ones?
 
 **TL;DR.** After round two the owner is happy with the pages and the ranking, and names four problems: a search takes about five minutes, the list holds people who fail an essential wish (the wrong city, the wrong country, dead), a good person can show up with too few facts to decide on, and one question returns 300 people. This round turns the search into stages: broad and cheap first, then a lookup of missing facts for the first people only. It makes every wish either required or a wish, and the ranker reads that. It runs the lanes side by side.
 
@@ -46,14 +46,14 @@ The first cards show after 20 to 24 s in every version.
 
 On the owner's database after the rollout, live: the Washington question took 127 s with the first cards after 16 s, the New York question 154 s with the first cards after 17 s. A first run of the New York question took 214 s on a thin reading (decision P1).
 
-What the numbers do not show. The judges are models and score only what a card shows; a person can be right and score low because the card dates a fact by the day FN read the page. Five questions still have nobody invitable in the first ten: journalists in New York who grew up in Belgium, life-science investors in Boston with a Flemish degree, food traders in Chicago, economists in Chicago with a KU Leuven degree, Flemish architects in Los Angeles. Those people are not in the stored lists and the open web names few of them; a profile source such as LinkedIn would.
+What the numbers do not show. The judges are models and score only what a card shows; a person can be right and score low because the card dates a fact by the day Lionet read the page. Five questions still have nobody invitable in the first ten: journalists in New York who grew up in Belgium, life-science investors in Boston with a Flemish degree, food traders in Chicago, economists in Chicago with a KU Leuven degree, Flemish architects in Los Angeles. Those people are not in the stored lists and the open web names few of them; a profile source such as LinkedIn would.
 
 ## The shape of a search after this round
 
 1. **Parse.** The model returns chips. Every chip is required or a wish.
 2. **Find, side by side.** Stored lists, OpenAlex, the web lane and the web research lane run at the same time. The list is published as each one ends, so the first cards appear after the fastest lane.
 3. **Rank.** Required wishes filter. Wishes order. A person known to fail a required wish is not in the open list.
-4. **Look up.** For the first people who miss a fact that can change their rank, FN looks the fact up: first in records it can get by identifier, then on the web. It stops at the first sourced answer.
+4. **Look up.** For the first people who miss a fact that can change their rank, Lionet looks the fact up: first in records it can get by identifier, then on the web. It stops at the first sourced answer.
 5. **Check and rank again.** The fit check and the final order, as in round two.
 
 ## Who owns what
@@ -72,7 +72,7 @@ What the numbers do not show. The judges are models and score only what a card s
 | Reading a page | `pageread.py` |
 | Turning a PDF's bytes into its title, text and dates | `pdftext.py`, run by `pageread.py` in a child process |
 | Turning page text into claims | `extract.py` with its prompts |
-| Linking an employer name to an organization with a place | `orgs.py`, run by `fn-orgs` |
+| Linking an employer name to an organization with a place | `orgs.py`, run by `lionet-orgs` |
 | What a card, a list and a person page show | `present.py`, the design system |
 
 ## Decisions the lead took from the research
@@ -83,24 +83,24 @@ What the numbers do not show. The judges are models and score only what a card s
 - **S2. Lanes run side by side, after the stored-lists lane.** The stored-lists lane runs first and alone, because it reads the store that the other lanes write to; run beside them, it sometimes found people another lane had saved a moment earlier, and two runs of one question gave different lists. It takes about 5 s. The search thread then starts the other lanes, keeps their outputs in the fixed lane order, and publishes after each lane ends, one publish at a time. The web_topic lane keeps its place after the others, because it reads the count of the first heading.
 - **S3. A step gets its number inside the transaction that inserts its row**, so two lanes can start at once.
 - **S4. The city index is built before the lanes start**, behind a lock, so no lane builds it inside a write.
-- **S5. At most 16 model processes run at once** in one FN process (`llm_procs`), and a lane runs up to 12 model calls at once. First set to 10 and 6; a live run of two questions with 16 and 12 took 97 s and 116 s against 121 s and 146 s, with no failed call.
+- **S5. At most 16 model processes run at once** in one Lionet process (`llm_procs`), and a lane runs up to 12 model calls at once. First set to 10 and 6; a live run of two questions with 16 and 12 took 97 s and 116 s against 121 s and 146 s, with no failed call.
 - **S6. The prompt of the `extract` task does not change this round.** Recorded answers are keyed by the prompt text. A changed prompt would force every recorded page to be read again, in tests and in the benchmark. New behaviour gets its own task name.
-- **S7. The web researcher reports people from search results and opens no page.** FN opens every reported page itself, so the model's own page opening was double work. Measured on ten calls: 26 to 39 s and 24,000 to 41,000 input tokens each, where the old prompt took 51 to 94 s and 58,000 to 153,000 tokens, and 20 leads where it gave 8. End to end, the New York question kept 8 people from the lane where the old prompt kept 2.
+- **S7. The web researcher reports people from search results and opens no page.** Lionet opens every reported page itself, so the model's own page opening was double work. Measured on ten calls: 26 to 39 s and 24,000 to 41,000 input tokens each, where the old prompt took 51 to 94 s and 58,000 to 153,000 tokens, and 20 leads where it gave 8. End to end, the New York question kept 8 people from the lane where the old prompt kept 2.
 - **S8. The lookup step starts when the stored-lists lane has been published and runs beside the other lanes.** A second pass after the lanes takes the people the first pass did not see, within the same total of 20 lookups; the 90-day rule already keeps a person from being looked up twice. Run after the lanes, the step took 81 s and 127 s on two live questions and brought the searches to 196 s and 228 s.
 
 ### Data
 
-- **D1. An employer name without a linked organization gets one through ROR's affiliation matching**, in the `fn-orgs` job. ROR data is CC0 and the call needs no key. Only a match ROR marks as chosen is taken. The job remembers each name it asked, so a rerun asks only new names.
+- **D1. An employer name without a linked organization gets one through ROR's affiliation matching**, in the `lionet-orgs` job. ROR data is CC0 and the call needs no key. Only a match ROR marks as chosen is taken. The job remembers each name it asked, so a rerun asks only new names.
 
-- **D2. FN keeps a local copy of every OpenAlex author whose last known institution is in the US and who was ever affiliated with a Belgian institution.** On 17 November 2026 that is 31,921 authors. Fetching them takes about 320 list calls, 3% of one day's free budget. A web researcher found 0 to 2 people for "Belgian cardiologists in Houston" and "Belgian scientists in the Washington D.C. area", with the old angles and with three new ones; OpenAlex lists 574 such authors at four Houston medical institutions and 452 at the NIH. The copy is refreshed by rerunning the job.
+- **D2. Lionet keeps a local copy of every OpenAlex author whose last known institution is in the US and who was ever affiliated with a Belgian institution.** On 17 November 2026 that is 31,921 authors. Fetching them takes about 320 list calls, 3% of one day's free budget. A web researcher found 0 to 2 people for "Belgian cardiologists in Houston" and "Belgian scientists in the Washington D.C. area", with the old angles and with three new ones; OpenAlex lists 574 such authors at four Houston medical institutions and 452 at the NIH. The copy is refreshed by rerunning the job.
 - **D3. With a required place, the stored-lists lane starts from the people inside the area.** Today it searches words first and adds at most 20 people by place, and only when the question has no topic.
 - **D4. The enrich job leaves 3,000 of OpenAlex's 10,000 daily credits for searches.** A name search costs 10 credits, a call by identifier 1 (response headers, 17 November 2026). The job stops when the remaining credits fall under the reserve.
-- **D5. When a question asks for research in a required place and does not require a tie, the OpenAlex lane also searches works on each topic written at institutions inside the area.** Today the lane only searches works with a Belgian institution, so "political scientists in New York City specializing in federal politics" returns professors of Belgian politics in Belgium, whom the new rules set aside, and four people remain in the match tiers. The institutions inside the area come from FN's own stored organizations with coordinates; the index of D2 stores the institution of every indexed author, so the research institutions of a US metro are there.
+- **D5. When a question asks for research in a required place and does not require a tie, the OpenAlex lane also searches works on each topic written at institutions inside the area.** Today the lane only searches works with a Belgian institution, so "political scientists in New York City specializing in federal politics" returns professors of Belgian politics in Belgium, whom the new rules set aside, and four people remain in the match tiers. The institutions inside the area come from Lionet's own stored organizations with coordinates; the index of D2 stores the institution of every indexed author, so the research institutions of a US metro are there.
 - **D6. An employer named by a lane gets its organization during the search.** After the lanes, one step links the employer names of the search's people that have no organization: from the stored ROR answers first, then by asking ROR about names not asked before, at most 40 per search. Today a person the web research just found at a New York university has no place until the batch job runs, and under a required place stands under "place unknown": in a live run all 8 people the lane found for the New York question did.
 
 ### Pages
 
-- **U1. The source page shows "Show the stored record" only when the setting `stored_record` is on.** It is off by default (`FN_STORED_RECORD=1` turns it on).
+- **U1. The source page shows "Show the stored record" only when the setting `stored_record` is on.** It is off by default (`LIONET_STORED_RECORD=1` turns it on).
 
 ### What counts as a match, old and dead people, lookups: the panel's rulings
 
@@ -112,20 +112,20 @@ A panel of three judges (the organizer, a search engineer, a data steward) voted
 - **N4. With a required place, a person whose place is unknown stays under the same heading, after every person known to be inside the area.** The card says the place is unknown. The lookup step tries to find the place for the first of them.
 - **N5. With a wished place, the place sorts before the tie grade inside a tier:** inside, then unknown, then outside.
 - **N6. The three match headings stay open. "Other people found" is one closed group at the end, is left out of the headline count and keeps at most 50 people.** The rest are cut after ordering, with the cut reason `over_cap`.
-- **N7. The results page shows how FN read the question:** one line under the question lists what FN took as required and what as a wish. The user changes it by asking again in other words.
+- **N7. The results page shows how Lionet read the question:** one line under the question lists what Lionet took as required and what as a wish. The user changes it by asking again in other words.
 - **A1. A person a source says has died leaves the open list** and stands in a closed group "People who have died" (changed after the round: such a person is now cut, see G2). A death counts only from a "Died:" line or a lifespan inside the person's own entry on a page, or from a Wikidata date of death with a second matching fact (rule E3). The card shows the source quote.
-- **A2. A first dated fact 60 years or more back with nothing recent keeps the person in their tier, after everyone else in it.** Recent means a role a source dates itself (never the date FN read the page) or two or more OpenAlex years in the last ten years. The first year leaves out a birth year and a lone leading year followed by a gap of more than ten years. The card says what is known, such as "First record 1958, nothing recent".
+- **A2. A first dated fact 60 years or more back with nothing recent keeps the person in their tier, after everyone else in it.** Recent means a role a source dates itself (never the date Lionet read the page) or two or more OpenAlex years in the last ten years. The first year leaves out a birth year and a lone leading year followed by a gap of more than ten years. The card says what is known, such as "First record 1958, nothing recent".
 - **A3. An emeritus or retired-looking person sorts after active people in the same tier.** Retired-looking means an emeritus role, or a first dated fact 45 years or more back without a dated current role in the last five years.
-- **E1. After the first ranking FN looks up missing facts for the first 20 people of the match tiers who miss a fact that can change their rank:** the place when a place was asked, a current role and employer, or any dated fact from the last five years. Contact details are looked up for the first 10 only. A lookup is stored and not repeated for 90 days. The person page gets a "Look up more" button for anyone else.
-- **E2. A lookup runs in steps and stops at the first sourced answer.** First the person's OpenAlex record by its stored identifier or ORCID, in one batch call for all. Then one model call with web search, limited to two searches, that returns up to two pages, which FN reads itself. No Parallel call.
-- **E3. A fact from a looked-up page is attached to a stored person only when the page names the person and also states a second fact FN already holds about them:** an employer, a place of study, a fellowship or a stored identifier. Code checks this. Otherwise nothing is attached and the lookup is stored as "not sure it is the same person".
-- **E4. FN stores an email address or phone number only when it stands on a page of the person's employer or on their own professional page,** with that page as its source, and shows it on the person page only.
+- **E1. After the first ranking Lionet looks up missing facts for the first 20 people of the match tiers who miss a fact that can change their rank:** the place when a place was asked, a current role and employer, or any dated fact from the last five years. Contact details are looked up for the first 10 only. A lookup is stored and not repeated for 90 days. The person page gets a "Look up more" button for anyone else.
+- **E2. A lookup runs in steps and stops at the first sourced answer.** First the person's OpenAlex record by its stored identifier or ORCID, in one batch call for all. Then one model call with web search, limited to two searches, that returns up to two pages, which Lionet reads itself. No Parallel call.
+- **E3. A fact from a looked-up page is attached to a stored person only when the page names the person and also states a second fact Lionet already holds about them:** an employer, a place of study, a fellowship or a stored identifier. Code checks this. Otherwise nothing is attached and the lookup is stored as "not sure it is the same person".
+- **E4. Lionet stores an email address or phone number only when it stands on a page of the person's employer or on their own professional page,** with that page as its source, and shows it on the person page only.
 
 ### Rulings the lead added, from the panel's principle
 
 The panel's principle is that a person known to fail a required wish is not in the open list. Two cases follow from it that the vote list did not name. The owner can overrule either.
 
-- **N8. A stored person the fit check answers "no" for leaves the open list** on a current question, into a closed group of their own. The role and the topic are always required, and "no" is the one sign FN has that they fail. Today such people stand under "Tie, topic not confirmed".
+- **N8. A stored person the fit check answers "no" for leaves the open list** on a current question, into a closed group of their own. The role and the topic are always required, and "no" is the one sign Lionet has that they fail. Today such people stand under "Tie, topic not confirmed".
 - **N9. "Tie, topic not confirmed" keeps at most 50 people,** like "Other people found", with the same cut reason.
 - **F1 (an experiment, kept only if the benchmark agrees). The fit check also reads the people under "Tie, topic not confirmed",** after the match tiers and within its 120 places. A "no" sets such a person aside. A "yes" confirms a person whose card shows where they work: the model read the record and says the person does what the question asks, which word matching missed.
 - **F2. Inside a tier a known job comes first, then a recent fact.** A role and an employer sort before an employer alone before neither, and a person whose newest dated fact is more than ten years old sorts last. The judges' reasons showed people known from one paper ahead of people with a role, and people whose newest fact is from 2001 under the first heading. F1 and F2 were judged together and kept: see the measurements.
@@ -161,15 +161,15 @@ Not in this slice: a lookup step, a time budget, any change inside a lane.
 
 2,300 claims name an employer, a host or a school without a linked organization (857 distinct names for `works_at` alone). Without the link the ranker finds no place for the person.
 
-Add a mode to `fn-orgs` that takes each distinct unlinked name of `works_at`, `worked_at`, `affiliated_with`, `hosted_by` and `studied_at` claims, asks ROR's affiliation matching for it, and when ROR marks one organization as chosen, stores that organization with its country, city and coordinates and sets it on the claims with that name. A name is asked once; the answer, also "no match", is remembered. The job respects ROR's documented rate limit and can be stopped and rerun.
+Add a mode to `lionet-orgs` that takes each distinct unlinked name of `works_at`, `worked_at`, `affiliated_with`, `hosted_by` and `studied_at` claims, asks ROR's affiliation matching for it, and when ROR marks one organization as chosen, stores that organization with its country, city and coordinates and sets it on the claims with that name. A name is asked once; the answer, also "no match", is remembered. The job respects ROR's documented rate limit and can be stopped and rerun.
 
 Done when: tests with recorded ROR answers show a chosen match is linked, a match that is not chosen is not, a name is not asked twice, and a rerank after the job gives a person with such an employer a place.
 
-Not in this slice: fuzzy matching of FN's own, any model call, the ROR data dump.
+Not in this slice: fuzzy matching of Lionet's own, any model call, the ROR data dump.
 
 ### Slice u1: the stored record behind a setting (U1)
 
-`Settings.stored_record` (default off, `FN_STORED_RECORD=1`). The source page leaves out the "Show the stored record" disclosure when it is off. Tests that pin the disclosure run with the setting on; one new test shows the page without it. The design system's Source part says the disclosure is for debugging and off by default.
+`Settings.stored_record` (default off, `LIONET_STORED_RECORD=1`). The source page leaves out the "Show the stored record" disclosure when it is off. Tests that pin the disclosure run with the setting on; one new test shows the page without it. The design system's Source part says the disclosure is for debugging and off by default.
 
 ### Slice r1: required wishes filter, wishes order (N1 to N6, N8, N9)
 
@@ -181,7 +181,7 @@ The parse prompt changes, so recorded parse answers get a new key. The plan says
 
 Done when: tests show each rule with made-up people; a rerank of a search stored with version-1 chips is unchanged; on a copy of the owner's data a rerank of the Washington search with its place need set to required keeps the six people inside the area first and puts nobody known elsewhere in the open list.
 
-Not in this slice: deaths and age (A1 to A3), the line that shows how FN read the question (N7), closing the groups, any lookup.
+Not in this slice: deaths and age (A1 to A3), the line that shows how Lionet read the question (N7), closing the groups, any lookup.
 
 ### Slice a1: deaths and age (A1 to A3)
 
@@ -197,9 +197,9 @@ A new module `deepen.py` owns which people get a lookup and what is looked up. T
 
 Who (E1): the first 20 people of the open match tiers who miss a fact that can change their rank: the place when a place was asked, a known job, or any dated fact from the last five years. Then, among the first 10 people shown, those without contact details. Nobody is looked up twice in 90 days; each lookup is stored per person with its date and outcome (what was added, nothing new, not sure it is the same person, failed).
 
-How (E2): one model call per person with web search, at most two searches, no page opened (task `lookup`). A live trial on eight stored people took 14 to 26 s and 1.3 to 2.5 cents each and found an employer page for seven; its prompt is kept with the round's working files and is used word for word. The model returns up to two pages, each marked as an employer page, the person's own page, or another page, and a year of death when a result states one. FN reads the pages itself. The page reader writes a link's mail or phone target after the link's text when the text does not show it. A second extraction task, `extract_person`, is built like `extract_leads` from the `extract` prompt plus one paragraph, with its own answer shape: it reports the named person only, with an email address and a phone number as the page prints them, and a year of death when the page states one.
+How (E2): one model call per person with web search, at most two searches, no page opened (task `lookup`). A live trial on eight stored people took 14 to 26 s and 1.3 to 2.5 cents each and found an employer page for seven; its prompt is kept with the round's working files and is used word for word. The model returns up to two pages, each marked as an employer page, the person's own page, or another page, and a year of death when a result states one. Lionet reads the pages itself. The page reader writes a link's mail or phone target after the link's text when the text does not show it. A second extraction task, `extract_person`, is built like `extract_leads` from the `extract` prompt plus one paragraph, with its own answer shape: it reports the named person only, with an email address and a phone number as the page prints them, and a year of death when the page states one.
 
-What is attached (E3, E4): facts from a page are attached to the stored person only when the page names the person and states a second fact FN already holds about them: an employer, a place of study, a fellowship or a stored identifier. Code checks this. Otherwise nothing is attached and the outcome is "not sure". An email address or phone number is stored only from an employer page or an own professional page. At most 10 lookups run at once.
+What is attached (E3, E4): facts from a page are attached to the stored person only when the page names the person and states a second fact Lionet already holds about them: an employer, a place of study, a fellowship or a stored identifier. Code checks this. Otherwise nothing is attached and the outcome is "not sure". An email address or phone number is stored only from an employer page or an own professional page. At most 10 lookups run at once.
 
 The step makes no call for a search with version-1 chips, when nobody qualifies, and on a rerank of a stored search. A step that fails leaves the first ranking.
 
@@ -209,7 +209,7 @@ Not in this slice: the "Look up more" button, a refresh from OpenAlex by identif
 
 ### Slice u2a: the pages that need no new data (N7 and the groups)
 
-Built from version 13 of the design system, whose stylesheet replaces `fn.css` byte for byte and whose string list replaces the repository's copy: the line under the search box that shows how FN read the question; the "Set aside" line with its closed groups, their counts and the card line that names the fact; the count line; the notice when nobody matches every required wish; the walk line on the person page that stays inside the open list or inside one group.
+Built from version 13 of the design system, whose stylesheet replaces `lionet.css` byte for byte and whose string list replaces the repository's copy: the line under the search box that shows how Lionet read the question; the "Set aside" line with its closed groups, their counts and the card line that names the fact; the count line; the notice when nobody matches every required wish; the walk line on the person page that stays inside the open list or inside one group.
 
 ### Slice u2b: the pages for deaths, age and lookups
 
@@ -227,7 +227,7 @@ Not in this slice: a live OpenAlex query by area and topic for questions without
 
 ### Slice o2: researchers by place and topic, without a tie (D5)
 
-In `lanes/openalex.py` the topic query today reads `works?search=<topic>&filter=institutions.country_code:BE`. When the place is required, the question wants research and the tie is not required, the lane adds one more query per topic chip: works on the topic from the last six years whose authors' institutions include one inside the area. It takes the authors who are listed at an inside institution on that work, and they go through the lane as its other authors do. The institutions are FN's stored organizations with coordinates inside the question's area, at most 100, those with the most stored people first; with none, the lane notes it and makes no such query. With a required tie the lane makes no such query: the stored index covers those people.
+In `lanes/openalex.py` the topic query today reads `works?search=<topic>&filter=institutions.country_code:BE`. When the place is required, the question wants research and the tie is not required, the lane adds one more query per topic chip: works on the topic from the last six years whose authors' institutions include one inside the area. It takes the authors who are listed at an inside institution on that work, and they go through the lane as its other authors do. The institutions are Lionet's stored organizations with coordinates inside the question's area, at most 100, those with the most stored people first; with none, the lane notes it and makes no such query. With a required tie the lane makes no such query: the stored index covers those people.
 
 The ranker already lets up to 20 people without Belgian evidence back in when they match the topic, are not abroad and the tie is not required. The plan checks that this holds for a question without any tie chip and says what a card of such a person shows.
 
@@ -237,7 +237,7 @@ Not in this slice: a query by role alone, any change to the ranker's caps, any m
 
 ### Slice d3: link employers during the search (D6)
 
-`orgs.match` today takes every unlinked employer claim in the store. It gains two inputs: the persons whose claims to take, and the most new names to ask. `search.finish` runs it as a step before the first resolve and rank, for the persons the lanes hit, with a limit of 40 new names. A stored answer is reused without a call. A failure of the step, also a refusal by ROR, leaves the search going: the people keep an unknown place. The batch job `fn-orgs --match` keeps its behaviour.
+`orgs.match` today takes every unlinked employer claim in the store. It gains two inputs: the persons whose claims to take, and the most new names to ask. `search.finish` runs it as a step before the first resolve and rank, for the persons the lanes hit, with a limit of 40 new names. A stored answer is reused without a call. A failure of the step, also a refusal by ROR, leaves the search going: the people keep an unknown place. The batch job `lionet-orgs --match` keeps its behaviour.
 
 Done when: tests show the step links a fresh hit's employer so the first ranking already knows the place; a name asked before makes no call; the limit holds; a failing ROR call leaves the search done; a rerank of a stored search makes no call; a search without an HTTP client skips the step.
 
@@ -253,7 +253,7 @@ Not in this slice: any change to who qualifies or to what a lookup stores.
 
 ## Changes the owner asked for after the round
 
-- **G1. FN reads the text of a PDF.** `pageread.read` refused every PDF, and 6 of the 59 people the lookup step had looked up met one, mostly a CV. The owner approved a PDF library. Four readers (pypdf, pypdfium2, pdfminer.six and the `pdftotext` binary) gave the same words and the same email addresses on the 7 PDFs in the HTTP cache, so the choice went to pypdf: pure Python, BSD-3-Clause, no further package and no system library. A child process with a 20 s limit parses the file, because it comes from the open web and a worker thread cannot be stopped from outside. A PDF gives its first 60 pages or 40,000 characters, its title and its modification date as the page date. A scan without text, an encrypted file and a file over the 5 MB fetch limit fail with a reason.
+- **G1. Lionet reads the text of a PDF.** `pageread.read` refused every PDF, and 6 of the 59 people the lookup step had looked up met one, mostly a CV. The owner approved a PDF library. Four readers (pypdf, pypdfium2, pdfminer.six and the `pdftotext` binary) gave the same words and the same email addresses on the 7 PDFs in the HTTP cache, so the choice went to pypdf: pure Python, BSD-3-Clause, no further package and no system library. A child process with a 20 s limit parses the file, because it comes from the open web and a worker thread cannot be stopped from outside. A PDF gives its first 60 pages or 40,000 characters, its title and its modification date as the page date. A scan without text, an encrypted file and a file over the 5 MB fetch limit fail with a reason.
 - **G2. A person a source says has died is cut from a search.** The owner asked for the group "People who have died" to go and the other groups to stay. The ranker cuts such a person with the reason `died`, so they are in no list, count, group, export or walk and are not fit-checked or looked up. Migration 015 turns stored died rows into cut rows. The died card, its line and its card state are gone, and the design system shows four groups (version 13.1). The person's own page still states the death with its source. The count behind the gate of the topic web lane no longer includes dead people.
 - **G4. A run of digits is a phone number only when it looks like one.** The first CV read as a PDF gave a Scopus author id as the person's phone. Of the 19 phone numbers the contact rule had stored, 8 were no phone number: page ranges, parts of a DOI and of a handle address, an author id and a bare run of 8 digits. A run now needs a mark: a leading `+`, the North American shape, or a phone label right before it on its line. The rule returns the 11 right numbers and none of the 8 wrong ones, which a one-off run marked not correct on the owner's database. A number without a mark, such as a bare Belgian number without a label, is no longer stored. The email rule was checked the same way and holds: 13 of 18 stored addresses contain the surname, 4 the first name or initials.
 - **G3. Two tests build their own seed rows.** One test in `tests/test_rank.py` and one in `tests/test_resolve.py` looked up a real person's row in the local seed lists. Both now load made-up rows through `seedload.load`.
@@ -261,9 +261,9 @@ Not in this slice: any change to who qualifies or to what a lookup stores.
 ## What is left
 
 - Five benchmark questions find nobody invitable in the first ten (named under the measurements).
-- Several university sites refuse FN's page reader behind a bot check. FN respects that, so a person whose only pages are on such a site keeps a thin card.
-- A death is taken when a relative with the same surname and a lifespan stands in the person's own sentence, and on a page where FN located only one of two neighbours the surname is the only guard.
-- A looked-up page that writes a name in another order than FN holds it ends as "not sure".
+- Several university sites refuse Lionet's page reader behind a bot check. Lionet respects that, so a person whose only pages are on such a site keeps a thin card.
+- A death is taken when a relative with the same surname and a lifespan stands in the person's own sentence, and on a page where Lionet located only one of two neighbours the surname is the only guard.
+- A looked-up page that writes a name in another order than Lionet holds it ends as "not sure".
 - A looked-up page is dropped when the model quotes a line without the person's name, although the page writes the name elsewhere. This lost 8 of 58 recorded page readings, and 1 of 3 PDFs in the live check of G1.
 - On the person page the death line sits behind "Show more" under Work for 7 of the 9 people the Washington search cut as died. With the group gone, that page is the only place staff see the death.
 - Seven more test files and two scripts name people from the local seed lists.

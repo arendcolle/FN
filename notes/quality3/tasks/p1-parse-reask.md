@@ -6,7 +6,7 @@ About 1 live parse answer in 110 holds one chip for a question with three wishes
 
 ## What to build
 
-### `src/fn/parse.py` (the only file of code that changes)
+### `src/lionet/parse.py` (the only file of code that changes)
 
 - `THIN = 1` and `UNREAD_WORDS = 3`, next to `MAX_RELATED` (line 31), under one comment line that says what they do.
 - `chip_count(chips: Chips) -> int`: `len(_all_chips(chips))` (line 110): topics, institutions, roles, the tie and the place.
@@ -22,8 +22,8 @@ The prompt does not change, so no recorded answer gets a new key and no file und
 
 - Recorded fixtures: 4 of 30 are thin: `1712b194e5dea48f` (1 chip, 12 words unread), `6aa4a910e46b6393` (1, 10), `9039843197d830df` (1, 7), `ae62cd967e0584da` (1, 11). The other 26 have 2 to 4 chips. None sits under today's prompt key; `test_parse` re-keys only the two telecom answers (3 chips each) and `test_linkedin` reads GS-02's value directly.
 - The owner's `var/llm` holds 2 parse answers under today's key, none thin; on a trial copy each replays to the same chips with one call.
-- `fn-score run` replays with the stored chips, so the parse step is skipped: no change.
-- In record and live mode the second answer is written under the same key and replaces the first. A later replay then serves the second answer to both asks, so when the live run kept the first reading, a replay of that search can give other chips. Reruns and `fn-score` use the stored chips and are not affected.
+- `lionet-score run` replays with the stored chips, so the parse step is skipped: no change.
+- In record and live mode the second answer is written under the same key and replaces the first. A later replay then serves the second answer to both asks, so when the live run kept the first reading, a replay of that search can give other chips. Reruns and `lionet-score` use the stored chips and are not affected.
 
 ## Who owns what
 

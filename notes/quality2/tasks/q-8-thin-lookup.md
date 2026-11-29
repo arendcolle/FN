@@ -2,36 +2,36 @@
 
 ## Goal
 
-A business record holds a median of 2 claims and a place in 19% of cases; a researcher record holds 7 claims and always a place (`research/held-not-returned.md`). So even a correct founder pick rarely looks invitable on a card, and three gold picks (GS-18#4, 22#1, 28#4) have records too thin to match any query. This task adds the lookup kind `web_person` to `fn-enrich`. It searches the web for a thin person's name with a school or employer FN already holds, reads the pages, and stores a fact only when its quote names the anchor next to the person, under the new source kind `lookup_page`. Twenty records are checked by hand before the full run. Decision R9 in `design.md`. Owner: `enrich.py`. Needs Q-6b, and Q-1 for the page reader's answer.
+A business record holds a median of 2 claims and a place in 19% of cases; a researcher record holds 7 claims and always a place (`research/held-not-returned.md`). So even a correct founder pick rarely looks invitable on a card, and three gold picks (GS-18#4, 22#1, 28#4) have records too thin to match any query. This task adds the lookup kind `web_person` to `lionet-enrich`. It searches the web for a thin person's name with a school or employer Lionet already holds, reads the pages, and stores a fact only when its quote names the anchor next to the person, under the new source kind `lookup_page`. Twenty records are checked by hand before the full run. Decision R9 in `design.md`. Owner: `enrich.py`. Needs Q-6b, and Q-1 for the page reader's answer.
 
 ## What "thin" means
 
-A thin record is a person not merged away, with at least one identifier and none of the schemes `openalex`, `orcid` or `profile_url`, with at most `THIN_CLAIMS = 4` claims not rejected, and with at least one anchor. The cut sits between the business records' median of 2 to 3 claims and the researchers' 7 (same note). In `var/fn.sqlite3` of 2026-11-12 this gives 2,256 records, 170 of them on a kept first-20 card of the 31 stored searches (read-only count with the query below).
+A thin record is a person not merged away, with at least one identifier and none of the schemes `openalex`, `orcid` or `profile_url`, with at most `THIN_CLAIMS = 4` claims not rejected, and with at least one anchor. The cut sits between the business records' median of 2 to 3 claims and the researchers' 7 (same note). In `var/lionet.sqlite3` of 2026-11-12 this gives 2,256 records, 170 of them on a kept first-20 card of the 31 stored searches (read-only count with the query below).
 
 An anchor is an affiliation claim, not rejected, with an `org_id` and a relation in `ANCHOR_RELATIONS = ("works_at", "affiliated_with", "worked_at", "studied_at")`; list relations such as `fellow_of` never are.
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `EnrichIn` (line 749) gains `persons: list[str] = []`, the records to look up first.
 - `LookupKind` (line 55) gains `"web_person"`. `SourceKind` (line 35) gains `"lookup_page"`. `page_source`'s `kind` (Q-6b) gains `"lookup_page"`.
 
 ### Every place that lists source kinds
 
-- `present.PROSE` (`src/fn/present.py:40`) gains `lookup_page`, so a fact shows its quote. UI-2's `source_name` and UI-3's `source_sentence` read `present.PROSE` (see `plan-web.md`).
-- `gold.EVENT_KINDS` (`src/fn/gold.py:38`) gains `lookup_page`: a lookup page at a case's event page is the same leak as a web page there.
+- `present.PROSE` (`src/lionet/present.py:40`) gains `lookup_page`, so a fact shows its quote. UI-2's `source_name` and UI-3's `source_sentence` read `present.PROSE` (see `plan-web.md`).
+- `gold.EVENT_KINDS` (`src/lionet/gold.py:38`) gains `lookup_page`: a lookup page at a case's event page is the same leak as a web page there.
 - No change: the local search leaves out only `record` after Q-2, so lookup facts are searchable; `score.py:129` reads `seed_page` only; identity reads identifier schemes, and a lookup adds no identifier.
 
-### `src/fn/store.py`
+### `src/lionet/store.py`
 
 - `thin_persons(max_claims: int) -> list[str]`: the definition above, in `rowid` order.
 - `lookups_since(kind: str, since: datetime) -> int`: lookups of the kind with verdict not `error` and `at >= since`.
 
-### `src/fn/enrich.py`
+### `src/lionet/enrich.py`
 
 - `KINDS` gains `"web_person"`; `DEFAULT_KINDS = ("openalex_author", "orcid_employment")` is what runs without `--kind`. `THIN_CLAIMS = 4`, `MAX_ANCHORS = 2`, `MAX_PAGES = 5`, `DAILY = 50`.
-- `queue` (line 35): `web_person` takes `store.thin_persons(THIN_CLAIMS)`, then sorts by `kept_card_ranks` as today, so people on first-20 cards of stored searches come first. `queue(store, kind, persons=())` puts the ids of `inp.persons` that are in the list before all others, in their given order. `run` takes at most `DAILY - store.lookups_since("web_person", start of today UTC)` of them and logs `fn-enrich: daily cap of 50 web lookups reached` at 0.
+- `queue` (line 35): `web_person` takes `store.thin_persons(THIN_CLAIMS)`, then sorts by `kept_card_ranks` as today, so people on first-20 cards of stored searches come first. `queue(store, kind, persons=())` puts the ids of `inp.persons` that are in the list before all others, in their given order. `run` takes at most `DAILY - store.lookups_since("web_person", start of today UTC)` of them and logs `lionet-enrich: daily cap of 50 web lookups reached` at 0.
 - `anchors_of(claims: list[Claim], facts: dict[str, Org]) -> list[tuple[str, str]]`: org id and name (the org's stored name, else the claim value), one per org, in `ANCHOR_RELATIONS` order and newest claim first, at most `MAX_ANCHORS`.
 - `anchored(quote: str, name: str, anchors: list[tuple[str, str]]) -> bool`: the quote holds the last word of the name (`extract.words`) and `extract.names_org(anchor_name, quote)` holds for an anchor.
 - `web_people(ctx, people: list[str]) -> list[Lookup]`, one person at a time, each in its own `try` as `employments` does (line 160): queries `f'"{display_name}" "{anchor_name}"'` per anchor; `websearch.find(ctx, f"Pages that name {display_name} with {', '.join(anchor names)}", queries, backend=websearch.secondary_backend(ctx.settings), limit=MAX_PAGES)` (the lookup batch uses the Claude web search by default, ruling of 2026-11-12 in `design.md`); each page through `websearch.source_of(page, now, kind="lookup_page")`; `extract.read_all(ctx, sources)`. A mention counts when `identity.key(located.name) == identity.key(display_name)`. Of its `extract.drafts(person_id, source, located, ctx)`, a draft is kept when `anchored(draft.quote, ...)`, and a role draft only when `located.role` is set (else its value is the page title). In one transaction: upsert the sources with a kept draft, then the drafts, then `save_lookup`.
@@ -45,7 +45,7 @@ The read-only count, for the lead to repeat on the snapshot: persons with `merge
 
 ## Inputs a real run will meet
 
-A record with only `fellow_of` claims (not thin, never queued); two anchors at one org; a name with a particle ("Ann van Example"); a namesake page that names the anchor elsewhere on the page; a page naming the person and the anchor in one sentence; a role taken from the page title; a page FN cannot read and Extract fills; no results; the Claude web search failing for one person (verdict `error`, retried on a rerun); the daily cap reached; a rerun (done records skipped, errors retried); a record merged away since the queue was read.
+A record with only `fellow_of` claims (not thin, never queued); two anchors at one org; a name with a particle ("Ann van Example"); a namesake page that names the anchor elsewhere on the page; a page naming the person and the anchor in one sentence; a role taken from the page title; a page Lionet cannot read and Extract fills; no results; the Claude web search failing for one person (verdict `error`, retried on a rerun); the daily cap reached; a rerun (done records skipped, errors retried); a record merged away since the queue was read.
 
 ## Tests (each must fail without the change)
 
@@ -66,7 +66,7 @@ None. `tests/test_enrich.py:104` calls `refresh` without `llm` and keeps working
 
 ## Hand check
 
-`uv run python -m unittest` all green. The lead, live and paid: `FN_VAR=<copy> FN_LLM=prefer FN_HTTP=prefer fn-enrich --kind web_person --limit 20 --person <record of GS-03#1> --person <record of GS-28#4>`. The lead checks all 20 printouts for namesakes before any longer run; a namesake stops the batch until the rule changes. Then the full queue at 50 a day, and the benchmark before and after.
+`uv run python -m unittest` all green. The lead, live and paid: `LIONET_VAR=<copy> LIONET_LLM=prefer LIONET_HTTP=prefer lionet-enrich --kind web_person --limit 20 --person <record of GS-03#1> --person <record of GS-28#4>`. The lead checks all 20 printouts for namesakes before any longer run; a namesake stops the batch until the rule changes. Then the full queue at 50 a day, and the benchmark before and after.
 
 ## Not doing
 

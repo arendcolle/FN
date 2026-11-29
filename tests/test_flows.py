@@ -12,8 +12,8 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import (
+from lionet import network
+from lionet.contracts import (
     IMPORT_COLUMNS,
     ClaimDraft,
     Identifier,
@@ -22,14 +22,14 @@ from fn.contracts import (
     LaneOut,
     Source,
 )
-from fn.steps import StepContext
-from fn.web.app import create_app
-from fn.worker import now
+from lionet.steps import StepContext
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 EARLIER = now() - timedelta(days=30)
 WIND = {"topics": [{"text": "wind", "span": {"start": 10, "end": 14}, "origin": "parsed"}]}
-# Five people in Massachusetts, Illinois and Belgium, one Belgian city FN cannot find, and a row without a name.
+# Five people in Massachusetts, Illinois and Belgium, one Belgian city Lionet cannot find, and a row without a name.
 CONTACTS = ("name;email;organization;role;city;state;country\n"
             "Ann Harbor;ann@example.org;Harbor Labs;Engineer;Boston;MA;USA\n"
             "Ben Quill;;Quill Works;Analyst;Cambridge;MA;USA\n"
@@ -39,7 +39,7 @@ CONTACTS = ("name;email;organization;role;city;state;country\n"
             "Eli Nowhere;;Nowhere Inc;Founder;Nergensdorp;;Belgium\n")
 PLACED = ["Ann Harbor", "Ben Quill", "Cas Lindqvist", "Dora Vermeer"]
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-SCOPES = {"fn-card", "fn-claim", "fn-row", "fn-line", "fn-count"}
+SCOPES = {"lionet-card", "lionet-claim", "lionet-row", "lionet-line", "lionet-count"}
 # The import column linkedin_url and the LinkedIn record label are staff words; the bare lowercase lane name is not.
 FORBIDDEN = re.compile(r"(?i:\bscores?\b)|openalex|seeds|lane:|(?<![\w.])linkedin(?![\w.])|Traceback|href=\"/debug")
 
@@ -271,7 +271,7 @@ class FlowTest(unittest.TestCase):
 
     def row_names(self, page: Page) -> list[str]:
         """The names on the page's network rows, sorted; each row's first link is the name."""
-        return sorted(s.links[0][0] for s in page.scopes if "fn-row" in s.attrs.get("class", "").split())
+        return sorted(s.links[0][0] for s in page.scopes if "lionet-row" in s.attrs.get("class", "").split())
 
     def network_names(self) -> list[str]:
         return self.row_names(self.get(self.get("/").link("Network")))
@@ -285,7 +285,7 @@ class FlowTest(unittest.TestCase):
         return preview, self.submit(confirm, ticked)
 
     def card(self, page: Page, name: str) -> Scope:
-        return page.scope(name, "fn-card")
+        return page.scope(name, "lionet-card")
 
     def walk_import(self) -> None:
         home = self.get("/")
@@ -295,14 +295,14 @@ class FlowTest(unittest.TestCase):
         preview = self.submit(form, files={form.files[0]: ("contacts.csv", CONTACTS.encode(), "text/csv")})
         self.assertIn("Check contacts.csv", preview.words)
         self.assertIn("5 new people 1 row skipped", preview.words)
-        self.assertIn("Row 4 has no name, so FN skips it.", preview.words)
-        self.assertIn("Row 7. FN cannot find Nergensdorp, Belgium on the map, so this person will not be on the map.",
+        self.assertIn("Row 4 has no name, so Lionet skips it.", preview.words)
+        self.assertIn("Row 7. Lionet cannot find Nergensdorp, Belgium on the map, so this person will not be on the map.",
                       preview.words)
         after = self.submit(preview.form("Import 5 people"))
         self.assertIn("5 people imported from contacts.csv.", after.words)
         shown = self.get(after.link("Show them"))
         self.assertEqual(self.row_names(shown), [*PLACED, "Eli Nowhere"])
-        self.assertEqual(shown.scope("", "fn-count").words, "5 people · 1 not on the map · Export these 5 Clear all")
+        self.assertEqual(shown.scope("", "lionet-count").words, "5 people · 1 not on the map · Export these 5 Clear all")
         points = self.client.get(shown.attr("data-geo")).json()["features"]
         self.assertEqual(sorted(p["properties"]["name"] for p in points), PLACED)
 
@@ -312,7 +312,7 @@ class FlowTest(unittest.TestCase):
         self.addCleanup(gate.set)
         lanes = [lane("seeds", [found("Nora Network", "nora", "Wind farms")]),
                  lane("web", [found("Pim Newcomer", "pim", "Wind turbines")], gate)]
-        with mock.patch("fn.search.LANES", lanes):
+        with mock.patch("lionet.search.LANES", lanes):
             running = self.submit(self.get("/").form("Search"), question="Who knows wind?")
             self.assertIn("Searching…", running.words)
             self.assertEqual(self.wait(running, lambda s: s["version"] >= 1),
@@ -331,7 +331,7 @@ class FlowTest(unittest.TestCase):
         self.member("Ada Example", "ada", "Wind policy")
         people = [found("Bo Adder", "bo", "Wind tunnels"), found("Ada Example", "ada-2", "Wind law"),
                   found("Cy Skipper", "cy", "Wind maps")]
-        with mock.patch("fn.search.LANES", [lane("seeds", people)]):
+        with mock.patch("lionet.search.LANES", [lane("seeds", people)]):
             first = self.ask("Who knows wind?")
             other_url = str(self.ask("Who knows wind power?").url)
         added = self.submit(first.form("Add", self.card(first, "Bo Adder")))
@@ -346,39 +346,39 @@ class FlowTest(unittest.TestCase):
         self.assertIn("Wind policy", profile.words)
         self.assertIn("Wind law", profile.words)
         self.assertIn("Sources", profile.words)
-        self.assertEqual(sum(1 for s in profile.scopes if "fn-line" in s.attrs.get("class", "").split()
+        self.assertEqual(sum(1 for s in profile.scopes if "lionet-line" in s.attrs.get("class", "").split()
                              and "· 1 fact" in s.words), 2)
         skipped = self.submit(merged.form("Skip", self.card(merged, "Cy Skipper")))
         self.assertEqual(self.card(skipped, "Cy Skipper").words, "Skipped Cy Skipper Undo")
         other = self.get(other_url)
-        self.assertFalse(other.has_scope("Cy Skipper", "fn-card"))
+        self.assertFalse(other.has_scope("Cy Skipper", "lionet-card"))
         self.assertIn("1 skipped person hidden Show", other.words)
         undone = self.submit(skipped.form("Undo", self.card(skipped, "Cy Skipper")))
         self.assertEqual([f.buttons for f in self.card(undone, "Cy Skipper").forms], [["Add"], ["Skip"]])
         again = self.get(other_url)
-        self.assertTrue(again.has_scope("Cy Skipper", "fn-card"))
+        self.assertTrue(again.has_scope("Cy Skipper", "lionet-card"))
         self.assertNotIn("skipped person hidden", again.words)
 
     def walk_new_facts(self) -> None:
         orcid = "0000-0002-1825-0097"
         self.member("Nell Known", orcid, "Tidal power", scheme="orcid")
-        with mock.patch("fn.search.LANES", [lane("seeds", [found("Nell Known", orcid, "Wind leases", "orcid")])]):
+        with mock.patch("lionet.search.LANES", [lane("seeds", [found("Nell Known", orcid, "Wind leases", "orcid")])]):
             self.ask("Who knows wind?")
         people = self.get(self.get("/").link("Network"))
-        row = people.scope("Nell Known", "fn-row")
+        row = people.scope("Nell Known", "lionet-row")
         self.assertIn("1 new fact", row.words)
         profile = self.get(people.link("Nell Known", row))
-        self.assertEqual(profile.scope("Wind leases", "fn-claim").words.split()[0], "New")
-        self.assertNotEqual(profile.scope("Tidal power", "fn-claim").words.split()[0], "New")
+        self.assertEqual(profile.scope("Wind leases", "lionet-claim").words.split()[0], "New")
+        self.assertNotEqual(profile.scope("Tidal power", "lionet-claim").words.split()[0], "New")
         again = self.get(str(profile.url))
-        fact = again.scope("Wind leases", "fn-claim")
+        fact = again.scope("Wind leases", "lionet-claim")
         self.assertNotEqual(fact.words.split()[0], "New")
         removed = self.submit(again.form("Not correct", fact))
-        line = removed.scope("", "fn-claim--removed")
+        line = removed.scope("", "lionet-claim--removed")
         self.assertIn("Undo", line.words)
-        self.assertFalse(removed.has_scope("Wind leases is what", "fn-claim"))
+        self.assertFalse(removed.has_scope("Wind leases is what", "lionet-claim"))
         restored = self.submit(removed.form("Undo", line))
-        self.assertEqual(restored.form("Not correct", restored.scope("Wind leases", "fn-claim")).buttons, ["Not correct"])
+        self.assertEqual(restored.form("Not correct", restored.scope("Wind leases", "lionet-claim")).buttons, ["Not correct"])
 
     def walk_browse(self) -> None:
         self.import_file("contacts.csv", CONTACTS)
@@ -389,20 +389,20 @@ class FlowTest(unittest.TestCase):
         (point,) = self.client.get(boston.attr("data-geo")).json()["features"]
         profile = self.get(point["properties"]["href"])
         self.assertIn("Ann Harbor", profile.words)
-        facts = [s for s in profile.scopes if "fn-claim" in s.attrs.get("class", "").split()]
+        facts = [s for s in profile.scopes if "lionet-claim" in s.attrs.get("class", "").split()]
         self.assertGreaterEqual(len(facts), 1)
         for fact in facts:
             with self.subTest(fact=fact.words):
                 (label, href), = fact.links
                 self.assertTrue(label.startswith("Import contacts.csv"), label)
                 source = self.get(href)
-                self.assertIn('<p id="quote" class="fn-source__lead text-body">', source.html)
-                self.assertIn('<h1 class="fn-source__title text-title">Ann Harbor</h1>', source.html)
+                self.assertIn('<p id="quote" class="lionet-source__lead text-body">', source.html)
+                self.assertIn('<h1 class="lionet-source__title text-title">Ann Harbor</h1>', source.html)
 
     def walk_reopen(self) -> None:
         people = [found("Gus Alpha", "gus", "Wind cables"), found("Hal Beta", "hal", "Wind ports"),
                   found("Ivo Gamma", "ivo", "Wind ships")]
-        with mock.patch("fn.search.LANES", [lane("seeds", people)]):
+        with mock.patch("lionet.search.LANES", [lane("seeds", people)]):
             for question in ("Who knows wind energy?", "Who knows wind farms?", "Who knows wind parks?"):
                 self.ask(question)
             last = self.ask("Who knows wind power?")
@@ -413,7 +413,7 @@ class FlowTest(unittest.TestCase):
         old = self.get(searches.link("Who knows wind energy?"))
         for name in ("Gus Alpha", "Hal Beta"):
             self.assertIn("Added to your network", self.card(old, name).words)
-        self.assertFalse(old.has_scope("Ivo Gamma", "fn-card"))
+        self.assertFalse(old.has_scope("Ivo Gamma", "lionet-card"))
         self.assertIn("1 skipped person hidden Show", old.words)
 
     def export(self, href: str) -> list[list[str]]:
@@ -432,12 +432,12 @@ class FlowTest(unittest.TestCase):
         self.assertEqual([ann[c] for c in ("email", "organization", "role", "city", "state", "country")],
                          ["ann@example.org", "Harbor Labs", "Engineer", "Boston", "MA", "USA"])
         usa = self.submit(everyone.form("Filter"), q="USA")
-        count = int(re.match(r"(\d+) (?:person|people)", usa.scope("", "fn-count").words).group(1))
+        count = int(re.match(r"(\d+) (?:person|people)", usa.scope("", "lionet-count").words).group(1))
         self.assertEqual(count, 3)
         self.assertEqual(len(self.export(usa.link(f"Export these {count}"))[1:]), count)
         text = self.client.get(everyone.link("Export")).text
         before = self.network_names()
-        self.import_file("fn-network.csv", text, ticked=["merge", "same_all"])
+        self.import_file("lionet-network.csv", text, ticked=["merge", "same_all"])
         self.assertEqual(self.network_names(), before)
 
 

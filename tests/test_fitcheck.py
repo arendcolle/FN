@@ -2,11 +2,11 @@ import logging
 import unittest
 from datetime import UTC, datetime
 
-from fn import fitcheck
-from fn.contracts import Candidate, Chip, Chips, ClaimDraft, FitAnswer, FitIn, FitRow, Identifier, Org, Search, Source
-from fn.llm import FixtureMissing
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet import fitcheck
+from lionet.contracts import Candidate, Chip, Chips, ClaimDraft, FitAnswer, FitIn, FitRow, Identifier, Org, Search, Source
+from lionet.llm import FixtureMissing
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import make_db, make_settings
 
 V2 = Chips(topics=[Chip(text="midterms", origin="edited")], version=2)
@@ -72,7 +72,7 @@ class FitCheckTest(unittest.TestCase):
     def check(self, llm: BatchLLM, chips: Chips = V2):
         self.store.save_candidates("s1", self.people, [])
         ctx = StepContext(search_id="s1", store=self.store, llm=llm, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return fitcheck.run(ctx, FitIn(question=QUESTION, chips=chips))
 
     def test_the_line_holds_roles_employers_and_topics_newest_first_and_no_name_or_tie(self):

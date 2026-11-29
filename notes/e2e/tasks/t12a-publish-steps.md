@@ -6,7 +6,7 @@ Read first: [design.md](../design.md) "While a search runs", [panel-records.md](
 
 ## Why
 
-A search saves people only after its last lane (`src/fn/search.py`), so the page shows nobody for minutes: the web lane's median is 186 s. One lane exception fails the whole search and hides what the other lanes found (`src/fn/worker.py`).
+A search saves people only after its last lane (`src/lionet/search.py`), so the page shows nobody for minutes: the web lane's median is 186 s. One lane exception fails the whole search and hides what the other lanes found (`src/lionet/worker.py`).
 
 ## What changes
 
@@ -33,7 +33,7 @@ Each new test must fail without the change. Any other existing test that fails: 
 
 ## Hand check
 
-On a throwaway copy of the owner's database with `FN_HTTP=replay FN_LLM=replay`: create a rerun of the stored search `f10ee197-4c35-48f1-80f6-07cdbceae261` with its stored chips through `Worker.create_search(question, chips, "edited", rerun_of=...)` and `Worker.execute`, and print each step with its status and duration, `search_progress` and `failed_lanes`. A lane may fail on a replay cache miss: that is the case this task handles, so report what happened.
+On a throwaway copy of the owner's database with `LIONET_HTTP=replay LIONET_LLM=replay`: create a rerun of the stored search `f10ee197-4c35-48f1-80f6-07cdbceae261` with its stored chips through `Worker.create_search(question, chips, "edited", rerun_of=...)` and `Worker.execute`, and print each step with its status and duration, `search_progress` and `failed_lanes`. A lane may fail on a replay cache miss: that is the case this task handles, so report what happened.
 
 ## Not in this task
 

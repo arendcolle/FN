@@ -5,11 +5,11 @@ from html import unescape
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import Candidate, ClaimDraft, Identifier, Org, PersonView, Search, Source
-from fn.web.app import create_app
-from fn.web.parts import person_card
-from fn.worker import now
+from lionet import network
+from lionet.contracts import Candidate, ClaimDraft, Identifier, Org, PersonView, Search, Source
+from lionet.web.app import create_app
+from lionet.web.parts import person_card
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 EARLIER = now() - timedelta(days=2)
@@ -72,7 +72,7 @@ class PersonPageTest(unittest.TestCase):
                                                     cut_reason="died")], [])
         html = self.page(late, search="s1", card=late, **{"from": "card"})
         self.assertIn("Died 1966", html)
-        self.assertNotIn("fn-walk", html)
+        self.assertNotIn("lionet-walk", html)
 
     def test_a_network_persons_page_shows_head_contact_and_groups_in_order(self):
         """The head names the person with their role line and network date; contact, then the three fact groups.
@@ -84,11 +84,11 @@ class PersonPageTest(unittest.TestCase):
         self.claim(ada, "affiliation", "Example Labs", relation="works_at")
         self.claim(ada, "affiliation", "Gent University", relation="studied_at", org_id=GENT_UNI.id)
         html = self.page(ada)
-        self.assertIn('<h1 class="fn-profile__name text-name">Ada Example</h1>', html)
-        self.assertIn('<p class="fn-profile__role text-body">Example Labs · Gent</p>', html)
+        self.assertIn('<h1 class="lionet-profile__name text-name">Ada Example</h1>', html)
+        self.assertIn('<p class="lionet-profile__role text-body">Example Labs · Gent</p>', html)
         self.assertIn(f"In your network since {EARLIER.astimezone().day} {EARLIER.astimezone():%B %Y}", html)
-        self.assertEqual(html.count("FN found no contact details."), 1)
-        headings = re.findall(r'<h2 class="fn-section text-title">([^<]+)</h2>', html)
+        self.assertEqual(html.count("Lionet found no contact details."), 1)
+        headings = re.findall(r'<h2 class="lionet-section text-title">([^<]+)</h2>', html)
         self.assertEqual(headings, ["Work", "Contact"])
         self.assertIn("Studied at Gent University", html)
         self.assertNotIn("Found as", html)
@@ -109,12 +109,12 @@ class PersonPageTest(unittest.TestCase):
         ada = self.person("Ada Example", "ada")
         self.claim(ada, "topic", "Tidal energy", at=now() - timedelta(hours=1))
         before = self.store.get_persons([ada])[ada].seen_at
-        self.assertIn('<span class="fn-new text-label">New</span>Topic: Tidal energy', self.page(ada))
+        self.assertIn('<span class="lionet-new text-label">New</span>Topic: Tidal energy', self.page(ada))
         self.assertGreater(self.store.get_persons([ada])[ada].seen_at, before)
-        self.assertNotIn("fn-new", self.page(ada))
+        self.assertNotIn("lionet-new", self.page(ada))
         bo = self.person("Bo Candidate", "bo", member=False)
         self.claim(bo, "topic", "Tidal energy", at=now() - timedelta(hours=1))
-        self.assertNotIn("fn-new", self.page(bo))
+        self.assertNotIn("lionet-new", self.page(bo))
         self.assertIsNone(self.store.get_persons([bo])[bo].seen_at)
 
     def test_an_unknown_id_is_404_and_a_merged_record_redirects_to_its_person(self):
@@ -182,7 +182,7 @@ class PersonPageTest(unittest.TestCase):
         location = self.post(f"/events/{removed}/undo", next=f"/people/{ada}")
         self.assertEqual(location, f"/people/{ada}?undo=refused")
         html = self.page(ada, undo="refused")
-        self.assertIn('<p class="fn-banner fn-banner--failed text-body" role="status"><span>This could not be undone, '
+        self.assertIn('<p class="lionet-banner lionet-banner--failed text-body" role="status"><span>This could not be undone, '
                       'because Ada Example changed since.</span></p>', html)
         self.assertNotIn("Tidal energy", html)
 
@@ -222,10 +222,10 @@ class PersonPageTest(unittest.TestCase):
         for n in range(40):
             self.claim(ada, "topic", f"Topic {n:02}")
         html = self.page(ada)
-        self.assertEqual(html.count('class="fn-claim"'), 3)
-        self.assertIn(f'<a class="fn-link" href="/people/{ada}?all=work#work">Show 37 more</a>', html)
+        self.assertEqual(html.count('class="lionet-claim"'), 3)
+        self.assertIn(f'<a class="lionet-link" href="/people/{ada}?all=work#work">Show 37 more</a>', html)
         self.assertNotIn("of 40 shown", html)
-        self.assertEqual(self.page(ada, all="1").count('class="fn-claim"'), 40)
+        self.assertEqual(self.page(ada, all="1").count('class="lionet-claim"'), 40)
 
     def test_a_person_with_two_records_can_separate_one(self):
         """Sources lists each record's source; Not this person separates it and both pages exist afterwards."""
@@ -237,7 +237,7 @@ class PersonPageTest(unittest.TestCase):
         html = self.page(ada)
         self.assertIn("Sources", html)
         self.assertEqual(html.count(">Not this person</button>"), 1)
-        self.assertIn('example.org</a> <span class="fn-line__meta text-meta">· 2 facts</span>', html)
+        self.assertIn('example.org</a> <span class="lionet-line__meta text-meta">· 2 facts</span>', html)
         self.post(f"/people/{ada}/not-same", other=twin, next=f"/people/{ada}")
         html = self.page(ada)
         self.assertIn("example.org · Separated", html)
@@ -254,17 +254,17 @@ class PersonPageTest(unittest.TestCase):
         self.claim(twin, "topic", "Wind energy")
         html = self.page(twin)
         self.assertIn(f'Same name as <a href="/people/{ada}?back=%2Fpeople%2F{twin}">Ada Example</a> in your network', html)
-        self.assertEqual(re.findall(r'class="fn-btn fn-btn--quiet text-control">([^<]+)<', html),
+        self.assertEqual(re.findall(r'class="lionet-btn lionet-btn--quiet text-control">([^<]+)<', html),
                          ["Same person", "Add as new", "Skip", "Look up more"])
         self.assertEqual(self.post(f"/people/{ada}/merge", other=twin, next=f"/people/{ada}"), f"/people/{ada}")
-        self.assertIn('<span class="fn-new text-label">New</span>Topic: Wind energy', self.page(ada))
+        self.assertIn('<span class="lionet-new text-label">New</span>Topic: Wind energy', self.page(ada))
         self.assertEqual(self.client.get(f"/people/{twin}").status_code, 303)
 
     def test_card_and_network_row_names_link_to_the_person_page(self):
         """A card's name links to the page with its search; a network row's name links to the page."""
         ada = self.person("Ada Example", "ada")
         card = person_card(PersonView(person_id=ada, name="Ada Example"), "s1")
-        self.assertIn(f'<h3 class="fn-card__name text-name"><a href="/people/{ada}?search=s1&amp;from=card">'
+        self.assertIn(f'<h3 class="lionet-card__name text-name"><a href="/people/{ada}?search=s1&amp;from=card">'
                       'Ada Example</a></h3>', card)
         self.assertIn(f'<a href="/people/{ada}?from=row&amp;back=%2Fpeople%23person-1">Ada Example</a>',
                       self.client.get("/people").text)

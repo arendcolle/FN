@@ -2,7 +2,7 @@
 
 ## Goal
 
-The delegation asks about business people in a US region with a Belgian tie. The Belgian-American chambers of commerce name such people on their board pages, with role, company and often a city. FN reads none of them. This task adds the board and leadership pages of two chambers as one seed list. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
+The delegation asks about business people in a US region with a Belgian tie. The Belgian-American chambers of commerce name such people on their board pages, with role, company and often a city. Lionet reads none of them. This task adds the board and leadership pages of two chambers as one seed list. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
 
 ## What to build
 
@@ -34,7 +34,7 @@ A row:
 | `source_url`, `source_title`, `source_date`, `date_method` | the page, its title, and its date when the page states one, else none with the method the loader maps to "no date" |
 | `quote`, `raw_path` | the person's entry on the page, in the page's text layer |
 
-### 2. The list in the loader (`src/fn/seedload.py`)
+### 2. The list in the loader (`src/lionet/seedload.py`)
 
 One line in the spec table: `chambers`, no list claim of its own (the `member_of` institution is the membership), `role` is a job title, `place` is a current place stored as a location claim without a relation. The chambers need org ids to count as a tie only if they are Belgian organizations; they are US organizations with a Belgian purpose, so add nothing to the alias file. The tie of a chamber board member is the membership text itself.
 
@@ -55,7 +55,7 @@ Each new test must be seen failing without the change it covers. No existing tes
 
 ## Hand check
 
-Run the scraper for real, then `uv run python scripts/seeds/check.py`, then load into a throwaway var folder (`mkvar.sh q8b`, `uv run fn-seed`) and paste: rows per chamber, rows with a place and how many got coordinates, persons and claims added. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
+Run the scraper for real, then `uv run python scripts/seeds/check.py`, then load into a throwaway var folder (`mkvar.sh q8b`, `uv run lionet-seed`) and paste: rows per chamber, rows with a place and how many got coordinates, persons and claims added. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
 
 The data file and the raw pages stay local: git ignores them. Leave them in the worktree and say where they are.
 

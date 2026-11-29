@@ -2,21 +2,21 @@
 
 ## Goal
 
-To answer "same person?" staff open pages and scroll, and 605 of 6,703 shown result cards lead to a page listing possible matches (research note `same-person.md`). This task shows both records in one Compare table (design system version 14) wherever FN asks, and lists possible matches on network people's pages only. `present.py` builds the view, `web/parts.py` renders it (brief H5).
+To answer "same person?" staff open pages and scroll, and 605 of 6,703 shown result cards lead to a page listing possible matches (research note `same-person.md`). This task shows both records in one Compare table (design system version 14) wherever Lionet asks, and lists possible matches on network people's pages only. `present.py` builds the view, `web/parts.py` renders it (brief H5).
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 After `ReasonView`: `CompareValue(text: str, href: str | None = None)`, `CompareRow(field: str, left: list[CompareValue] = [], right: list[CompareValue] = [], left_more: int = 0, right_more: int = 0, differs: bool = False)`, `CompareView(caption: str, titles: tuple[str, str], left_none: str, rows: list[CompareRow])`.
 
 `ProfileView` (line 668) gains `compares: list[CompareView] = []`, one per `possible`, and `name_compare: CompareView | None = None`. `ImportRow` (line 1107) gains `lat` and `lon`, both `float | None = None`.
 
-### `src/fn/importer.py`
+### `src/lionet/importer.py`
 
 `rows_of` (line 251) stores the `locate` area's `lat` and `lon` on the row.
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 ```python
 COMPARE_FIELDS = ("Name", "Job", "Employer", "Place", "Studied", "Belgian tie", "Email", "Phone", "LinkedIn", "ORCID", "Found in")
@@ -44,15 +44,15 @@ Side = dict[str, list[Value]]
 - `import_compares(store, preview, today) -> dict[int, CompareView]` for each `name_match` row: one `person_sides` call, `FILE_FIELDS`, titles "In the file" and "In your network", caption "Row {n} of {filename} and {name} in your network", `left_none` "Not in the file".
 - `profile` (lines 1262 to 1277): `matches = network.possible_matches(store, canonical) if member else []`; `found_as` gets `matches if member else persons[1:]`, so Not this person stays on a card page. One `person_sides` call. `name_compare`: "This person" and "In your network", caption "This person and {name} in your network". `compares`: "This person" and "Possible match", caption "This person and possible match {n} of {count}", or "This person and the possible match" for one. `left_none` "Not known".
 
-### `src/fn/web/parts.py`
+### `src/lionet/web/parts.py`
 
-- `compare_table(view, back=None) -> Safe`: the Compare part's markup exactly: "Differs" in `span.fn-compare__differs.text-label` after the field; an empty side `td.fn-compare__none` ("Not known" on the right); several values `ul.fn-compare__list`, last `li` "and {n} more". The Name href takes `with_back(href, back)`.
-- `name_match` (line 793) takes the row's `CompareView`; the table replaces the two `fn-check__detail` lines. `name_matches` takes `compares: dict[int, CompareView]`.
-- `possible_line` (line 668) gets the compare: `div.fn-line.fn-line--compare`, the table in `fn-line__main` with back `{here}#matches`, then the buttons as today.
-- `profile_state` (line 438): `div.fn-lines > div.fn-line > div.fn-line__main` with `view.name_compare` (back `here`) between the line and the buttons.
-- `match_facts(match) -> Safe | None`: `p.fn-card__match.text-body` "In your network: " plus `facts_line(role_line(match), f"added {match.added}" if match.added else None)`, after each `match_line` in `result_card` (lines 237, 248).
+- `compare_table(view, back=None) -> Safe`: the Compare part's markup exactly: "Differs" in `span.lionet-compare__differs.text-label` after the field; an empty side `td.lionet-compare__none` ("Not known" on the right); several values `ul.lionet-compare__list`, last `li` "and {n} more". The Name href takes `with_back(href, back)`.
+- `name_match` (line 793) takes the row's `CompareView`; the table replaces the two `lionet-check__detail` lines. `name_matches` takes `compares: dict[int, CompareView]`.
+- `possible_line` (line 668) gets the compare: `div.lionet-line.lionet-line--compare`, the table in `lionet-line__main` with back `{here}#matches`, then the buttons as today.
+- `profile_state` (line 438): `div.lionet-lines > div.lionet-line > div.lionet-line__main` with `view.name_compare` (back `here`) between the line and the buttons.
+- `match_facts(match) -> Safe | None`: `p.lionet-card__match.text-body` "In your network: " plus `facts_line(role_line(match), f"added {match.added}" if match.added else None)`, after each `match_line` in `result_card` (lines 237, 248).
 
-### `src/fn/web/staff.py`
+### `src/lionet/web/staff.py`
 
 `import_summary` (line 851) passes `import_compares(...)` to `name_matches`.
 
@@ -90,7 +90,7 @@ No fact on a side (4), twelve employers (2), 200 characters (5), email on one si
 
 ## Existing tests that change, approved by the lead
 
-- `test_import_pages.py` `test_a_posted_csv_redirects_to_a_preview_with_counts_matches_and_rows`. Old: "In the file: Lecturer, Other Labs · Cambridge, MA, USA · cy@example.org". New: `<caption>Row 4 of contacts.csv and Cy Samename in your network</caption>` and `<tr><th scope="row">Employer</th><td>Other Labs</td><td class="fn-compare__none">Not known</td></tr>`.
+- `test_import_pages.py` `test_a_posted_csv_redirects_to_a_preview_with_counts_matches_and_rows`. Old: "In the file: Lecturer, Other Labs · Cambridge, MA, USA · cy@example.org". New: `<caption>Row 4 of contacts.csv and Cy Samename in your network</caption>` and `<tr><th scope="row">Employer</th><td>Other Labs</td><td class="lionet-compare__none">Not known</td></tr>`.
 - `test_profile_page.py` `test_a_card_of_two_records_shows_both_and_not_this_person_separates_the_second`, line 234. Old: "Same person" under Possible matches. New: `assertIsNone(self.section(alone, "Possible matches"))`, and the docstring says so.
 
 No other existing test may change; stop and report. On a scratch copy the `profile` gate failed only the second. Main has 1,145 tests; the wall-clock bound at `test_openalex.py` line 363 failed once under load.
@@ -98,8 +98,8 @@ No other existing test may change; stop and report. On a scratch copy the `profi
 ## Hand check
 
 1. `uv run python -m unittest` all green.
-2. On a copy (`V=$(mkvar.sh h5)`), a script outside the repo counts kept new-section candidates whose `present.profile(s, c.person_id, today, identity.on_card(s, c))` has `possible`, and sums `possible` over network people. Run it with `FN_VAR=$V FN_HTTP=replay FN_LLM=replay` from main and from here. Planner, read-only, with only the `profile` gate applied: 6,703 cards, 2 with matches, both network people added from a search; network 4 people, 5 pairs. This plan reads the brief's target of 0 as 0 cards of people outside the network. The 2 are network people, who keep the section (decision 4). Main: 605 cards per the research note (the planner's main run did not finish in 13 minutes); the network counts must match.
-3. On a second copy, `FN_VAR=$V FN_PORT=8792 FN_HTTP=replay FN_LLM=replay uv run fn-serve`. Upload two rows named like one network person, the first with its role, employer and place, the second with another employer and place. Screenshot with headless Playwright at 1280 and 390 px the import question, a possible match and a namesake page; check the last row and right edge.
+2. On a copy (`V=$(mkvar.sh h5)`), a script outside the repo counts kept new-section candidates whose `present.profile(s, c.person_id, today, identity.on_card(s, c))` has `possible`, and sums `possible` over network people. Run it with `LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay` from main and from here. Planner, read-only, with only the `profile` gate applied: 6,703 cards, 2 with matches, both network people added from a search; network 4 people, 5 pairs. This plan reads the brief's target of 0 as 0 cards of people outside the network. The 2 are network people, who keep the section (decision 4). Main: 605 cards per the research note (the planner's main run did not finish in 13 minutes); the network counts must match.
+3. On a second copy, `LIONET_VAR=$V LIONET_PORT=8792 LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-serve`. Upload two rows named like one network person, the first with its role, employer and place, the second with another employer and place. Screenshot with headless Playwright at 1280 and 390 px the import question, a possible match and a namesake page; check the last row and right edge.
 
 ## Not doing
 

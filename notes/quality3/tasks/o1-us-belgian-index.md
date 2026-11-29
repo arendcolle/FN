@@ -2,7 +2,7 @@
 
 ## Goal
 
-For "Belgian scientists in the Washington D.C. area" a web researcher found 0 to 2 people; OpenAlex lists 452 at the NIH (D2). On 17 November 2026 the filter `last_known_institutions.country_code:US,affiliations.institution.country_code:BE` returns 31,921 authors; FN holds 741. A new job, `fn-index`, stores every one as the OpenAlex lane stores an author, plus its main topics and years with works. With a required place, the stored-lists lane starts from the people inside the area (D3).
+For "Belgian scientists in the Washington D.C. area" a web researcher found 0 to 2 people; OpenAlex lists 452 at the NIH (D2). On 17 November 2026 the filter `last_known_institutions.country_code:US,affiliations.institution.country_code:BE` returns 31,921 authors; Lionet holds 741. A new job, `lionet-index`, stores every one as the OpenAlex lane stores an author, plus its main topics and years with works. With a required place, the stored-lists lane starts from the people inside the area (D3).
 
 ## OpenAlex facts relied on (read 17 November 2026)
 
@@ -13,34 +13,34 @@ For "Belgian scientists in the Washington D.C. area" a web researcher found 0 to
 
 ## What to build
 
-### `src/fn/net.py`
+### `src/lionet/net.py`
 
 `Client._send` (line 199) returns a live 2xx answer with its `x-ratelimit-*` headers only (all headers would re-decode a gzip body). Cached answers carry none.
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 `class IndexIn(Model): pass` and `class IndexOut(Model): pages: int; authors: int; new: int; skipped: int; malformed: int; stopped: str = ""`.
 
-### `src/fn/lanes/openalex.py`
+### `src/lionet/lanes/openalex.py`
 
 `author_topics(record: dict, person_id: str, fetched_at: datetime) -> list[ClaimDraft]`, beside `topic_drafts` (line 223). One `record_source(record["id"], f"OpenAlex author topics {name}", fields, raw, fetched_at, updated)` with lines `id`, `display_name`, `years_with_works` (years of `counts_by_year` with `works_count` > 0, ascending, ", "-joined), then `topics.{i}.display_name` for the first `TOPICS = 5`; `raw` keeps `id`, each topic's `id`, `display_name`, `count`, and `counts_by_year`. One topic claim per topic, quoting its line with `quote` (line 132), no `years` (they are not per topic), and when there are years with works `claim_date` the last, precision year, method `record_field`. No other change.
 
-### `src/fn/store.py`
+### `src/lionet/store.py`
 
 `source_kinds(source_ids: list[str]) -> dict[str, SourceKind]`, beside `claim_records` (line 550) and in its style: `SELECT id, kind FROM sources WHERE id IN (SELECT value FROM json_each(?))`.
 
-### `src/fn/usindex.py` (new)
+### `src/lionet/usindex.py` (new)
 
 - `FILTER` as above; `SELECT = "id,display_name,orcid,affiliations,last_known_institutions,updated_date,topics,works_count,counts_by_year"`; `PER_PAGE = 100`; `MAX_WORKS = 1000`; `RESERVE = 3000`.
 - `remaining(response: httpx.Response) -> float | None`: the `x-ratelimit-remaining` header as a number.
 - `run(ctx: StepContext, inp: IndexIn) -> IndexOut`. Raises RuntimeError without an HTTP client, when `http_mode` is `prefer` (it would serve cached pages, net.py:160, so a refresh needs `live`), or when `http_mode != "replay"` and `openalex_api_key` is unset. Pages `GET {openalex.API}/authors` with `filter`, `select`, `per_page`, `cursor` to the end. Per page: skip a result without `id` or `display_name` (`malformed`), an id already seen this run, and `works_count` over `MAX_WORKS` (`skipped`). Fetch last known institutions not yet fetched this run with `openalex.fetch(ctx, "institutions", "openalex", ids, openalex.INSTITUTION_SELECT)` (line 115) into one run-wide dict. `new` counts ids that `store.person_ids_by_identifier("openalex", ids)` (store.py:505) does not hold. Each author gets its own `ctx.store.tx()`: `openalex.save_author` (line 204) with the record cut to the `openalex.AUTHOR_SELECT` keys, as the lane stores it, then `upsert_claim` per `author_topics` draft. Log each page with credits left. After a page, stop when `remaining` is under `RESERVE`, with `stopped` "N credits left, under the reserve of 3000". A 429 `HttpError` stops it too, with its message; other errors raise.
-- `refresh(store, settings, http) -> Search` and `main() -> int` as `enrich.refresh` and `enrich.main` (enrich.py:194, 204): job `fn-index`, step `index`; prints the counts and `stopped`.
+- `refresh(store, settings, http) -> Search` and `main() -> int` as `enrich.refresh` and `enrich.main` (enrich.py:194, 204): job `lionet-index`, step `index`; prints the counts and `stopped`.
 
 ### `pyproject.toml`
 
-`fn-index = "fn.usindex:main"`.
+`lionet-index = "lionet.usindex:main"`.
 
-### `src/fn/lanes/seeds.py`
+### `src/lionet/lanes/seeds.py`
 
 - `must_place(chips: Chips) -> bool`: `chips.version >= 2 and chips.place is not None and chips.place.need == "must"`. It is r1's `parse.place_must`; once r1 merges, call that and delete this.
 - `run` (line 94): with `must_place`, `area = area_of(ctx, chips)` whatever `lone_place` says. With an area, hits come on one rank counter under `MAX_HITS`: word and related matches whose person (`merged_into or id`) `near` (line 71) places inside, in today's order; then people inside without a match, nearest first, as today's place hits; then the other matches in today's order. Lines 126-140 run only without `must_place`. Without an area nothing changes.
@@ -50,7 +50,7 @@ For "Belgian scientists in the Washington D.C. area" a web researcher found 0 to
 
 | Responsibility | Owner |
 | --- | --- |
-| Which authors the copy holds, paging, reserve, works cut | `usindex.py`, run by `fn-index` |
+| Which authors the copy holds, paging, reserve, works cut | `usindex.py`, run by `lionet-index` |
 | How an author record becomes a person, sources and claims | `lanes/openalex.py` |
 | Rate-limit headers of a live answer | `net.py` |
 | Order of the stored-lists lane's hits | `lanes/seeds.py` |
@@ -75,7 +75,7 @@ None. No existing test may change; stop and report a failure.
 
 ## Recorded answers and replay (S6)
 
-No prompt or model call changes, so no recorded answer gets a new key. Reranks do not rerun lanes, so stored searches keep their order on the same database. After the job, the 741 authors FN holds gain topic claims, which can move them in a rerank.
+No prompt or model call changes, so no recorded answer gets a new key. Reranks do not rerun lanes, so stored searches keep their order on the same database. After the job, the 741 authors Lionet holds gain topic claims, which can move them in a rerank.
 
 ## Run time and growth
 
@@ -83,8 +83,8 @@ At most 640 credits (320 pages, 320 institution calls). A stored US-Belgian auth
 
 ## Hand check
 
-`uv run python -m unittest` all green. On a copy (`mkvar.sh o1`), `FN_VAR=<copy> FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` before and after, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` from `<copy>/fn.sqlite3` each time: identical outputs prove the ranker kept every order (reranks do not rerun lanes). Time `seeds.run` on the copy for the Washington question with a `must` place, main against branch, and put both numbers in the MR. The lead times it after the live run; over the 5 s of S2 is a follow-up. The live run is the lead's.
+`uv run python -m unittest` all green. On a copy (`mkvar.sh o1`), `LIONET_VAR=<copy> LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` before and after, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` from `<copy>/lionet.sqlite3` each time: identical outputs prove the ranker kept every order (reranks do not rerun lanes). Time `seeds.run` on the copy for the Washington question with a `must` place, main against branch, and put both numbers in the MR. The lead times it after the live run; over the 5 s of S2 is a follow-up. The live run is the lead's.
 
 ## Not doing
 
-A saved cursor, a migration, changes to `fn-enrich` or the lane's query, a live query by area, model calls.
+A saved cursor, a migration, changes to `lionet-enrich` or the lane's query, a live query by area, model calls.

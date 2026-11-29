@@ -6,7 +6,7 @@ In the last three live searches staff waited 25 to 55 s for the second lookup pa
 
 ## What to build
 
-### `src/fn/search.py`
+### `src/lionet/search.py`
 
 `finish` (line 115) returns `Callable[[], None]`: link, resolve, `rank_and_save`, fit (an error gives `FitOut()`, no `return`), `rank_and_save` with any verdicts, then `return partial(second_pass, ctx, resolved, chips, first, hit if linking else None)`. New after it:
 
@@ -23,11 +23,11 @@ def second_pass(ctx: StepContext, resolved: ResolveOut, chips: Chips, first: Dee
 
 `run` returns `finish(...)` (line 251).
 
-### `src/fn/worker.py`
+### `src/lionet/worker.py`
 
 `execute` (76): `then = search.run(ctx, found)` when `workflow is None`, else `workflow(ctx, found)` and `then = None`, so a given workflow's return value is never called. After the `done` write, `then()` runs in a `try`; an exception logs `"search %s: the lookups after done failed\n%s"` redacted and the search stays `done`.
 
-### `src/fn/store.py`
+### `src/lionet/store.py`
 
 `sweep` (283), same transaction, after the loop:
 
@@ -36,7 +36,7 @@ conn.execute("UPDATE step_runs SET status = 'interrupted', ended_at = ? WHERE st
              "(SELECT id FROM searches WHERE status = 'done' AND boot_id != ?)", (_iso(now), boot_id))
 ```
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 `looking` (1326):
 
@@ -49,11 +49,11 @@ conn.execute("UPDATE step_runs SET status = 'interrupted', ended_at = ? WHERE st
 
 After done, `link`, `rank` and `save` belong to the pass too; `deepen` alone would end the poll during link.
 
-### `src/fn/web/staff.py`
+### `src/lionet/web/staff.py`
 
 `results_list` (231): `busy = looking(store, search)` first; `progress = ... if active or busy else None`; `if progress: top = None` becomes `if active:`; line 256 goes; the status element is `h.div(count, status_line(progress.people, busy) if progress else None, role="status")`. `search_page` line 274: `active = search.status in ("queued", "running") or looking(store, search)`.
 
-### `src/fn/web/static/results.js`
+### `src/lionet/web/static/results.js`
 
 Line 73 adds `|| progress.looking` to the keep-polling condition.
 
@@ -75,7 +75,7 @@ No prompt text changes. A replayed second pass picks from the list after fit, so
 
 ## Inputs a real run will meet
 
-Pass picks nobody (1); pass or its rank raises (3); fit raises (B); every lane failed (existing); a search queued behind (4); a person added mid-pass (5); page during and after, version-1 chips, `fn-rerank` steps (6, 7); server stopped mid-pass (8).
+Pass picks nobody (1); pass or its rank raises (3); fit raises (B); every lane failed (existing); a search queued behind (4); a person added mid-pass (5); page during and after, version-1 chips, `lionet-rerank` steps (6, 7); server stopped mid-pass (8).
 
 ## Tests (each must fail without the change)
 
@@ -83,13 +83,13 @@ Pass picks nobody (1); pass or its rank raises (3); fit raises (B); every lane f
 
 1. `test_the_second_pass_starts_after_the_search_is_done_and_the_fit_check_ended`: inside the second pass the search is `done` and fit `ok`; steps end `fit, rank, save, deepen`, which starts after `finished_at`; nobody picked adds no `save`.
 2. `test_a_second_pass_that_adds_a_claim_reranks_and_keeps_every_fit_verdict`: fit `{ann: "no", pat: "yes"}`, pass returns a claim id. Steps end `fit, rank, save, deepen, link, rank, save`; the last rank gets the fit's verdicts; Ann keeps `aside == "unfit"`; version +1.
-3. `test_a_pass_that_raises_after_done_keeps_the_list_and_the_search_done`: a raising deepen keeps its error row and the list; a raising rank after a claim logs ERROR on `fn.worker`; the search stays done.
+3. `test_a_pass_that_raises_after_done_keeps_the_list_and_the_search_done`: a raising deepen keeps its error row and the list; a raising rank after a claim logs ERROR on `lionet.worker`; the search stays done.
 4. `test_a_search_queued_behind_waits_for_the_second_pass`: while A's pass blocks, A is `done` and looking, B is `queued`; B's first step starts after A's deepen ended.
 5. `test_a_person_added_during_the_pass_is_in_the_network_section_after_it`: `network.add` Pat while A (`done`) blocks; after a claim, Pat's section is `network`.
 
 `tests/test_results_headings.py`, `SetAsideGroupsTest`:
 
-6. `test_a_done_search_still_looking_up_shows_the_count_line_then_the_status_line_and_polls`: done v2 with running `deepen`: `role="status"` holds `fn-count` with Export, then "Looking up missing facts…"; `data-progress` ends " looking"; noscript refresh; JSON `"looking": true`. After it and a `save` end ok: count line alone, no `data-status`, refresh or `looking`, version +1.
+6. `test_a_done_search_still_looking_up_shows_the_count_line_then_the_status_line_and_polls`: done v2 with running `deepen`: `role="status"` holds `lionet-count` with Export, then "Looking up missing facts…"; `data-progress` ends " looking"; noscript refresh; JSON `"looking": true`. After it and a `save` end ok: count line alone, no `data-status`, refresh or `looking`, version +1.
 7. `test_a_done_search_looks_up_only_with_version_2_chips_and_a_running_step`: done v2 with running `rank` is true; done v1 with running `deepen`, done v2 with nothing running, failed v2 with running `deepen` are false.
 
 `tests/test_worker.py`:
@@ -113,13 +113,13 @@ No other existing test may change; if one does, stop and report.
 `uv run python -m unittest` all green. `V=$(mkvar.sh k3)`, from this worktree:
 
 ```sh
-FN_VAR=$V FN_FIXTURES=<data folder>/llm FN_LLM=replay FN_HTTP=replay uv run python -m fn.search "Flemish students in Boston in healthcare"
+LIONET_VAR=$V LIONET_FIXTURES=<data folder>/llm LIONET_LLM=replay LIONET_HTTP=replay uv run python -m lionet.search "Flemish students in Boston in healthcare"
 ```
 
 Planner's run: main ends `deepen ok, fit ok`, this branch `fit ok, deepen ok` (0.1 ms after `finished_at`); no model call.
 
-Then `FN_VAR=$V FN_PORT=8791 FN_LLM=replay FN_HTTP=replay uv run fn-serve`, and set that search's last `deepen` row to `running` with `ended_at` NULL in `$V/fn.sqlite3`. Headless Playwright screenshots of `/searches/<id>` at 1280 and 390 px: the count line with Export, under it "Looking up missing facts…" with its bar. Set the row to `ok`: within 4 s the line goes without a reload, no `/status` request follows, and a hovered card holds the swap until `pointerout`.
+Then `LIONET_VAR=$V LIONET_PORT=8791 LIONET_LLM=replay LIONET_HTTP=replay uv run lionet-serve`, and set that search's last `deepen` row to `running` with `ended_at` NULL in `$V/lionet.sqlite3`. Headless Playwright screenshots of `/searches/<id>` at 1280 and 390 px: the count line with Export, under it "Looking up missing facts…" with its bar. Set the row to `ok`: within 4 s the line goes without a reload, no `/status` request follows, and a hovered card holds the swap until `pointerout`.
 
 ## Not doing
 
-A new status, a second thread, a second fit check, a lock for the sub-millisecond gaps between the done write and the pass's rows, changes to the first pass, `deepen.picks`, `refinish`, Export or `fn.css`, browser tests of `results.js`.
+A new status, a second thread, a second fit check, a lock for the sub-millisecond gaps between the done write and the pass's rows, changes to the first pass, `deepen.picks`, `refinish`, Export or `lionet.css`, browser tests of `results.js`.

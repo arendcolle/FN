@@ -6,7 +6,7 @@ Read first: [design.md](../design.md) sections "The model" and "What staff decis
 
 ## What changes
 
-### 1. Migration `src/fn/migrations/006_network.sql`
+### 1. Migration `src/lionet/migrations/006_network.sql`
 
 Plain SQL, like the other migrations. No CHECK constraints: vocabularies are Literals in `contracts.py`.
 

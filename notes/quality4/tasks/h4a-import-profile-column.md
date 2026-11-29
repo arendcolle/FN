@@ -1,28 +1,28 @@
-# Task H4a: an import recognizes a person by the `profile` column of an FN export
+# Task H4a: an import recognizes a person by the `profile` column of a Lionet export
 
 ## Goal
 
-The one import stored on the owner's database is FN's own network export, imported again: 14 rows, 6 tied by ORCID and 8 asked "Same as <name>?". In all 8 the ignored `profile` cell is the address of the person asked about. Confirmed unticked, the file makes 8 new people (measured on a copy). This task reads the cell: a row whose `profile` is the address of a stored person with the row's name belongs to that person without a question. Identifiers still decide first. Owner: `importer.py` (brief H4a, panel decision D2 option b).
+The one import stored on the owner's database is Lionet's own network export, imported again: 14 rows, 6 tied by ORCID and 8 asked "Same as <name>?". In all 8 the ignored `profile` cell is the address of the person asked about. Confirmed unticked, the file makes 8 new people (measured on a copy). This task reads the cell: a row whose `profile` is the address of a stored person with the row's name belongs to that person without a question. Identifiers still decide first. Owner: `importer.py` (brief H4a, panel decision D2 option b).
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
-After `IMPORT_COLUMNS` (line 1078): `PROFILE_COLUMN = "profile"`, with the one-line comment "The FN export's last column, the address of the person's page; the import reads it to recognize the person." `IMPORT_COLUMNS` stays the claim columns and the rows table's columns.
+After `IMPORT_COLUMNS` (line 1078): `PROFILE_COLUMN = "profile"`, with the one-line comment "The Lionet export's last column, the address of the person's page; the import reads it to recognize the person." `IMPORT_COLUMNS` stays the claim columns and the rows table's columns.
 
-### `src/fn/exporter.py`
+### `src/lionet/exporter.py`
 
 Line 6 imports `PROFILE_COLUMN`; line 10 and the dict key on line 61 use it in place of the literal `"profile"`. The file's bytes do not change.
 
-### `src/fn/importer.py`
+### `src/lionet/importer.py`
 
 Constants next to `LABELS` (line 40). `LABELS` gains `PROFILE_COLUMN: "profile address"`.
 
 ```python
 PROFILE_PATH = re.compile(r"/people/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/?\Z", re.IGNORECASE)
-NOT_PROFILE = "Its profile is not the address of a person page in FN, so FN does not use it to recognize the person."
-NO_PROFILE = "Its profile is the address of a person FN does not hold, so FN does not use it to recognize the person."
-OTHER_NAME = ("Its profile is the address of {name}, whose name is not the row's name, so FN does not use it to "
+NOT_PROFILE = "Its profile is not the address of a person page in Lionet, so Lionet does not use it to recognize the person."
+NO_PROFILE = "Its profile is the address of a person Lionet does not hold, so Lionet does not use it to recognize the person."
+OTHER_NAME = ("Its profile is the address of {name}, whose name is not the row's name, so Lionet does not use it to "
               "recognize the person.")
 ```
 
@@ -34,7 +34,7 @@ New, after `identifiers` (line 118), with `from urllib.parse import urlsplit`:
 
 ```python
 def profile_id(cell: str) -> str | None:
-    """The person id in an FN profile address: http or https, a path ending in /people/<id>; else None.
+    """The person id in a Lionet profile address: http or https, a path ending in /people/<id>; else None.
 
     The host, port, query and fragment do not count, so an export from another host reads the same.
     """
@@ -67,14 +67,14 @@ def profile_id(cell: str) -> str | None:
                 owners.setdefault(tied, PROFILE_COLUMN)
 ```
 
-The existing clash message then names an identifier's person and the profile's person ("Row 5's ORCID belongs to A and its profile address to B, so FN skips it.").
+The existing clash message then names an identifier's person and the profile's person ("Row 5's ORCID belongs to A and its profile address to B, so Lionet skips it.").
 - The outcome chain gets a first branch. It also covers a profile that agrees with the row's identifier, since a search export writes both (brief ruling 5):
 
 ```python
         if person_id and (owners[person_id] == PROFILE_COLUMN or person_id == tied):
             outcome = "update" if person_id in file_profiles or people[person_id].list_status == "in_list" else "new"
             if person_id in file_profiles:
-                notes.insert(0, f"Row {file_profiles[person_id]} has the same profile address, so FN adds it to the "
+                notes.insert(0, f"Row {file_profiles[person_id]} has the same profile address, so Lionet adds it to the "
                                 "same person.")
             file_profiles.setdefault(person_id, n)
         elif person_id:
@@ -84,7 +84,7 @@ The existing clash message then names an identifier's person and the profile's p
 `_write` (line 273):
 
 - Lines 288 to 290: `idents = [*found, Identifier(scheme="import", ...)]`. When `row.outcome in ("new", "update") and row.person_id`, call `store.add_identifier(row.person_id, i)` (store.py:853) for each and take `person = store.get_persons([row.person_id])[row.person_id]`; else `store.resolve_person(idents, row.name)` as today. Identifier rows take this branch too; their `person_id` is the canonical holder.
-- Lines 291 and 292: also count the names of the held claims' organizations as held, with the comment "An FN export writes an employer as its organization's name, which the claim may word otherwise.":
+- Lines 291 and 292: also count the names of the held claims' organizations as held, with the comment "A Lionet export writes an employer as its organization's name, which the claim may word otherwise.":
 
 ```python
         claims = store.claims_of([person.id, *([into.id] if merging else [])], include_hidden=True)
@@ -94,11 +94,11 @@ The existing clash message then names an identifier's person and the profile's p
 
 Without this, the unchanged re-import adds 2 affiliation claims (measured).
 
-### `src/fn/web/parts.py`
+### `src/lionet/web/parts.py`
 
-`IMPORT_NOTES` (line 700) gains `"profile": "The address of the person's page in FN, as an FN export writes it. FN recognizes the person by it."`.
+`IMPORT_NOTES` (line 700) gains `"profile": "The address of the person's page in Lionet, as a Lionet export writes it. Lionet recognizes the person by it."`.
 
-### `src/fn/web/staff.py`
+### `src/lionet/web/staff.py`
 
 Line 827: `import_columns((*IMPORT_COLUMNS, PROFILE_COLUMN))`. Line 861 keeps `IMPORT_COLUMNS`, so the rows table gains no column. No CSS change.
 
@@ -150,9 +150,9 @@ With the change applied in a scratch copy, the other 1,126 tests pass unchanged.
 
 ```python
 from datetime import UTC, datetime
-from fn import config, importer
-from fn.store import Store
-from fn.worker import Worker
+from lionet import config, importer
+from lionet.store import Store
+from lionet.worker import Worker
 settings = config.from_env(); store = Store(settings.db_path); store.migrate()
 worker = Worker(store, settings, llm=None, http=None)
 COUNT = ("SELECT (SELECT count(*) FROM persons), (SELECT count(*) FROM persons WHERE merged_into IS NOT NULL), "
@@ -171,7 +171,7 @@ for label, body in (("again", text), ("email", "\n".join([lines[0], ",".join(cel
 worker.shutdown()
 ```
 
-Run `FN_VAR=$V FN_HTTP=replay FN_LLM=replay uv run python $S/hand.py`, once from a worktree pinned to main and once from this one, each on its own copy. Measured by the planner:
+Run `LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay uv run python $S/hand.py`, once from a worktree pinned to main and once from this one, each on its own copy. Measured by the planner:
 
 - Main: `update` 6, `name_match` 8; persons +8, network 14 to 22.
 - Branch, "again": `update` 14, nothing else; persons, merges, claims and network unchanged.

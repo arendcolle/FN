@@ -8,11 +8,11 @@ from unittest import mock
 import httpx
 from pydantic import SecretStr
 
-from fn import llm, net, websearch
-from fn.contracts import Chip, Chips, LaneIn, LaneOut, Place, page_source
-from fn.lanes import web
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import llm, net, websearch
+from lionet.contracts import Chip, Chips, LaneIn, LaneOut, Place, page_source
+from lionet.lanes import web
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import FIXTURES, make_db, make_settings
 from tests.test_extract import PageLLM, by_marker, mention, relation
 
@@ -192,7 +192,7 @@ class WebLaneTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         self.search_id = worker.create_search("question", given, "edited").id
         ctx = StepContext(search_id=self.search_id, store=self.store, llm=PageLLM(), http=http, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         return run_step(ctx, "lane:web", web.run, LaneIn(search_id=self.search_id, chips=given))
 
     def step(self):
@@ -414,7 +414,7 @@ class WebLaneTest(unittest.TestCase):
         self.assertEqual([c.cost_usd for c in self.store.list_calls(step.id)], [0.001, None])
         self.assertEqual(step.cost_usd, 0.001)
         self.assertIn("sku_extract_invented", step.log)
-        with self.assertLogs("fn.websearch", "WARNING") as logged:
+        with self.assertLogs("lionet.websearch", "WARNING") as logged:
             self.assertIsNone(websearch.usage_cost(json.dumps(self.extract).encode()))
         self.assertIn("sku_extract_invented", logged.output[0])
         self.assertEqual(websearch.usage_cost(json.dumps(self.search).encode()), 0.001)
@@ -428,7 +428,7 @@ class WebLaneTest(unittest.TestCase):
             self.assertAlmostEqual(costs[1], 0.006)
             self.assertAlmostEqual(step.cost_usd, 0.007)
             mixed = {"usage": [{"name": "sku_search", "count": 2}, {"name": "sku_other", "count": 1}]}
-            with self.assertLogs("fn.websearch", "WARNING"):
+            with self.assertLogs("lionet.websearch", "WARNING"):
                 self.assertIsNone(websearch.usage_cost(json.dumps(mixed).encode()))
             for body in ({"usage": []}, {"usage": None}, {}):
                 self.assertIsNone(websearch.usage_cost(json.dumps(body).encode()))
@@ -451,7 +451,7 @@ class WebPeopleTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("question", NEW_YORK, "edited").id
         ctx = StepContext(search_id=search_id, store=self.store, llm=self.llm, http=http, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         out = run_step(ctx, "lane:web", web.run, LaneIn(search_id=search_id, chips=NEW_YORK))
         self.step = self.store.list_steps(search_id)[-1]
         return out
@@ -628,7 +628,7 @@ class WebDeathTest(unittest.TestCase):
         settings = make_settings(self)
         store = make_db(self, settings)
         ctx = StepContext(search_id="s", store=store, llm=PageLLM(lambda page: list(self.PEOPLE)), http=None, now=now,
-                          new_id=new_id, log=logging.getLogger("fn.step"), settings=settings)
+                          new_id=new_id, log=logging.getLogger("lionet.step"), settings=settings)
         considered = []
         source = page_source("https://lists.example.org/scientists", "Famous Belgian scientists", text, {},
                              datetime(2026, 11, 3, tzinfo=UTC), None)

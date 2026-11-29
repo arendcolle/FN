@@ -8,7 +8,7 @@ Three rounds, majority decision.
 
 ### Decision
 
-Scope: build a single identity owner now, src/fn/identity.py with same_person(a, b) -> (level, reason). Resolve (resolve.py), network.add, network.name_matches, the importer's identity step (importer.py:196) and the D13 enrich link all call it. Cut the contract version bump, the backfill, a possible_ids column in the store, and Likely B (cross-form matches) for now. All three reviewers agree on this.
+Scope: build a single identity owner now, src/lionet/identity.py with same_person(a, b) -> (level, reason). Resolve (resolve.py), network.add, network.name_matches, the importer's identity step (importer.py:196) and the D13 enrich link all call it. Cut the contract version bump, the backfill, a possible_ids column in the store, and Likely B (cross-form matches) for now. All three reviewers agree on this.
 
 Levels. Sure: a staff merge (merged_into). A shared identifier already folds at write time through UNIQUE(scheme, value) (migrations/001_init.sql:80, store.resolve_person at store.py:316). Likely: the same group_key after the four name-comparison gaps are fixed, both first names at least 2 letters, no veto, and one of three backers. (1) A shared org held by fewer than 300 records. (2) The same seed list and slug. (3) A group_key held by at most 3 records, with the 1,471 mention-only web records left out of that count. Two reviewers (engineer, skeptic) reject a fourth route, "two or more shared orgs of any size". Possible: every other name match, including cross-form matches (initial plus surname) and initial-only names. Initial-only records never reach likely, and records of that kind are never bundled into one card.
 
@@ -32,7 +32,7 @@ Measured (reviewers' scripts, 25 searches): this rule splits 1 first-20 card and
 
 ### Rules
 
-- One owner: src/fn/identity.py same_person(a, b) -> (level, reason); resolve, network.add, network.name_matches, importer.py:196 and the enrich link all call it.
+- One owner: src/lionet/identity.py same_person(a, b) -> (level, reason); resolve, network.add, network.name_matches, importer.py:196 and the enrich link all call it.
 - Sure = staff merge (merged_into); shared identifiers already fold through UNIQUE(scheme, value).
 - Likely = same group_key after the name-gap fixes, both first names >= 2 letters, no veto, and one of: shared org with < 300 records, same seed list and slug, or group_key held by <= 3 records counting no mention-only web records.
 - No 'any shared org', no 'one side has no org', no 'two or more shared orgs' route.
@@ -53,14 +53,14 @@ The user reviewer wants a fourth likely route, two or more shared orgs of any si
 
 ### Evidence
 
-- person_identifiers by scheme (read-only query on var/fn.sqlite3): mention 1471, openalex 20310 rows on 20260 persons, orcid 15961, profile_url 25, seed 5035
-- src/fn/network.py:20 STRONG = ("seed", "openalex", "orcid", "profile_url")
-- src/fn/resolve.py:41 apart() honours not_same pairs and different held ORCIDs
-- src/fn/migrations/001_init.sql:80 UNIQUE (scheme, value) on person_identifiers; store.resolve_person at store.py:316
+- person_identifiers by scheme (read-only query on var/lionet.sqlite3): mention 1471, openalex 20310 rows on 20260 persons, orcid 15961, profile_url 25, seed 5035
+- src/lionet/network.py:20 STRONG = ("seed", "openalex", "orcid", "profile_url")
+- src/lionet/resolve.py:41 apart() honours not_same pairs and different held ORCIDs
+- src/lionet/migrations/001_init.sql:80 UNIQUE (scheme, value) on person_identifiers; store.resolve_person at store.py:316
 - tests/test_network.py:99 test_a_hit_with_another_openalex_id_stays_apart encodes the openalex veto that this decision removes
 - tests/test_resolve.py:30 test_two_seed_rows_with_one_name_stay_two_persons_in_one_flagged_entry
-- src/fn/web/staff.py:390-392 card_decision uses candidate.hit_person_ids or the first person_id
-- src/fn/importer.py:196 computes group_key(name_key(name)) for import identity
+- src/lionet/web/staff.py:390-392 card_decision uses candidate.hit_person_ids or the first person_id
+- src/lionet/importer.py:196 computes group_key(name_key(name)) for import identity
 - Reviewers' replay (panel/D11-user3, D11-engineer-r3, D11-pragmatist/r3.py): the adopted rule splits 1 first-20 and 4 first-50 cards against today; counting web mention records gives 2 and 10
 - Of the 4 first-50 splits, c57afebd/ab64a0de holds two different ORCIDs (a correct split) and 4dad09db is three seed rows linked only by a common name
 
@@ -126,10 +126,10 @@ The user votes to also ship keep_c2. That cut removes OpenAlex-only people place
 - r3b.py, rerun: the no-claim cut moves 11 first-20 slots across 25 searches. 4 of them are seed-list people (7bcdcf1b in two searches, 4133254e, b38115e0) with seed True.
 - r3e.py, rerun, seed-list people exempt: (a') median kept 156, minimum 25; (b') median kept 238, minimum 31; (c') median kept 254, minimum 34. All three keep 13 picks at 5/6/10, with first 20 at 77% topic claim, 1% outside and 82% no place.
 - evaluate.py:52 in the ranking scratch folder defines oa_only as f['lanes'] == ['openalex'], a test of the finding lane.
-- src/fn/rank.py:101-106: cut_reason uses set(entry.lane_ranks) == {'openalex'} and the absence of a belgian_years part.
-- src/fn/present.py:45: RESULTS_STEP = 50.
-- src/fn/web/staff.py:76: SECTIONS = {'network': 'In your network', 'new': 'New'}.
-- src/fn/store.py:553: ORDER BY section = 'new', cut_reason IS NOT NULL, rank, so the stored rank decides the order.
+- src/lionet/rank.py:101-106: cut_reason uses set(entry.lane_ranks) == {'openalex'} and the absence of a belgian_years part.
+- src/lionet/present.py:45: RESULTS_STEP = 50.
+- src/lionet/web/staff.py:76: SECTIONS = {'network': 'In your network', 'new': 'New'}.
+- src/lionet/store.py:553: ORDER BY section = 'new', cut_reason IS NOT NULL, rank, so the stored rank decides the order.
 - tests/test_rank.py:147-157: a record joined only by name adds no belgian_years part.
 
 ## D13: Which sources to add, what OpenAlex should do, and how missing facts are looked up
@@ -175,7 +175,7 @@ The user reviewer would run place search only when place.kind == "metro". Under 
 
 ### Evidence
 
-- Stored searches with candidates: 25. Place kinds: metro 19, anywhere_us 5 (US twice, US-based, US West Coast, North Carolina), null 1 (Georgia). Source: query on searches.chips_json in var/fn.sqlite3, read-only.
+- Stored searches with candidates: 25. Place kinds: metro 19, anywhere_us 5 (US twice, US-based, US West Coast, North Carolina), null 1 (Georgia). Source: query on searches.chips_json in var/lionet.sqlite3, read-only.
 - geo.py:20 METRO_RADIUS_KM = 100.0; geo.py:22 METRO_KINDS = (None, "metro"); geo.py:180-187: area() returns None unless place.kind is in METRO_KINDS, then calls locate(place.text).
 - seedload.py:95 resolves each seed row by Identifier(scheme="seed", value=row_key) only.
 - store.py:316-345 resolve_person attaches every passed identifier to the first person that holds any of them.

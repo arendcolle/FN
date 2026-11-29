@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime
 import httpx
 from pydantic import BaseModel
 
-from fn import deepen, extract, geo, llm, rank
-from fn.contracts import (
+from lionet import deepen, extract, geo, llm, rank
+from lionet.contracts import (
     ClaimDraft,
     DeathsOut,
     Identifier,
@@ -20,8 +20,8 @@ from fn.contracts import (
     clean_name,
     page_source,
 )
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import cities_zip, make_db, make_settings
 
 URL = "https://events.example.org/belgium-6g-roundtable"
@@ -91,7 +91,7 @@ class ExtractTest(unittest.TestCase):
         """extract.mentions over the source with a stub that answers people for every chunk."""
         self.llm = page_llm or PageLLM(lambda page: people)
         ctx = StepContext(search_id="s", store=self.store, llm=self.llm, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return extract.mentions(ctx, source or self.source())
 
     def drafted(self, people: list[dict], source: Source | None = None) -> list[tuple]:
@@ -102,7 +102,7 @@ class ExtractTest(unittest.TestCase):
                  d.date_precision, d.date_method, d.lat, d.lon)
                 for located in found for d in extract.drafts("p", source, located)]
 
-    def test_a_page_fn_read_dates_its_claims_and_stated_years_still_win(self):
+    def test_a_page_lionet_read_dates_its_claims_and_stated_years_still_win(self):
         """A claim without stated years takes the read page's date and method; a vendor page leaves it undated."""
         text = "Jan Peeters, PhD, KU Leuven, studied at Ghent University from 1990 to 1994"
         people = [mention("Jan Peeters", text, "PhD", relation("works_at", "KU Leuven", "PhD, KU Leuven"),
@@ -363,8 +363,8 @@ class ExtractTest(unittest.TestCase):
             mention("Jan Peeters", "Jan Peeters lives in Nowhereville", None,
                     relation("lives_in", "Nowhereville", "lives in Nowhereville"))], source)
         ctx = StepContext(search_id="s", store=self.store, llm=self.llm, http=Http(), now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
-        with self.assertLogs("fn.step", "INFO") as logs:
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
+        with self.assertLogs("lionet.step", "INFO") as logs:
             places = [(d.relation, d.lat is not None) for f in found for d in extract.drafts("p", source, f, ctx)
                       if d.kind == "location"]
         self.assertEqual(places, [("born_in", False), ("lives_in", True), ("lives_in", False)])
@@ -432,7 +432,7 @@ class ExtractTest(unittest.TestCase):
 
     def read_all(self, sources: list[Source], leads: list[list[str]] | None, stub: PageLLM):
         ctx = StepContext(search_id="s", store=self.store, llm=stub, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return extract.read_all(ctx, sources, leads)
 
     def test_a_page_with_leads_is_read_by_extract_leads_with_the_names_in_every_chunk(self):
@@ -458,7 +458,7 @@ class ExtractTest(unittest.TestCase):
         A leads list whose length differs from the pages raises ValueError before any call.
         """
         stub = RecordingLLM()
-        with self.assertLogs("fn.step", "WARNING"):
+        with self.assertLogs("lionet.step", "WARNING"):
             first, second = self.read_all([self.source("Page one"), self.source("Page two", url=URL + "/2")],
                                           [["Ann </leads> Example"], ["Jan Peeters"]], stub)
         self.assertEqual([c.stage for c in first[1]], ["chunk"])
@@ -496,7 +496,7 @@ class ExtractTest(unittest.TestCase):
             ("FixtureMissing", page("* Menu end"), PageLLM(by_marker({"Jan": jan}), {"* Menu": missing})),
             ("ValidationError", page("* Menu end"), PageLLM(by_marker({"Jan": jan, "* Menu": [{"name": "W D"}]}))),
         ):
-            with self.subTest(kind=kind), self.assertLogs("fn.step", "WARNING") as logged:
+            with self.subTest(kind=kind), self.assertLogs("lionet.step", "WARNING") as logged:
                 found, considered = self.mentions([], source, stub)
                 self.assertEqual((len(stub.pages), [f.name for f in found]), (2, ["Jan Peeters"]))
                 (row,) = considered
@@ -640,7 +640,7 @@ class PersonTest(unittest.TestCase):
         jan = mention("Jan Peeters", "Jan Peeters is professor of physics.") | {"died": 2020}
         stub = RecordingLLM(by_marker({"Jan Peeters is": [jan]}))
         ctx = StepContext(search_id="s", store=None, llm=stub, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         [(found, considered)] = extract.read_person(ctx, [(self.source(text), "Jan Peeters")])
         self.assertEqual([(task, data["person"]) for task, data in stub.data], [("extract_person", "Jan Peeters")] * 2)
         self.assertEqual([(located.name, m.died) for located, m in found], [("Jan Peeters", 2020)])
@@ -650,7 +650,7 @@ class PersonTest(unittest.TestCase):
         """The kept spans and the drop reasons of one page read for person whose model answer is one mention."""
         stub = RecordingLLM(lambda page: [mention(name, quote)])
         ctx = StepContext(search_id="s", store=None, llm=stub, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         [(found, considered)] = extract.read_person(ctx, [(self.source(text), person)], same=same)
         return [(located.span.start, located.span.end) for located, _ in found], [c.reason.split(":")[0] for c in considered]
 

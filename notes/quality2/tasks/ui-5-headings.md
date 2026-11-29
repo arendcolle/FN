@@ -2,7 +2,7 @@
 
 ## Goal
 
-Today every new person stands under one heading, "New" (`src/fn/web/staff.py:76`, `:166`). Position 9 can have a tie to Flanders and position 10 none, with nothing on the page to say so ([research/tiers.md](../research/tiers.md), section 5). Decision R4 in [design.md](../design.md): people are ordered topic first and shown under headings that name which wishes they meet, each with its count. The lead's rulings add a fourth heading, "Other people found", and fix seven tiers, with tier 7 always under "Other people found", also when the tie is a must. This task is the page side; the ranking track stores the tier and the fit and orders by them.
+Today every new person stands under one heading, "New" (`src/lionet/web/staff.py:76`, `:166`). Position 9 can have a tie to Flanders and position 10 none, with nothing on the page to say so ([research/tiers.md](../research/tiers.md), section 5). Decision R4 in [design.md](../design.md): people are ordered topic first and shown under headings that name which wishes they meet, each with its count. The lead's rulings add a fourth heading, "Other people found", and fix seven tiers, with tier 7 always under "Other people found", also when the tie is a must. This task is the page side; the ranking track stores the tier and the fit and orders by them.
 
 ## Before you start
 
@@ -19,9 +19,9 @@ If a field has another name or type when you start, stop and report it.
 
 ## What to build
 
-1. `src/fn/present.py`: `HEADINGS = {1: "Topic and a tie to Flanders", 2: "Topic, no known tie", 3: "Tie, topic not confirmed", 4: "Other people found"}` and `heading_of(candidate: Candidate) -> str`: `HEADINGS[rank.heading(candidate.tier, grade)]`. `present.py` already imports `rank` (`present.py:6`).
+1. `src/lionet/present.py`: `HEADINGS = {1: "Topic and a tie to Flanders", 2: "Topic, no known tie", 3: "Tie, topic not confirmed", 4: "Other people found"}` and `heading_of(candidate: Candidate) -> str`: `HEADINGS[rank.heading(candidate.tier, grade)]`. `present.py` already imports `rank` (`present.py:6`).
 2. `contracts.py`: `class ResultsHeading(Model): title: str; count: int; first_key: str`. `ResultsView` gains `headings: list[ResultsHeading] = []`. `results()` (`present.py:339`) fills it when every kept new-section candidate has a tier, else leaves it empty. `count` is the number of kept new-section people who are not skipped under that heading, over the whole list and not only the shown cards. `first_key` is the card key of the first shown card under it, skipped-here cards included; a heading whose people all fall past the shown cards gets no entry.
-3. `src/fn/web/staff.py` `person_cards` (`staff.py:154`): the network section keeps "In your network" and its count, as today. For the new section, when `found.headings` is empty, the "New" heading as today. Otherwise each new-section card is preceded by the `h2.fn-section text-label` of the heading whose `first_key` is its key: "`{title}` " then `<span>{count}</span>`, the markup "New" uses today. Show more, the skipped line and the count line do not change.
+3. `src/lionet/web/staff.py` `person_cards` (`staff.py:154`): the network section keeps "In your network" and its count, as today. For the new section, when `found.headings` is empty, the "New" heading as today. Otherwise each new-section card is preceded by the `h2.lionet-section text-label` of the heading whose `first_key` is its key: "`{title}` " then `<span>{count}</span>`, the markup "New" uses today. Show more, the skipped line and the count line do not change.
 
 ## Inputs a real run will meet
 
@@ -46,7 +46,7 @@ No existing test may change: every existing results test builds candidates witho
 
 ## Hand check
 
-Throwaway var folder (`mkvar.sh ui5`), `FN_LLM=replay`, `uv run fn-rerank --all`, `uv run fn-serve` on your port. Stored searches are version 1, so their tie is not a must. Headless Playwright at 1280 px and 390 px: one search with all four headings and one with a single heading (find them with `SELECT id, chips_json FROM searches` and the candidates' tiers), first screen and after Show 20 more. Log each heading's text and count, and the card index before which it stands. Give the paths and say what you see, without names.
+Throwaway var folder (`mkvar.sh ui5`), `LIONET_LLM=replay`, `uv run lionet-rerank --all`, `uv run lionet-serve` on your port. Stored searches are version 1, so their tie is not a must. Headless Playwright at 1280 px and 390 px: one search with all four headings and one with a single heading (find them with `SELECT id, chips_json FROM searches` and the candidates' tiers), first screen and after Show 20 more. Log each heading's text and count, and the card index before which it stands. Give the paths and say what you see, without names.
 
 ## Not doing
 

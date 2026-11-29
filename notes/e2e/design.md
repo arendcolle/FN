@@ -1,8 +1,8 @@
-# How FN gets from search-only to the seven staff flows
+# How Lionet gets from search-only to the seven staff flows
 
 2026-11-12 · version 3: the design as built, with decisions D5 to D10 · written against `main` at `e1250ca`, checked against the code after the last task merged
 
-**TL;DR.** FN can search and reopen a search today. This design adds what the other flows in the [story map](../design/story-map.md) need: a network that people join through import and Add, merge and skip decisions, a profile per person, a network list and map, CSV export, a ranker that cuts, and a log of every staff decision. It keeps the rules of [the architecture document](../mvp0/architecture.md) and adds six modules, each with one job. Six review panels of three reviewers settled the open decisions. Their records are in [panel-records.md](panel-records.md), and the build order is in [plan.md](plan.md).
+**TL;DR.** Lionet can search and reopen a search today. This design adds what the other flows in the [story map](../design/story-map.md) need: a network that people join through import and Add, merge and skip decisions, a profile per person, a network list and map, CSV export, a ranker that cuts, and a log of every staff decision. It keeps the rules of [the architecture document](../mvp0/architecture.md) and adds six modules, each with one job. Six review panels of three reviewers settled the open decisions. Their records are in [panel-records.md](panel-records.md), and the build order is in [plan.md](plan.md).
 
 ## What the owner asked for
 
@@ -10,7 +10,7 @@ The owner wants to walk each of the seven flows end to end on the local server. 
 
 - The deployment stays as it is: one local server on 127.0.0.1 and one SQLite file.
 - No subscription changes. Tests replay recorded calls. A live search runs only when a flow cannot be checked another way.
-- The [FN design system](https://claude.ai/artifact/WGaDjfBwi5z6y2HWds2Ayz) is the one source for how pages look. A part the site needs and the design system lacks goes into the design system first.
+- The [Lionet design system](https://claude.ai/artifact/WGaDjfBwi5z6y2HWds2Ayz) is the one source for how pages look. A part the site needs and the design system lacks goes into the design system first.
 - Logging has to make later work on speed and on result quality possible.
 - Modules have one owner per responsibility, and contracts between them.
 
@@ -20,18 +20,18 @@ The research notes in [research/](research/) hold the detail with file and line.
 
 | Fact | Where |
 | --- | --- |
-| Nothing ever sets `persons.list_status` to `in_list`, so the network is empty and the "In your network" section never shows | `src/fn/store.py:240`, `src/fn/rank.py:108` |
-| `persons.merged_into` exists in the schema and nothing writes it | `src/fn/migrations/001_init.sql` |
-| A search runs its four lanes one after another on one worker thread, and people are saved only after the last lane | `src/fn/search.py:33`, `src/fn/worker.py:47` |
-| The results page reloads fully every 2 s while a search runs | `src/fn/web/html.py:103` |
-| The ranker orders and never cuts. The 24 stored searches with results hold a median of 1,098 people | `src/fn/rank.py`, local database |
-| Only the OpenAlex lane writes coordinates, so only its people have a dot on the map | `src/fn/lanes/openalex.py:162` |
-| `geo.py` keeps one city per name worldwide. "Bay Area" resolves to a town in the Philippines | `src/fn/geo.py:44` |
-| A card shows raw record lines as its quote when the source is an OpenAlex or LinkedIn record | `src/fn/web/app.py:346` |
-| A card pools the claims of every same-name record, also the ones no lane found | `src/fn/web/app.py:370` |
-| `fn.css` is the design system's `bundle.css` plus 11 site-only lines, and nothing keeps the two in step | `src/fn/web/static/fn.css:155` |
-| A step row records start, end, cost, tokens, calls, log and traceback. No table records what staff do with a result | `src/fn/steps.py` |
-| A failing lane fails the whole search | `src/fn/worker.py:89` |
+| Nothing ever sets `persons.list_status` to `in_list`, so the network is empty and the "In your network" section never shows | `src/lionet/store.py:240`, `src/lionet/rank.py:108` |
+| `persons.merged_into` exists in the schema and nothing writes it | `src/lionet/migrations/001_init.sql` |
+| A search runs its four lanes one after another on one worker thread, and people are saved only after the last lane | `src/lionet/search.py:33`, `src/lionet/worker.py:47` |
+| The results page reloads fully every 2 s while a search runs | `src/lionet/web/html.py:103` |
+| The ranker orders and never cuts. The 24 stored searches with results hold a median of 1,098 people | `src/lionet/rank.py`, local database |
+| Only the OpenAlex lane writes coordinates, so only its people have a dot on the map | `src/lionet/lanes/openalex.py:162` |
+| `geo.py` keeps one city per name worldwide. "Bay Area" resolves to a town in the Philippines | `src/lionet/geo.py:44` |
+| A card shows raw record lines as its quote when the source is an OpenAlex or LinkedIn record | `src/lionet/web/app.py:346` |
+| A card pools the claims of every same-name record, also the ones no lane found | `src/lionet/web/app.py:370` |
+| `lionet.css` is the design system's `bundle.css` plus 11 site-only lines, and nothing keeps the two in step | `src/lionet/web/static/lionet.css:155` |
+| A step row records start, end, cost, tokens, calls, log and traceback. No table records what staff do with a result | `src/lionet/steps.py` |
+| A failing lane fails the whole search | `src/lionet/worker.py:89` |
 
 ## Design rules
 
@@ -40,7 +40,7 @@ The architecture rules stay: contracts at every module boundary, SQL only in `st
 1. **A staff decision is data.** Every Add, Skip, merge, removal, import and export writes one row to an append-only events table. Undo writes a second row that names the first.
 2. **A merge is a pointer.** Merging sets `merged_into` on one person record. No claim or identifier moves, so a merge can always be undone.
 3. **One module decides how a person reads.** The card, the network row, the profile, the map popup and the export row all come from the same view model.
-4. **The design system leads.** A new part gets its README, preview and CSS in the design system first. The site's `fn.css` is a byte copy of the design system's `bundle.css`.
+4. **The design system leads.** A new part gets its README, preview and CSS in the design system first. The site's `lionet.css` is a byte copy of the design system's `bundle.css`.
 
 ## The model
 
@@ -59,7 +59,7 @@ A **record** is one row in `persons`: one seed row, one OpenAlex author, one Lin
 
 Claims stay immutable evidence. Three additions:
 
-- `first_seen_at`: when FN first stored the claim. Old rows keep it empty and count as old. A claim is **new** when `first_seen_at` is later than the person's `seen_at` and the person is in the network. A fact that arrives through a merge counts from the time of the merge. The profile shows the marks and then moves `seen_at`.
+- `first_seen_at`: when Lionet first stored the claim. Old rows keep it empty and count as old. A claim is **new** when `first_seen_at` is later than the person's `seen_at` and the person is in the network. A fact that arrives through a merge counts from the time of the merge. The profile shows the marks and then moves `seen_at`.
 - `rejected_at`: staff removed the fact. `store.claims_of` and `store.match_claims` leave out a rejected claim and every other claim of that person with the same kind and the same organization, or the same value when it names no organization. A lane that finds the fact again does not bring it back, and a value staff typed after the removal shows again.
 - Two new claim kinds, `email` and `phone`. They quote their source like every claim, and they never make a person a search hit: `match_claims` leaves these kinds out.
 
@@ -92,7 +92,7 @@ One append-only table, `events`, records what staff decided:
 | `undoes` | For an `undo` row, the id of the event it reverses |
 | `detail_json` | What undo needs, such as the records an Add merged. It holds ids, never contact values |
 
-`network.py` is the only writer, also of the `import` and `export` rows. Undo is allowed while the decision is the latest event of every person it touched. A later event on the same person makes FN refuse the undo with a plain sentence. Opening a profile writes no event, because it is not a decision.
+`network.py` is the only writer, also of the `import` and `export` rows. Undo is allowed while the decision is the latest event of every person it touched. A later event on the same person makes Lionet refuse the undo with a plain sentence. Opening a profile writes no event, because it is not a decision.
 
 ### Imports
 
@@ -155,7 +155,7 @@ New modules are marked. Each row has one owner.
 | Debug routes and pages | `web/debug.py` (split from `app.py`) |
 | HTML of each design-system part, one function per part | `web/parts.py` (split from `app.py`) |
 | Token values, part looks, part rules | the design system |
-| Site CSS | `web/static/fn.css`, a byte copy of the design system's `bundle.css` |
+| Site CSS | `web/static/lionet.css`, a byte copy of the design system's `bundle.css` |
 
 Boundaries:
 
@@ -218,4 +218,4 @@ The manager changed three points of the panel records:
 - A location claim in the LinkedIn lane. The lane is off by default, and the change breaks eight of its tests.
 - Sort controls, map clustering, filtering by the map's bounds, place and organization selects, and statistics on the home page.
 - A mirror of the design system in the repository.
-- Any change to how FN is deployed, and any new dependency.
+- Any change to how Lionet is deployed, and any new dependency.

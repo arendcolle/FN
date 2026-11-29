@@ -2,7 +2,7 @@
 
 Branch `feat/live-results`. After this task a running search shows people as each lane reports, without reloading the page, and a search that lost a source or stopped says so above the people it found.
 
-Read first: [design.md](../design.md) "While a search runs"; [panel-records.md](../panel-records.md) record D9; the design system parts StatusLine, Notice and PersonCard; the mockup `page-results-running.html`; the Results strings in `notes/e2e/design-system/STRINGS.md`; and `src/fn/search.py`, `src/fn/store.py` (`search_progress`, `failed_lanes`), `src/fn/web/staff.py`, `src/fn/web/parts.py` and `src/fn/web/static/results.js` and `map.js` as they are now.
+Read first: [design.md](../design.md) "While a search runs"; [panel-records.md](../panel-records.md) record D9; the design system parts StatusLine, Notice and PersonCard; the mockup `page-results-running.html`; the Results strings in `notes/e2e/design-system/STRINGS.md`; and `src/lionet/search.py`, `src/lionet/store.py` (`search_progress`, `failed_lanes`), `src/lionet/web/staff.py`, `src/lionet/web/parts.py` and `src/lionet/web/static/results.js` and `map.js` as they are now.
 
 ## What changes
 
@@ -33,7 +33,7 @@ Each new test must fail without the change. An existing test that asserts the ol
 
 ## Hand check
 
-With the Playwright browser tools at 1280 px on a throwaway copy of the owner's database, with `FN_HTTP=replay FN_LLM=replay`: open the debug page of search `f10ee197-4c35-48f1-80f6-07cdbceae261` and press "Run again with these chips", which reruns it from stored chips and replays the recorded calls. Watch the results page of the new search: report when the first cards appear, whether the list changes without a page reload (the network log shows no document reload), whether a card you hover stays in place during an update, and what the page says at the end (a lane may fail on a replay miss, which is the note this task adds). Save a screenshot while it runs and one at the end in your temp folder and give the paths.
+With the Playwright browser tools at 1280 px on a throwaway copy of the owner's database, with `LIONET_HTTP=replay LIONET_LLM=replay`: open the debug page of search `f10ee197-4c35-48f1-80f6-07cdbceae261` and press "Run again with these chips", which reruns it from stored chips and replays the recorded calls. Watch the results page of the new search: report when the first cards appear, whether the list changes without a page reload (the network log shows no document reload), whether a card you hover stays in place during an update, and what the page says at the end (a lane may fail on a replay miss, which is the note this task adds). Save a screenshot while it runs and one at the end in your temp folder and give the paths.
 
 ## Not in this task
 

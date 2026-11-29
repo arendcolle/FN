@@ -1,8 +1,8 @@
-# Panel 2 brief: how does FN search the web, read pages and grow its lists without paid limits?
+# Panel 2 brief: how does Lionet search the web, read pages and grow its lists without paid limits?
 
 ## What the owner asked
 
-More use of web search and less dependence on OpenAlex and ORCID. Ideally open-source parts that run locally, because the limits of the paid services (Parallel for web search, Apify for LinkedIn) will not grow, and they would not scale if many people used FN. The people to reach are business people and plain professionals with a tie to Flanders.
+More use of web search and less dependence on OpenAlex and ORCID. Ideally open-source parts that run locally, because the limits of the paid services (Parallel for web search, Apify for LinkedIn) will not grow, and they would not scale if many people used Lionet. The people to reach are business people and plain professionals with a tie to Flanders.
 
 ## What the research found
 
@@ -14,7 +14,7 @@ Read these notes in `notes/quality2/research/` before you vote.
 
 The decisions of panel 1 hold: the web lanes call one function, `websearch.find`, to find pages; a second lane searches the topic without a tie when the tie is not a must; a thin-record lookup batch searches the web for one person at a time, anchored on a known school or employer.
 
-Limits that hold for every option: no new Python dependency without the owner's consent, no route whose robots.txt forbids the pages FN would fetch, every outbound call recorded in a step and cached, the owner can switch back to Parallel with one setting, and a Docker container counts as a change to how FN is deployed, which the owner asked to keep as it is unless he opts in.
+Limits that hold for every option: no new Python dependency without the owner's consent, no route whose robots.txt forbids the pages Lionet would fetch, every outbound call recorded in a step and cached, the owner can switch back to Parallel with one setting, and a Docker container counts as a change to how Lionet is deployed, which the owner asked to keep as it is unless he opts in.
 
 ## The decisions
 

@@ -4,9 +4,9 @@ One line per finished step, newest last.
 
 ## 25 November 2026
 
-- The owner asked whether a paid Apify plan is worth $19 a month. Read Apify's plans and swept twelve categories of its store. The paid plan unlocks one thing FN lacks on the free plan: the strict LinkedIn search, which allows a free account ten runs in total.
+- The owner asked whether a paid Apify plan is worth $19 a month. Read Apify's plans and swept twelve categories of its store. The paid plan unlocks one thing Lionet lacks on the free plan: the strict LinkedIn search, which allows a free account ten runs in total.
 - Tested two cheaper LinkedIn scrapers on "journalists in New York with a Belgian school". One returned six journalists without a Belgian school, the other three people who live in Belgium.
-- A Google search limited to LinkedIn profiles returned ten profiles for $0.001 in about 5 s. Parallel, the search service FN's web lanes use, returned profiles that met half the question, and read a whole profile for $0.001.
+- A Google search limited to LinkedIn profiles returned ten profiles for $0.001 in about 5 s. Parallel, the search service Lionet's web lanes use, returned profiles that met half the question, and read a whole profile for $0.001.
 - The owner decided to stay on the free plan and asked for the route: Google finds, Parallel reads.
 - Measured the route on the five benchmark questions without an invitable person, three queries and 20 profiles each: 33 of 89 profiles read are in the area with a Belgian school, 23 have a Belgian school elsewhere in the US and 33 have none. A reading limit of 12,000 characters cut the schools off half the profiles; 40,000 keeps them.
 - A panel of three ruled on three decisions (`panel-records.md`): a parser makes the claims, the route is a second route of the `linkedin` lane, and the lane keeps a profile only when its education names a Belgian school.

@@ -12,18 +12,18 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, SecretStr
 
-from fn import geo, net, orgjob, seedload
-from fn.config import Settings
-from fn.contracts import CacheMode, LLMResult, Search
-from fn.steps import current_recorder
-from fn.store import Store
+from lionet import geo, net, orgjob, seedload
+from lionet.config import Settings
+from lionet.contracts import CacheMode, LLMResult, Search
+from lionet.steps import current_recorder
+from lionet.store import Store
 
 SECRET = "sk-test-0123456789abcdef"
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def make_settings(test: unittest.TestCase) -> Settings:
-    var_dir = Path(tempfile.mkdtemp(prefix="fn-test-"))
+    var_dir = Path(tempfile.mkdtemp(prefix="lionet-test-"))
     test.addCleanup(shutil.rmtree, var_dir, ignore_errors=True)
     return Settings(var_dir=var_dir, env="test", llm_mode="replay", http_mode="replay",
                     openalex_api_key=SecretStr(SECRET), scout=False)
@@ -51,14 +51,14 @@ def recorded_orgs(request: httpx.Request) -> httpx.Response:
 
 
 def save_recorded_orgs(store: Store, settings: Settings, handler=recorded_orgs) -> Search:
-    """Run the fn-orgs job over the alias file against the recorded responses, or handler; returns the ended job."""
+    """Run the lionet-orgs job over the alias file against the recorded responses, or handler; returns the ended job."""
     client = net.Client(settings.model_copy(update={"http_mode": "live"}), httpx.MockTransport(handler))
     return orgjob.refresh(store, settings, client)
 
 
 @cache
 def _seeded() -> Path:
-    directory = Path(tempfile.mkdtemp(prefix="fn-seeded-"))
+    directory = Path(tempfile.mkdtemp(prefix="lionet-seeded-"))
     atexit.register(shutil.rmtree, directory, ignore_errors=True)
     settings = Settings(var_dir=directory, env="test", llm_mode="replay", http_mode="replay")
     store = Store(settings.db_path)

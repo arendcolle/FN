@@ -1,6 +1,6 @@
 # Identity: one card per human
 
-Research note. No product code changed. Measured on a read-only snapshot of `var/fn.sqlite3` taken 2026-11-12 (26,791 person records, 293,612 live claims, 25 finished searches with candidates, 13,868 shown candidates). Scratch scripts: `$SCRATCH/quality/identity/{load,match,q2,q3,q3b,q4}.py`.
+Research note. No product code changed. Measured on a read-only snapshot of `var/lionet.sqlite3` taken 2026-11-12 (26,791 person records, 293,612 live claims, 25 finished searches with candidates, 13,868 shown candidates). Scratch scripts: `$SCRATCH/quality/identity/{load,match,q2,q3,q3b,q4}.py`.
 
 ## TL;DR
 
@@ -105,7 +105,7 @@ Base rate of common names: 92 of 15,961 ORCID holders (0.6%) share their group k
 
 ## Recommendations
 
-1. **One owner for "who is one person": a new `fn/identity.py`.** Its entry point is `link(record_ids) -> list[Link]`, where a link is `(a, b, level, reasons)`. `resolve.group`, `network.add`, `network.name_matches` and `network.possible_matches` call it. They stop reading `group_key` and STRONG schemes themselves. `store.resolve_person` keeps exact identifier lookup only.
+1. **One owner for "who is one person": a new `lionet/identity.py`.** Its entry point is `link(record_ids) -> list[Link]`, where a link is `(a, b, level, reasons)`. `resolve.group`, `network.add`, `network.name_matches` and `network.possible_matches` call it. They stop reading `group_key` and STRONG schemes themselves. `store.resolve_person` keeps exact identifier lookup only.
 2. **Evidence levels and their tests.**
    - *sure*: same value of a person-level identifier (orcid, openalex author id, profile_url, email), or a staff merge.
    - *likely*: names compatible by one of the tested matchers (equal group key, token order, joined particles or hyphens, middle-name subset, first initial vs full name, trailing stray letter, double surname subset). The pair also passes every veto and has corroboration: a shared org held by fewer than 300 records, or the same seed person on two seed rows. And the name is rare: at most 3 stored records share initial plus surname.

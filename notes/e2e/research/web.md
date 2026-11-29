@@ -1,10 +1,10 @@
-# Web layer of FN, as it works today
+# Web layer of Lionet, as it works today
 
-The web layer is one FastAPI module (`src/fn/web/app.py`, 845 lines) that builds HTML strings with a small escape-by-default helper (`src/fn/web/html.py`, 117 lines), plus static CSS, one JS file for the map and a vendored MapLibre. There are no templates and no front-end build. Every route reads the SQLite `Store` and returns a full HTML page, JSON, or a redirect. The only JS-driven page is the results page, which has a list/map switch and a MapLibre map; a running search is followed by a `<meta http-equiv="refresh">` every 2 seconds, not by JS polling. There is no login: `user_id` exists on `Search` but is always `None`. State-changing requests are guarded by host and origin checks only.
+The web layer is one FastAPI module (`src/lionet/web/app.py`, 845 lines) that builds HTML strings with a small escape-by-default helper (`src/lionet/web/html.py`, 117 lines), plus static CSS, one JS file for the map and a vendored MapLibre. There are no templates and no front-end build. Every route reads the SQLite `Store` and returns a full HTML page, JSON, or a redirect. The only JS-driven page is the results page, which has a list/map switch and a MapLibre map; a running search is followed by a `<meta http-equiv="refresh">` every 2 seconds, not by JS polling. There is no login: `user_id` exists on `Search` but is always `None`. State-changing requests are guarded by host and origin checks only.
 
 ## 1. Routes
 
-All routes live on one `APIRouter` (`src/fn/web/app.py:66`), included at `src/fn/web/app.py:812`. Docs, redoc and openapi are off (`src/fn/web/app.py:810`). HTTP errors render through `error_page` (`src/fn/web/app.py:815-817`).
+All routes live on one `APIRouter` (`src/lionet/web/app.py:66`), included at `src/lionet/web/app.py:812`. Docs, redoc and openapi are off (`src/lionet/web/app.py:810`). HTTP errors render through `error_page` (`src/lionet/web/app.py:815-817`).
 
 | Method | Path | Handler (line) | Reads from the store | Returns |
 |---|---|---|---|---|
@@ -56,10 +56,10 @@ Pages are Python strings assembled from nested function calls. There is no templ
 
 ### Page shell
 
-`page(title, *body, refresh, extra_head, debug, current, body_class)` (`html.py:92-117`) writes `<!doctype html>`, then `head` with charset, viewport, title, optional meta refresh, `extra_head`, then `/static/tokens.css` and `/static/fn.css` (`html.py:99-107`).
+`page(title, *body, refresh, extra_head, debug, current, body_class)` (`html.py:92-117`) writes `<!doctype html>`, then `head` with charset, viewport, title, optional meta refresh, `extra_head`, then `/static/tokens.css` and `/static/lionet.css` (`html.py:99-107`).
 
-- Normal header: a `.fn-header` with the logo link `FN` to `/` and a `.fn-nav` containing one link, `Search` (`html.py:111-116`). `current="search"` sets `aria-current="page"`.
-- Debug header (`debug=True`): a bare `<p>` with links to `/debug` and `/debug/errors` (`html.py:109`). The body gets class `fn-debug`.
+- Normal header: a `.lionet-header` with the logo link `Lionet` to `/` and a `.lionet-nav` containing one link, `Search` (`html.py:111-116`). `current="search"` sets `aria-current="page"`.
+- Debug header (`debug=True`): a bare `<p>` with links to `/debug` and `/debug/errors` (`html.py:109`). The body gets class `lionet-debug`.
 - `app.py` pages that are not debug pass `current="search"` only on the Ask and results pages. The source page and `error_page` use the normal header with no current link.
 
 ### Escaping
@@ -68,19 +68,19 @@ Every string child and attribute value is escaped unless it is a `Safe`. `Safe` 
 
 ### Typography and CSS
 
-Elements carry two kinds of class: a part class from `fn.css` (`fn-card`, `fn-btn`) and a text class from `tokens.css` (`text-body`, `text-name`). `tokens.css` is "generated from the FN design system's tokens.json" (`tokens.css:1`) and holds fonts, colour, space, radius and width variables. `fn.css` says colours, spacing and radii come from tokens and text size comes from `text-*` classes (`fn.css:1`). A last block, "Site additions", lists rules "to move into the design system" (`fn.css:156-165`).
+Elements carry two kinds of class: a part class from `lionet.css` (`lionet-card`, `lionet-btn`) and a text class from `tokens.css` (`text-body`, `text-name`). `tokens.css` is "generated from the Lionet design system's tokens.json" (`tokens.css:1`) and holds fonts, colour, space, radius and width variables. `lionet.css` says colours, spacing and radii come from tokens and text size comes from `text-*` classes (`lionet.css:1`). A last block, "Site additions", lists rules "to move into the design system" (`lionet.css:156-165`).
 
 ## 3. How a person card is built
 
-A card is built in the inner `card` function of `person_cards` (`src/fn/web/app.py:369-379`), inside `person_cards` (`app.py:357-383`). One candidate can hold several person records (`candidate.person_ids`); the card pools their claims: `claims = [c for p in candidate.person_ids for c in by_person.get(p, [])]` (`app.py:370`).
+A card is built in the inner `card` function of `person_cards` (`src/lionet/web/app.py:369-379`), inside `person_cards` (`app.py:357-383`). One candidate can hold several person records (`candidate.person_ids`); the card pools their claims: `claims = [c for p in candidate.person_ids for c in by_person.get(p, [])]` (`app.py:370`).
 
 Card structure (`app.py:373-379`):
 
-1. `h3.fn-card__name`: `persons[candidate.person_id].display_name`. The display name is the first record's only.
-2. `p.fn-card__role`: `" · ".join(x for x in (employer_of(claims), place) if x)`.
-3. `p.fn-card__ties`: `orgs_line(found)`, only when `found` is not empty.
+1. `h3.lionet-card__name`: `persons[candidate.person_id].display_name`. The display name is the first record's only.
+2. `p.lionet-card__role`: `" · ".join(x for x in (employer_of(claims), place) if x)`.
+3. `p.lionet-card__ties`: `orgs_line(found)`, only when `found` is not empty.
 4. `quote_block(quote, sources[quote.source_id])`, only when a quote claim exists.
-5. The `article` has `class_="fn-card"` and `data_person=candidate.person_id`, the key the map JS uses.
+5. The `article` has `class_="lionet-card"` and `data_person=candidate.person_id`, the key the map JS uses.
 
 ### Role line
 
@@ -90,7 +90,7 @@ Card structure (`app.py:373-379`):
 
 ### Ties line
 
-`belgian_orgs` (`app.py:309-314`) takes every claim whose org has `country_code == "BE"` (`orgs.belgian_claims`, `src/fn/orgs.py:83-88`; any claim kind or relation counts, a claim without `org_id` never does). It groups by `org.name` and collects years from `rank.units(claim)` (`src/fn/rank.py:28`), skipping `"undated"`. It sorts by first year, then name, with orgs without years last (`9999`).
+`belgian_orgs` (`app.py:309-314`) takes every claim whose org has `country_code == "BE"` (`orgs.belgian_claims`, `src/lionet/orgs.py:83-88`; any claim kind or relation counts, a claim without `org_id` never does). It groups by `org.name` and collects years from `rank.units(claim)` (`src/lionet/rank.py:28`), skipping `"undated"`. It sorts by first year, then name, with orgs without years last (`9999`).
 
 `orgs_line` (`app.py:317-323`) writes the first three as `Name <span class="text-year">2008–2013</span>` joined by ` · `, then ` · +N more`. A single year shows as `2009`, a span as `first–last` with an en dash, and an org with no year shows no span. Years are the first and last of the sorted set, so a gap is hidden: 2001 and 2008 show as `2001–2008`. The card never uses `rank.years_text`, which the debug page uses.
 
@@ -98,7 +98,7 @@ Card structure (`app.py:373-379`):
 
 - Choice: `evidence` (`app.py:326-331`). The newest Belgian claim by `(claim_date or "", id)`; otherwise the first claim whose id is in `candidate.reason_claim_ids`; otherwise `None` and no quote shows.
 - Cut: `quote_block` (`app.py:345-354`) collapses whitespace, replaces `"` with `'`, `“` with `‘` and `”` with `’`, then `cut(text, 240)` and wraps in `“…”`. `cut` (`app.py:114-118`) returns the text if it is at most 240 characters, else it cuts at 240, drops the last partial word with `rsplit(" ", 1)[0]`, strips trailing ` ,;:.` and appends `…`.
-- Cite: `<cite class="fn-quote__cite">` holds a link to `/sources/{source_id}?claim={claim_id}#quote` labelled with `source.title`, else the URL hostname, else the URL, then `, ` and the date.
+- Cite: `<cite class="lionet-quote__cite">` holds a link to `/sources/{source_id}?claim={claim_id}#quote` labelled with `source.title`, else the URL hostname, else the URL, then `, ` and the date.
 
 ### Dates
 
@@ -112,9 +112,9 @@ The card shows one name, one role line and one quote. The records are pooled sil
 
 ### Sections
 
-- Section is decided in the ranker, not in the web layer: `fuse` sets `"network"` when any of the entry's person records has `list_status == "in_list"`, else `"new"` (`src/fn/rank.py:108`; `statuses` built at `rank.py:120`). Ranks count within a section (`rank.py:109-112`).
-- `store.list_candidates` orders network first, then by rank (`src/fn/store.py:394-397`).
-- The web layer maps names with `SECTIONS = {"network": "In your network", "new": "New"}` (`app.py:290`). `person_cards` writes an `h2.fn-section` per non-empty group with the count in a `<span>` (`app.py:381-382`). Empty sections get no heading.
+- Section is decided in the ranker, not in the web layer: `fuse` sets `"network"` when any of the entry's person records has `list_status == "in_list"`, else `"new"` (`src/lionet/rank.py:108`; `statuses` built at `rank.py:120`). Ranks count within a section (`rank.py:109-112`).
+- `store.list_candidates` orders network first, then by rank (`src/lionet/store.py:394-397`).
+- The web layer maps names with `SECTIONS = {"network": "In your network", "new": "New"}` (`app.py:290`). `person_cards` writes an `h2.lionet-section` per non-empty group with the count in a `<span>` (`app.py:381-382`). Empty sections get no heading.
 
 ### Page states (`search_page`, `app.py:415-441`)
 
@@ -122,10 +122,10 @@ The card shows one name, one role line and one quote. The records are pooled sil
 |---|---|---|---|
 | queued or running | status line `Searching…` with an animated bar (`app.py:424`) | shown if candidates already exist | shown if any person has a place |
 | done with people | none | shown | shown if any has a place |
-| done, none found | `notice()`: "No people found" with the number of sources read (`app.py:408-412`) | none | hidden (`fn-results--no-map`) |
+| done, none found | `notice()`: "No people found" with the number of sources read (`app.py:408-412`) | none | hidden (`lionet-results--no-map`) |
 | failed or interrupted | `notice()`: "This search stopped" with a Try again form posting the same question to `/searches` (`app.py:397-407`) | none, `person_cards` is not called (`app.py:422`) | hidden |
 
-`placed` (any person with a place) toggles the class `fn-results--no-map` (`app.py:434`).
+`placed` (any person with a place) toggles the class `lionet-results--no-map` (`app.py:434`).
 
 ### Refresh
 
@@ -172,11 +172,11 @@ The recent-searches list on the Ask page has no refresh. It shows `Searching…`
 
 ### `map.js` (151 lines)
 
-- Start: `start()` runs unless the container has class `fn-results--no-map` (`map.js:151`). It builds a `maplibregl.Map` with style `/static/positron.json`, center `[0, 30]`, zoom 1, compact attribution, and a zoom-only `NavigationControl` (`map.js:21-24`).
+- Start: `start()` runs unless the container has class `lionet-results--no-map` (`map.js:151`). It builds a `maplibregl.Map` with style `/static/positron.json`, center `[0, 30]`, zoom 1, compact attribution, and a zoom-only `NavigationControl` (`map.js:21-24`).
 - Data load: on `map.on("load")`, it fetches `element.dataset.geo` (`/api/searches/{id}/geo`) and throws on a non-OK response (`map.js:85-88`).
 - Spots: features are grouped by exact coordinate string into `spots` with a `people` list, de-duplicated by `properties.id`. `spotsOf` maps a person id to the set of spot indices (`map.js:89-99`).
 - Single person at a point: a GeoJSON source `people` with a circle layer. Radius 7, or 10 when feature-state `big` is true. Fill is the `--accent` token, stroke is `--raised` (`map.js:101-106`). Feature id is `index + 1`.
-- Shared point (two or more people): a DOM `maplibregl.Marker` holding a `span.fn-marker.fn-marker--count` with the people count, `aria-label` listing names (`map.js:107-119`).
+- Shared point (two or more people): a DOM `maplibregl.Marker` holding a `span.lionet-marker.lionet-marker--count` with the people count, `aria-label` listing names (`map.js:107-119`).
 - Fit: bounds extend over all spots; `fit()` uses padding 64, `maxZoom: 11`, no animation. A `ResizeObserver` resizes the map and fits once if not yet fitted, which handles a map first shown from `display: none` (`map.js:33-38`, `142-146`).
 - Ready flag: `element.dataset.ready = String(data.features.length)` (`map.js:147`).
 
@@ -187,15 +187,15 @@ The recent-searches list on the Ask page has no refresh. It shows `Searching…`
 - Card to dot: each card gets `mouseenter` and `mouseleave` that add or remove its spots in `hovered` and repaint (`map.js:137-140`). It does not toggle `is-hot` on the card itself.
 - `paint(index)` (`map.js:40-45`): a count marker toggles `is-hot` on its child; a circle sets feature-state `big`. A dot is big when hovered or picked.
 - Click: `choose(index)` (`map.js:81-83`). On a wide screen (`min-width: 900px`, i.e. not `(max-width: 899px)`), `pick(index)` marks the spot's cards `aria-current="true"`, clears the previous pick, makes the dot big and scrolls the first card into view (smooth unless reduced motion) (`map.js:53-63`). On a narrow screen, `popup(index)` shows a MapLibre popup (`map.js:65-79`).
-- Popup: built with `textContent` (no HTML), one name line (`fn-popup__name text-popup`) and one role line (`employer · place`) per person. It first calls `map.jumpTo` to center the spot, then opens a popup with offset 12 and max width 240px.
-- `fn.css` styles: `.fn-card.is-hot` and `aria-current="true"` borders (`fn.css:50-51`), marker classes (`fn.css:96-103`, `161-164`).
+- Popup: built with `textContent` (no HTML), one name line (`lionet-popup__name text-popup`) and one role line (`employer · place`) per person. It first calls `map.jumpTo` to center the spot, then opens a popup with offset 12 and max width 240px.
+- `lionet.css` styles: `.lionet-card.is-hot` and `aria-current="true"` borders (`lionet.css:50-51`), marker classes (`lionet.css:96-103`, `161-164`).
 
 ### List and Map switch
 
-- The server writes a `nav.fn-switch` with two anchors, `List` to `/searches/{id}` and `Map` to `/searches/{id}/map`, each with `data-view` (`app.py:427-428`). The wrapper `div.fn-results` has `data-view`.
+- The server writes a `nav.lionet-switch` with two anchors, `List` to `/searches/{id}` and `Map` to `/searches/{id}/map`, each with `data-view` (`app.py:427-428`). The wrapper `div.lionet-results` has `data-view`.
 - `map.js:7-15` intercepts clicks, sets `results.dataset.view`, moves `aria-current`, and calls `history.replaceState`.
-- The switch is shown only below 900px (`fn.css:91`, `144`). CSS hides the map in `list` view and the list in `map` view (`fn.css:147-148`). At 900px and up the list and map sit side by side in a grid (`fn.css:135`) and `data-view` has no effect.
-- `fn.css` also has rules for `.fn-switch button` (`fn.css:92-93`), but the markup uses anchors; the anchor rules are in the last block (`fn.css:159-160`).
+- The switch is shown only below 900px (`lionet.css:91`, `144`). CSS hides the map in `list` view and the list in `map` view (`lionet.css:147-148`). At 900px and up the list and map sit side by side in a grid (`lionet.css:135`) and `data-view` has no effect.
+- `lionet.css` also has rules for `.lionet-switch button` (`lionet.css:92-93`), but the markup uses anchors; the anchor rules are in the last block (`lionet.css:159-160`).
 
 ### Vendored files
 
@@ -249,7 +249,7 @@ The debug search page is also where the chip edit form lives (`chips_form`, `app
 
 ### Auth and user_id
 
-There is no authentication and no session. `Search.user_id: None = None` (`src/fn/contracts.py:134`) is typed as always `None`, and the `searches` table has a `user_id TEXT` column (`src/fn/migrations/001_init.sql:17`). Nothing in `src/fn/web` reads or sets it. The server binds loopback only (`app.py:842-843`).
+There is no authentication and no session. `Search.user_id: None = None` (`src/lionet/contracts.py:134`) is typed as always `None`, and the `searches` table has a `user_id TEXT` column (`src/lionet/migrations/001_init.sql:17`). Nothing in `src/lionet/web` reads or sets it. The server binds loopback only (`app.py:842-843`).
 
 ### Unhandled errors
 
@@ -269,9 +269,9 @@ The guard catches any exception, redacts secrets from the traceback with `redact
 Assertions are substring checks on `response.text`, plus a few `assertRegex` and `html.unescape`. There is no HTML parser.
 
 - Escaping: hostile text appears as `&lt;script&gt;` and never as `<script>`, `<b>` or `href="javascript:` on all pages and on error responses (`test_web.py:81-125`).
-- Card: `class="fn-card"` count, the exact `data-person` and `h3` markup, `Nokia Bell Labs · Murray Hill, NJ`, the exact ties string with `<span class="text-year">2001–2004</span>`, `+1 more`, the quote cut (`ran radio…”<cite`), the cite (`>anne-3 page</a>, March 2024</cite>`), `location not found`, `date unknown` (`test_web.py:228-273`).
+- Card: `class="lionet-card"` count, the exact `data-person` and `h3` markup, `Nokia Bell Labs · Murray Hill, NJ`, the exact ties string with `<span class="text-year">2001–2004</span>`, `+1 more`, the quote cut (`ran radio…”<cite`), the cite (`>anne-3 page</a>, March 2024</cite>`), `location not found`, `date unknown` (`test_web.py:228-273`).
 - The results page hides debug content: no `/debug`, `Score`, `Chips`, `trace`, `Record 1`, `Request errors` (`test_web.py:202-226`).
-- Ask page: `Searching…</span>`, `Failed</span>`, `0 people · today</span>` (`test_web.py:289-290`). Notices: `This search stopped`, the hidden question input, `fn-results--no-map`, `No people found` (`test_web.py:291-297`).
+- Ask page: `Searching…</span>`, `Failed</span>`, `0 people · today</span>` (`test_web.py:289-290`). Notices: `This search stopped`, the hidden question input, `lionet-results--no-map`, `No people found` (`test_web.py:291-297`).
 - Refresh: `http-equiv="refresh"` present on a queued search and absent when done (`test_web.py:363-373`).
 - Map page: exactly 2 `<script` tags, the vendored script and CSS `src`/`href`, and `data-geo="/api/searches/s2/geo"` (`test_map.py:83-95`).
 - Security: CSP and `Referrer-Policy` headers on pages, 404s, 400s, host refusals and 403s; cross-site POSTs return 403 and create no search; question limits; chip limits (`test_web.py:299-361`, `436-451`).
@@ -281,8 +281,8 @@ Tests do not check CSS, run JS, or test the map in a browser. `map.js` has no te
 
 ## 9. Static files and cache headers
 
-- `app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")` (`app.py:813`). The directory holds `tokens.css`, `fn.css`, `map.js`, `maplibre-gl.js`, `maplibre-gl.css`, `maplibre-gl.LICENSE.txt`, `positron.json`, `vendor.json` and `fonts/` (11 woff2 files plus three OFL licence files).
-- No code in `src/fn/web` sets `Cache-Control`; the only added response headers are the two security headers (`app.py:56-62`, `833`). Starlette's `StaticFiles` adds `ETag` and `Last-Modified` and answers conditional requests with 304, with no `Cache-Control` (Starlette default; not re-checked against the installed version here).
+- `app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")` (`app.py:813`). The directory holds `tokens.css`, `lionet.css`, `map.js`, `maplibre-gl.js`, `maplibre-gl.css`, `maplibre-gl.LICENSE.txt`, `positron.json`, `vendor.json` and `fonts/` (11 woff2 files plus three OFL licence files).
+- No code in `src/lionet/web` sets `Cache-Control`; the only added response headers are the two security headers (`app.py:56-62`, `833`). Starlette's `StaticFiles` adds `ETag` and `Last-Modified` and answers conditional requests with 304, with no `Cache-Control` (Starlette default; not re-checked against the installed version here).
 - Fonts are referenced by relative URL `fonts/...` from `tokens.css` (`tokens.css:3-12`) and load from the same origin, which the CSP allows.
-- Assets are not fingerprinted; URLs are fixed (`/static/fn.css`). The static mount is behind the same host check and guard middleware as pages.
-- `test_web.py:308` checks only that `/static/fn.css` returns 200. `test_map.py` checks the vendored hashes.
+- Assets are not fingerprinted; URLs are fixed (`/static/lionet.css`). The static mount is behind the same host check and guard middleware as pages.
+- `test_web.py:308` checks only that `/static/lionet.css` returns 200. `test_map.py` checks the vendored hashes.

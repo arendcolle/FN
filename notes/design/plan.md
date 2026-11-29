@@ -1,6 +1,6 @@
-# How to build the FN design system
+# How to build the Lionet design system
 
-This plan turns [the decisions](decisions.md) into the files of the FN design system artifact at https://claude.ai/artifact/WGaDjfBwi5z6y2HWds2Ayz. It lists every token, every part with a preview, who owns what between the design system and the site, what is out of scope, and the checks that prove it is done. Values come from the approved mockup, `scratchpad/mockups/results.html` in the session that wrote this plan. A fresh Opus review found 3 blockers and 12 smaller issues in the first version, and this version fixes all of them.
+This plan turns [the decisions](decisions.md) into the files of the Lionet design system artifact at https://claude.ai/artifact/WGaDjfBwi5z6y2HWds2Ayz. It lists every token, every part with a preview, who owns what between the design system and the site, what is out of scope, and the checks that prove it is done. Values come from the approved mockup, `scratchpad/mockups/results.html` in the session that wrote this plan. A fresh Opus review found 3 blockers and 12 smaller issues in the first version, and this version fixes all of them.
 
 ## Changes from the mockup
 
@@ -18,10 +18,10 @@ These differences are deliberate.
 
 All paths sit under `project/` in the artifact, in the shape the Design System type's `format.md` describes.
 
-- `design-system.json`, the index, written last. The artifact has no index yet, so it is new: `{"v":3, "layout":"files", "createdOnFiles":{"v":1,"at":"<now>"}, "title":"FN", "namespace":"FN", "libraries":[], "sections":{}, "groups":[], "assetGroups":{}, "blobs":{}, "docs":{"readme":"project/README.md","sections":[]}, "lastChange":{...}}`.
+- `design-system.json`, the index, written last. The artifact has no index yet, so it is new: `{"v":3, "layout":"files", "createdOnFiles":{"v":1,"at":"<now>"}, "title":"Lionet", "namespace":"Lionet", "libraries":[], "sections":{}, "groups":[], "assetGroups":{}, "blobs":{}, "docs":{"readme":"project/README.md","sections":[]}, "lastChange":{...}}`.
 - `tokens.json`, with one theme `[{"id":"light","name":"Light"}]`, the family keys `serif`, `sans` and `mono`, one `type.groups` list, and one `type.fonts` entry (family, file, weight, style) for each latin woff2.
 - `README.md`, with usage rules that name the tokens.
-- `components/bundle.css`, one stylesheet with every part's classes, all prefixed `fn-`.
+- `components/bundle.css`, one stylesheet with every part's classes, all prefixed `lionet-`.
 - `components/<Part>/README.md` and `components/<Part>/preview.html`, for each part below.
 - `components/Cover/preview.html`, the cover.
 - `fonts/`, the 10 woff2 files: 5 latin files listed in `tokens.json` and 5 latin-ext files the site loads with `unicode-range`.
@@ -50,11 +50,11 @@ Contrast ratios are WCAG 2 ratios, computed with a script against `ground` and `
 | `failed` | #b3401a | "Failed" and "This search stopped" | 5.4 on ground |
 | `map-ground` | #e9e6df | Map area before tiles load | |
 
-Type uses three families. Source Serif 4 sets the FN name, names, quotes and titles, IBM Plex Sans sets the interface, and IBM Plex Mono sets years. Each style is a class `text-<name>` in the generated `tokens.css`, and component classes start with `fn-`, so they never collide.
+Type uses three families. Source Serif 4 sets the Lionet name, names, quotes and titles, IBM Plex Sans sets the interface, and IBM Plex Mono sets years. Each style is a class `text-<name>` in the generated `tokens.css`, and component classes start with `lionet-`, so they never collide.
 
 | Style | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
-| `text-logo` | serif | 22px / 22px, letter spacing 0.02em | 600 | FN in the header |
+| `text-logo` | serif | 22px / 22px, letter spacing 0.02em | 600 | Lionet in the header |
 | `text-name` | serif | 20px / 25px | 600 | Person name on a card |
 | `text-title` | serif | 20px / 26px | 600 | Notice titles, the Source page title |
 | `text-quote` | serif | 16px / 1.5 | 400 | Quotes |
@@ -77,7 +77,7 @@ Each part has a README that says when to use it and what the page provides, and 
 
 | Group | Part | States in the preview |
 | --- | --- | --- |
-| Layout | Header | FN and the Search and Network links, the current link underlined with `aria-current="page"` |
+| Layout | Header | Lionet and the Search and Network links, the current link underlined with `aria-current="page"` |
 | Layout | SearchBox | Empty with placeholder, a long question wrapping to 3 lines, the error "Type a question", the 1,000-character error |
 | Layout | ResultsLayout | List and map side by side, `width=960` |
 | Layout | ViewSwitch | List state and Map state of the narrow layout, `width=375` |
@@ -123,12 +123,12 @@ One owner per responsibility. The restyle session is the fresh Claude Code sessi
 | What staff pages never show: scores, lanes, chips, traces, record breakdowns, org-facts notes, step statuses | Design system, `README.md` |
 | Moving debug-only content from staff pages to `/debug` pages, each still reachable there | Restyle session |
 | The site's `tokens.css` (custom properties, `text-*` classes, `@font-face` with `unicode-range`), generated from the system's `tokens.json` | Restyle session |
-| The site stylesheet `fn.css`, built from `bundle.css` | Restyle session |
-| Copying the fonts into `src/fn/web/static/fonts/` and checking their hashes against the README | Restyle session |
+| The site stylesheet `lionet.css`, built from `bundle.css` | Restyle session |
+| Copying the fonts into `src/lionet/web/static/fonts/` and checking their hashes against the README | Restyle session |
 | HTML structure and class names in `html.py` and `app.py` | Restyle session |
 | `map.js`: marker paint from `accent`, card and dot linking, shared dots, the List/Map switch and the popup, plus a person id in the geo API | Restyle session |
 | Tests in `tests/test_web.py` that change with the move | Restyle session |
-| Live updates without a full page reload, and people appearing as FN finds them | A later session |
+| Live updates without a full page reload, and people appearing as Lionet finds them | A later session |
 | Logic for Add, Skip, Undo, and the Person and Network pages | Later sessions |
 
 A change to a value starts in the design system and then goes to the site, so the two do not drift.
@@ -140,12 +140,12 @@ A change to a value starts in the design system and then goes to the site, so th
 - No logic for Add, Skip, Undo, merging or duplicate checks
 - No live updates or streaming; StatusLine has a state without a count until then
 - No dark theme, no logo and no tagline
-- No changes to the FN repository's code in this session; the restyle session makes them
+- No changes to the Lionet repository's code in this session; the restyle session makes them
 - No `tokens.css`, `manifest.json` or `api/` cards in the system, unless the check after publishing shows the previews get no tokens without one
 
 ## The cover
 
-The type requires colour blocks and one pattern next to the name. The cover shows "FN" in Source Serif 4 with no tagline. Its blocks are `accent` as the large block, then `ink` and `rule`, crossed by four hairlines in `rule-strong`, which is the editorial pattern in `cover.md`. The height is 288px. The owner hears that the blocks are decoration on the system page and not a logo.
+The type requires colour blocks and one pattern next to the name. The cover shows "Lionet" in Source Serif 4 with no tagline. Its blocks are `accent` as the large block, then `ink` and `rule`, crossed by four hairlines in `rule-strong`, which is the editorial pattern in `cover.md`. The height is 288px. The owner hears that the blocks are decoration on the system page and not a logo.
 
 ## Checks that prove it is done
 

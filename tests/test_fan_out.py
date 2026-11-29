@@ -8,18 +8,18 @@ from unittest import mock
 import httpx
 from pydantic import BaseModel, SecretStr
 
-from fn import llm, net
-from fn.contracts import LaneIn, LaneOut, LLMResult
-from fn.lanes import web
-from fn.steps import StepContext, current_recorder, run_step
-from fn.worker import Worker, new_id, now
+from lionet import llm, net
+from lionet.contracts import LaneIn, LaneOut, LLMResult
+from lionet.lanes import web
+from lionet.steps import StepContext, current_recorder, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import make_db, make_settings
 from tests.test_extract import mention
 from tests.test_web_lane import KEY, NEW_YORK
 
 FIRSTS = ["Anke", "Bram", "Cato", "Daan", "Elke", "Floor", "Gijs", "Hanne", "Ivo", "Jolien"]
 FILLER = "\n".join(["x" * 79] * 50)
-log = logging.getLogger("fn.test.fan_out")
+log = logging.getLogger("lionet.test.fan_out")
 
 
 def name(page: int) -> str:
@@ -79,7 +79,7 @@ class FanOutTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("question", NEW_YORK, "edited").id
         ctx = StepContext(search_id=search_id, store=self.store, llm=model, http=http, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         try:
             return run_step(ctx, "lane:web", web.run, LaneIn(search_id=search_id, chips=NEW_YORK))
         finally:

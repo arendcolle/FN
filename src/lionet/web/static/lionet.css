@@ -1,0 +1,366 @@
+/* Lionet parts. Colours, spacing and radii come from tokens.css; text size, weight and family come from the text-* classes. */
+
+:root { --lionet-gutter: var(--space-8); }
+
+*, *::before, *::after { box-sizing: border-box; }
+/* Bare elements cannot take a class, so these few rules copy a named style. */
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 var(--font-sans); } /* copies text-body */
+th, td { font: 400 13px/1.4 var(--font-sans); } /* copies text-small */
+th { font-weight: 500; } /* copies text-label's weight */
+pre { font: 400 13px/1.4 var(--font-mono); white-space: pre-wrap; } /* copies text-small in the mono family */
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Debug pages: bare tables. */
+table { border-collapse: collapse; }
+th, td { padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); }
+
+/* Pages */
+.lionet-page { border-top: 1px solid var(--rule); padding: var(--space-5) var(--lionet-gutter) var(--space-12); }
+.lionet-page--plain { border-top: 0; padding-top: 0; padding-bottom: var(--space-6); }
+.lionet-debug { padding: var(--space-5) var(--lionet-gutter) var(--space-12); }
+.lionet-header + .lionet-page, .lionet-header + .lionet-results, .lionet-header + .lionet-banner { margin-top: var(--space-5); }
+.lionet-column { max-width: var(--narrow-list-width); }
+.lionet-page__title { margin: 0 0 var(--space-2); }
+.lionet-page__lead { margin: 0 0 var(--space-6); max-width: var(--measure); }
+.lionet-back { margin: 0 0 var(--space-3); color: var(--muted); }
+.lionet-back:has(+ .lionet-walk) { margin-bottom: var(--space-1); }
+.lionet-walk { margin: 0 0 var(--space-5); color: var(--muted); }
+.lionet-note { margin: 0 0 var(--space-3); color: var(--muted); max-width: var(--measure); }
+
+/* Header */
+.lionet-header { display: flex; align-items: baseline; gap: var(--space-8); padding: var(--space-5) var(--lionet-gutter) 0; }
+.lionet-logo { color: var(--ink); text-decoration: none; }
+.lionet-nav { display: flex; gap: var(--space-5); }
+.lionet-nav a { color: var(--muted); text-decoration: none; }
+.lionet-nav a:hover { color: var(--ink); }
+.lionet-nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+
+/* Banner */
+.lionet-banner { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); align-items: baseline; margin: 0; padding: var(--space-3) var(--lionet-gutter); background: var(--raised); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.lionet-banner--failed { color: var(--failed); }
+.lionet-banner .lionet-link { color: var(--ink); }
+.lionet-banner + .lionet-page, .lionet-banner + .lionet-results { border-top: 0; }
+.lionet-banner + .lionet-search { padding-top: var(--space-5); }
+
+/* Search box */
+.lionet-search { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; padding: var(--space-4) var(--lionet-gutter) var(--space-5); max-width: calc(var(--search-width) + 2 * var(--lionet-gutter)); }
+.lionet-search__field { flex: 1; min-width: 0; }
+.lionet-input { display: block; width: 100%; background: var(--raised); color: var(--ink); border: 1px solid var(--field); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); resize: none; field-sizing: content; min-height: calc(1.5em + 2 * var(--space-3) + 2px); max-height: calc(4.5em + 2 * var(--space-3) + 2px); overflow-y: auto; }
+.lionet-input::placeholder { color: var(--muted); opacity: 1; }
+.lionet-input[aria-invalid="true"] { border-color: var(--failed); }
+.lionet-search .lionet-btn { min-height: calc(1.5em + 2 * var(--space-3) + 2px); }
+.lionet-error { color: var(--failed); margin: var(--space-1) 0 0; }
+/* How Lionet read the question: one read-only line under the field and the button. */
+.lionet-search__read { flex-basis: 100%; margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.lionet-search__read > span { display: inline-block; } /* Required and Wished each wrap as a unit. */
+
+/* Field */
+.lionet-field { max-width: var(--notice-width); margin: 0 0 var(--space-6); border: 0; padding: 0; }
+.lionet-field__label { display: block; margin: 0 0 var(--space-1); }
+.lionet-field__hint { margin: 0 0 var(--space-2); color: var(--muted); }
+input.lionet-input { field-sizing: fixed; min-height: 0; overflow: visible; }
+input[type="file"].lionet-input { padding: var(--space-2); cursor: pointer; }
+.lionet-input::file-selector-button { margin-right: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--ground); color: var(--ink); border: 1px solid var(--field); border-radius: var(--radius-md); font: inherit; cursor: pointer; }
+.lionet-check { display: flex; gap: var(--space-3); align-items: flex-start; margin: 0; }
+.lionet-check input { flex: none; width: var(--space-5); height: var(--space-5); margin: 1px 0 0; accent-color: var(--ink); cursor: pointer; }
+.lionet-check input[aria-invalid="true"] { outline: 1px solid var(--failed); outline-offset: 1px; }
+.lionet-check input[aria-invalid="true"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lionet-check + .lionet-error { margin-left: calc(var(--space-5) + var(--space-3)); }
+
+/* Buttons */
+.lionet-btn { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.lionet-btn--add { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lionet-btn--dark { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.lionet-btn--quiet { background: transparent; border-color: var(--field); color: var(--ink); }
+.lionet-btn--quiet:hover { background: var(--raised); }
+.lionet-link { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Section heading */
+.lionet-section { display: flex; gap: var(--space-2); margin: var(--space-7) 0 var(--space-3); color: var(--muted); }
+.lionet-section:first-child { margin-top: 0; }
+.lionet-sectionbar { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); justify-content: space-between; align-items: baseline; margin: var(--space-7) 0 var(--space-3); }
+.lionet-sectionbar:first-child { margin-top: 0; }
+.lionet-sectionbar .lionet-section { margin: 0; }
+.lionet-sectionbar__acts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; }
+.lionet-sectionbar__acts a { color: var(--ink); }
+
+/* Filter bar and count line */
+.lionet-filter { margin: 0 0 var(--space-4); }
+.lionet-filter__box { display: flex; gap: var(--space-2); }
+.lionet-filter__box .lionet-input { flex: 1; min-width: 0; padding: var(--space-2) var(--space-3); }
+.lionet-tokens { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.lionet-token { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; padding: var(--space-1) var(--space-3); background: var(--raised); border: 1px solid var(--rule); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.lionet-count { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); justify-content: space-between; align-items: baseline; margin: var(--space-3) 0 var(--space-4); color: var(--muted); }
+.lionet-count a { color: var(--ink); }
+
+/* Person card */
+.lionet-card { background: var(--raised); border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: var(--space-5) var(--space-6); margin-bottom: var(--space-3); transition: border-color .12s; }
+.lionet-card:hover, .lionet-card.is-hot { border-color: var(--rule-strong); }
+.lionet-card[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lionet-card__name { margin: 0 0 var(--space-1); overflow-wrap: anywhere; }
+.lionet-card__name a { color: inherit; text-decoration: none; }
+.lionet-card__name a:hover { text-decoration: underline; }
+.lionet-card__role { margin: 0; overflow-wrap: anywhere; }
+.lionet-card__ties { margin: var(--space-1) 0 0; color: var(--muted); }
+.lionet-card__why { margin: var(--space-1) 0 0; color: var(--muted); }
+.lionet-card__reason { margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
+.lionet-card__source { color: var(--muted); white-space: nowrap; }
+.lionet-card__fit { margin: var(--space-1) 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.lionet-card__fit .text-year { font-size: inherit; } /* A year on a small card line keeps the line's size. */
+.lionet-card__combined { margin: var(--space-2) 0 0; color: var(--muted); }
+.lionet-card__combined a { color: inherit; }
+.lionet-card__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-4); min-height: calc(1em + 2 * var(--space-2) + 2px); }
+.lionet-card__match { margin: var(--space-4) 0 0; color: var(--muted); }
+.lionet-card__match a { color: var(--ink); }
+.lionet-card__match + .lionet-card__match { margin-top: var(--space-1); }
+.lionet-card__match + .lionet-card__acts { margin-top: var(--space-2); }
+.lionet-done { color: var(--accent); }
+.lionet-card--skipped { padding: var(--space-3) var(--space-6); }
+.lionet-skipline { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--muted); }
+
+/* Quote, and a statement with its citation when the source is a database record */
+.lionet-quote { margin: var(--space-3) 0 0; }
+.lionet-quote__cite { display: block; margin-top: var(--space-1); color: var(--muted); font-style: normal; }
+.lionet-quote__cite a { color: var(--muted); }
+.lionet-fact { margin: var(--space-3) 0 0; }
+.lionet-cite { margin: var(--space-1) 0 0; color: var(--muted); }
+.lionet-cite a { color: var(--muted); }
+
+/* New mark, and the Differs mark in Compare */
+.lionet-new, .lionet-compare__differs { display: inline-block; padding: 0 var(--space-1); border: 1px solid var(--ink); border-radius: var(--radius-sm); color: var(--ink); white-space: nowrap; }
+
+/* Status line, and the two notes for a search that ended with a problem */
+.lionet-status { display: flex; gap: var(--space-3); align-items: center; margin: 0 0 var(--space-5); color: var(--running); }
+.lionet-status__bar { flex: 1; height: 3px; border-radius: var(--radius-sm); background: var(--running-track); overflow: hidden; position: relative; }
+.lionet-status__bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; background: var(--running); animation: lionet-slide 1.6s ease-in-out infinite; }
+@keyframes lionet-slide { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .lionet-status__bar::after { animation: none; display: none; } }
+.lionet-status-note { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; margin: 0 0 var(--space-5); }
+.lionet-status-note p { margin: 0; color: var(--failed); }
+
+/* Notice */
+.lionet-notice { max-width: var(--notice-width); }
+.lionet-notice__title { margin: 0 0 var(--space-2); }
+.lionet-notice--failed .lionet-notice__title { color: var(--failed); }
+.lionet-notice p { margin: 0 0 var(--space-4); }
+.lionet-notice__acts { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+/* Recent searches */
+.lionet-recent { list-style: none; margin: 0; padding: 0; max-width: var(--search-width); }
+.lionet-recent li { display: flex; gap: var(--space-6); justify-content: space-between; align-items: baseline; padding: var(--space-4) 0; border-top: 1px solid var(--rule); }
+.lionet-recent li:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-recent a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.lionet-recent a:hover { text-decoration: underline; }
+.lionet-recent__meta { color: var(--muted); white-space: nowrap; }
+.lionet-recent__meta--running { color: var(--running); }
+.lionet-recent__meta--failed { color: var(--failed); }
+.lionet-recent__all { margin: var(--space-3) 0 0; }
+
+/* Show more, and the line for hidden skipped people */
+.lionet-more { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; margin: var(--space-5) 0 0; color: var(--muted); }
+.lionet-hidden { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0 0; color: var(--muted); }
+
+/* Set aside: closed groups at the end of the results, one per reason */
+.lionet-aside { border-top: 1px solid var(--rule); }
+.lionet-aside:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-aside > summary { width: max-content; max-width: 100%; padding: var(--space-3) 0; cursor: pointer; list-style: none; }
+.lionet-aside > summary::-webkit-details-marker { display: none; }
+.lionet-aside__title { text-decoration: underline; text-underline-offset: 3px; }
+.lionet-aside__count { margin-left: var(--space-2); color: var(--muted); }
+.lionet-aside[open] { padding-bottom: var(--space-3); }
+.lionet-aside[open] > summary .lionet-aside__title { font-weight: 500; } /* An open group reads as open: the text-strong weight. */
+
+/* List and Map switch, narrow screens only */
+.lionet-switch { display: none; width: max-content; margin: 0 var(--lionet-gutter) var(--space-4); border: 1px solid var(--field); border-radius: var(--radius-md); }
+.lionet-switch a { display: block; color: var(--muted); padding: var(--space-2) var(--space-4); border-radius: calc(var(--radius-md) - 1px); text-decoration: none; }
+.lionet-switch a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+
+/* Map markers and popup */
+.lionet-map { position: relative; background: var(--map-ground); border-radius: var(--radius-lg); overflow: hidden; }
+.lionet-marker { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--raised); }
+.lionet-marker--big { width: 20px; height: 20px; }
+.lionet-marker--quiet { width: 10px; height: 10px; background: var(--rule-strong); }
+.lionet-marker--count { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 22px; height: 22px; padding: 0 var(--space-2); border-radius: 11px; color: var(--on-accent); }
+.lionet-map .lionet-marker--count { cursor: pointer; }
+button.lionet-marker--count { border: 0; }
+.lionet-marker--count.is-hot { min-width: 28px; height: 28px; border-radius: 14px; }
+.lionet-popup { display: inline-block; max-width: 260px; max-height: 30vh; overflow-y: auto; background: var(--raised); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); box-shadow: 0 1px 2px rgba(31, 29, 26, .15), 0 4px 12px rgba(31, 29, 26, .12); }
+.maplibregl-popup-content { max-height: 30vh; overflow-y: auto; border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); }
+.lionet-popup__count { display: block; margin: 0 0 var(--space-2); color: var(--muted); }
+.lionet-popup__person + .lionet-popup__person { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+.lionet-popup__name { display: block; color: var(--ink); }
+.lionet-popup__role { display: block; color: var(--muted); }
+.lionet-popup__new { display: block; width: max-content; margin-top: var(--space-1); }
+.lionet-popup__open { display: block; width: max-content; margin-top: var(--space-2); color: var(--ink); }
+
+/* Claim, for the Person page */
+.lionet-claim { padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.lionet-claim:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-claim__head { display: flex; gap: var(--space-4); justify-content: space-between; align-items: baseline; }
+.lionet-claim__head > form { flex: none; margin: 0; }
+.lionet-claim__line { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lionet-claim__what { margin: 0; }
+.lionet-claim__what .text-year { white-space: nowrap; }
+.lionet-claim__what .lionet-new { margin-right: var(--space-2); }
+.lionet-claim__head .lionet-link, .lionet-contact__acts .lionet-link { color: var(--muted); white-space: nowrap; }
+.lionet-claim__head .lionet-link:hover, .lionet-contact__acts .lionet-link:hover { color: var(--ink); }
+/* The proof is inline after the fact, so its body opens as a block under the line and the line itself never moves. */
+.lionet-proof { display: inline; }
+.lionet-proof__name { display: inline; margin-left: var(--space-1); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; list-style: none; }
+.lionet-proof__name::-webkit-details-marker { display: none; }
+.lionet-proof__name:hover, .lionet-proof[open] > .lionet-proof__name { color: var(--ink); }
+.lionet-proof__body { max-width: var(--measure); margin: var(--space-2) 0 var(--space-1); }
+.lionet-proof__body .lionet-quote { margin: 0; }
+.lionet-proof__body > .lionet-claim__head + .lionet-claim__head { margin-top: var(--space-3); } /* The wordings of an "Also described as" line. */
+.lionet-claim--removed { padding: var(--space-3) 0; color: var(--muted); }
+.lionet-claim--removed .lionet-skipline .lionet-link, .lionet-contact__row .lionet-skipline .lionet-link { color: var(--ink); }
+
+/* Lines: other items that repeat on staff pages, such as Found as and Possible matches */
+.lionet-lines { margin: 0 0 var(--space-6); }
+.lionet-line { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); justify-content: space-between; align-items: baseline; padding: var(--space-4) 0; border-top: 1px solid var(--rule); }
+.lionet-line:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-line__main { flex: 1 1 20em; min-width: 0; overflow-wrap: anywhere; }
+.lionet-line__main > * { margin-top: 0; margin-bottom: 0; }
+.lionet-line__meta { color: var(--muted); }
+.lionet-line__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.lionet-line--done { color: var(--muted); }
+.lionet-line--done .lionet-link { color: var(--ink); }
+.lionet-line--compare > .lionet-line__main { flex-basis: 100%; } /* The table takes the line's width; the buttons wrap under it. */
+
+/* Compare: two records side by side, field by field, inside a line */
+.lionet-compare { position: relative; width: 100%; table-layout: fixed; }
+.lionet-compare caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* For screen readers; the column headings show the sides. */
+.lionet-compare th, .lionet-compare td { padding: var(--space-2) var(--space-3) var(--space-2) 0; overflow-wrap: anywhere; }
+.lionet-compare th:last-child, .lionet-compare td:last-child { padding-right: 0; }
+.lionet-compare thead > tr > :first-child { width: calc(2 * var(--space-12)); }
+.lionet-compare thead th { vertical-align: bottom; }
+.lionet-compare tbody tr:last-child > * { border-bottom: 0; }
+.lionet-compare__differs { display: block; width: max-content; margin-top: var(--space-1); } /* Under the field name at every width, so the marks line up. */
+.lionet-compare__none { color: var(--muted); }
+.lionet-compare__list { list-style: none; margin: 0; padding: 0; }
+.lionet-line__main > * + .lionet-compare { margin-top: var(--space-3); }
+
+/* Network row */
+.lionet-row { display: flex; gap: var(--space-5); justify-content: space-between; align-items: baseline; padding: var(--space-4) var(--space-3); border-top: 1px solid var(--rule); }
+.lionet-row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lionet-row:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-row[data-place] { cursor: pointer; }
+.lionet-row:hover, .lionet-row.is-hot { background: var(--raised); }
+.lionet-row[aria-current="true"] { background: var(--raised); border-top-color: var(--accent); border-bottom-color: var(--accent); }
+.lionet-row[aria-current="true"] + .lionet-row { border-top-color: var(--accent); }
+.lionet-row__name { margin: 0 0 var(--space-1); }
+.lionet-row__name a { color: inherit; text-decoration: none; }
+.lionet-row__name a:hover { text-decoration: underline; }
+.lionet-row__role { margin: 0; }
+.lionet-row__ties { margin: var(--space-1) 0 0; color: var(--muted); }
+.lionet-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); flex: none; }
+.lionet-row__meta { color: var(--muted); white-space: nowrap; }
+
+/* Profile, the head and contact details of the Person page */
+.lionet-profile__head { margin: 0 0 var(--space-7); }
+.lionet-profile__name { margin: 0 0 var(--space-1); overflow-wrap: anywhere; }
+.lionet-profile__role { margin: 0; overflow-wrap: anywhere; }
+.lionet-profile__status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; margin: var(--space-3) 0 0; color: var(--muted); }
+.lionet-profile__status .lionet-link { color: var(--ink); }
+.lionet-profile__head .lionet-lines { margin: var(--space-3) 0 0; }
+.lionet-profile__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-4); min-height: calc(1em + 2 * var(--space-2) + 2px); }
+.lionet-contact { margin: 0 0 var(--space-7); }
+.lionet-contact__row { display: grid; grid-template-columns: calc(2 * var(--space-12)) minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: baseline; padding: var(--space-4) 0; border-top: 1px solid var(--rule); }
+.lionet-contact__row:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-contact__row dt { color: var(--muted); }
+.lionet-contact__row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.lionet-contact__value { margin: 0; }
+.lionet-contact__none { margin: 0; color: var(--muted); }
+.lionet-profile__combined { margin: var(--space-1) 0 0; color: var(--muted); }
+.lionet-profile__combined a { color: inherit; }
+.lionet-profile__section { margin: var(--space-12) 0 0; }
+.lionet-profile__section > .lionet-section { margin: 0; padding: 0 0 var(--space-2); border-bottom: 1px solid var(--rule-strong); color: var(--ink); }
+.lionet-profile__section > .lionet-section + * > :first-child, .lionet-profile__section > .lionet-section + .lionet-note + * > :first-child { border-top: 0; }
+.lionet-profile__section > .lionet-note { margin: var(--space-3) 0; }
+.lionet-profile__section > .lionet-lines, .lionet-profile__section > .lionet-contact { margin-bottom: 0; }
+.lionet-profile__section > .lionet-more { margin-top: var(--space-3); }
+
+/* Why for this search, on a person page opened from a search */
+.lionet-why { margin: 0 0 var(--space-6); }
+.lionet-why .lionet-section { margin: 0 0 var(--space-1); }
+.lionet-why__lines { list-style: none; margin: 0; padding: 0; }
+.lionet-why__lines li { overflow-wrap: anywhere; }
+
+/* Summary list, the key facts under the head */
+.lionet-summary-list { margin: 0; }
+.lionet-summary-list__row { display: grid; grid-template-columns: calc(2 * var(--space-12) + var(--space-8)) minmax(0, 1fr); gap: 0 var(--space-4); align-items: baseline; padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.lionet-summary-list__row:last-child { border-bottom: 1px solid var(--rule); }
+.lionet-summary-list__row dt { color: var(--muted); }
+.lionet-summary-list__row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* Data table, for staff pages */
+.lionet-table-wrap { overflow-x: auto; margin: 0 0 var(--space-6); }
+.lionet-table { min-width: 100%; }
+.lionet-table th, .lionet-table td { padding: var(--space-3) var(--space-5) var(--space-3) 0; white-space: nowrap; }
+.lionet-table th:last-child, .lionet-table td:last-child { padding-right: 0; }
+.lionet-table thead th { vertical-align: bottom; border-bottom-color: var(--rule-strong); }
+.lionet-table .lionet-table__text { white-space: normal; min-width: 16ch; }
+.lionet-table .lionet-table__failed { color: var(--failed); }
+
+/* Import summary */
+.lionet-summary { margin: 0 0 var(--space-7); }
+.lionet-summary__counts { list-style: none; margin: 0 0 var(--space-5); padding: 0; }
+.lionet-summary__counts li { padding: var(--space-1) 0; }
+.lionet-summary__all { padding: var(--space-3) 0; }
+.lionet-summary__acts { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin: var(--space-6) 0 var(--space-2); }
+
+/* Source page */
+.lionet-source { padding: var(--space-5) var(--lionet-gutter) var(--space-12); }
+.lionet-source__title { margin: 0 0 var(--space-1); }
+.lionet-source__url { margin: 0; color: var(--muted); }
+.lionet-source__text { max-width: var(--measure); margin: var(--space-6) 0 0; white-space: pre-wrap; }
+.lionet-header + .lionet-source { margin-top: var(--space-5); border-top: 1px solid var(--rule); }
+.lionet-source__title + .lionet-source__lead { margin-top: var(--space-3); }
+.lionet-source__lead { margin: 0 0 var(--space-4); max-width: var(--measure); overflow-wrap: anywhere; }
+.lionet-source__passage { margin: 0 0 var(--space-3); max-width: var(--measure); overflow-wrap: anywhere; }
+.lionet-source__cite { margin: calc(-1 * var(--space-3)) 0 var(--space-4); color: var(--muted); max-width: var(--measure); overflow-wrap: anywhere; }
+.lionet-source__stored { margin: var(--space-8) 0 0; }
+.lionet-source__stored > summary { width: max-content; max-width: 100%; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.lionet-source__stored > summary::-webkit-details-marker { display: none; }
+.lionet-source__stored .lionet-source__text { margin-top: var(--space-3); }
+.lionet-source__passage mark, .lionet-source__text mark { background: var(--rule); color: var(--ink); padding: 0 2px; border-radius: var(--radius-sm); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; scroll-margin-top: 30vh; }
+
+/* Results layout, also the Network page and the network block on Home */
+.lionet-results { border-top: 1px solid var(--rule); }
+.lionet-results__list { padding: var(--space-5) var(--lionet-gutter) var(--space-12); }
+.lionet-results--no-map .lionet-map, .lionet-results--no-map .lionet-switch { display: none; }
+
+@media (min-width: 900px) {
+  .lionet-app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .lionet-app > .lionet-results { flex: 1; min-height: 0; }
+  .lionet-results { display: grid; grid-template-columns: var(--list-width) minmax(0, 1fr); }
+  .lionet-results__list { overflow-y: auto; padding: var(--space-5) var(--space-6) var(--space-12) var(--lionet-gutter); }
+  .lionet-map { margin: var(--space-5) var(--lionet-gutter) var(--space-5) 0; }
+  .lionet-results--page { align-items: start; }
+  .lionet-results--page .lionet-results__list { overflow: visible; }
+  .lionet-results--page .lionet-map { position: sticky; top: var(--space-5); height: calc(100vh - 2 * var(--space-5)); }
+  .lionet-results--no-map { display: block; overflow-y: auto; }
+  .lionet-results--no-map .lionet-results__list { max-width: calc(var(--search-width) + 2 * var(--lionet-gutter)); overflow: visible; }
+}
+
+@media (max-width: 899px) {
+  :root { --lionet-gutter: var(--space-4); }
+  .lionet-switch { display: flex; }
+  .lionet-results { padding-top: var(--space-4); }
+  .lionet-results__list { padding-top: 0; max-width: var(--narrow-list-width); }
+  .lionet-results[data-view="list"] .lionet-map { display: none; }
+  .lionet-results[data-view="map"] .lionet-results__list { display: none; }
+  .lionet-map { margin: 0 var(--lionet-gutter) var(--lionet-gutter); }
+  .lionet-app:has(.lionet-results[data-view="map"]) { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .lionet-app .lionet-results[data-view="map"] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .lionet-results[data-view="map"] .lionet-map { flex: 1; min-height: 0; }
+  .lionet-results--page[data-view="map"] .lionet-map { height: 70dvh; }
+  .lionet-recent li, .lionet-row { flex-direction: column; gap: 2px; }
+  .lionet-row__side { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+  .lionet-contact__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .lionet-contact__row dt { grid-column: 1 / -1; }
+  .lionet-summary-list__row { grid-template-columns: minmax(0, 1fr); }
+  .lionet-proof__name { margin-left: 0; }
+}

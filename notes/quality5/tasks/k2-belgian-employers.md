@@ -8,7 +8,7 @@ A job is a tie only through an org id with country BE (`orgs.py:92`). 314 `works
 
 Commit 1 code and tests, commit 2 data.
 
-### `src/fn/orgs.py`
+### `src/lionet/orgs.py`
 
 - `_rows` (line 48) returns `(alias, org_id, post: bool)` from column `post`: empty or missing is False, `yes` True, else `ValueError(f"org_aliases.csv: post {mark!r} for {alias!r} is not empty or yes")`. `_by_alias`, `names` and `ids` unpack three fields.
 - New, after `ids`:
@@ -32,12 +32,12 @@ def overruled(answers: dict[str, str | None]) -> dict[str, str]:
 - `unlinked` (line 276) gains `wrong: dict[str, str]` and also returns claims whose org is `wrong.get(fold(value))`: from `store.linked_affiliations(MATCH_RELATIONS, sorted(set(wrong.values())))` without person_ids (none when `wrong` is empty), in the `claims_of` filter with them.
 - `match` (line 291) reads `answers` first and calls `unlinked(..., overruled(answers))`. With `aliases = _by_alias()`, the sort key becomes `(g[0] not in answers and g[0] not in aliases, g[1][2], g[0])`, so file names link before a call can fail. First in the loop: `if key in aliases: linked += ctx.store.relink_claims(claim_ids, aliases[key]); continue`. Such a name is never asked or counted; `org_matches` keeps ROR's answer. The docstring says so.
 
-### `src/fn/store.py`, after `link_claims` (line 438)
+### `src/lionet/store.py`, after `link_claims` (line 438)
 
 - `linked_affiliations(self, relations: tuple[str, ...], org_ids: list[str]) -> list[tuple[str, str, str]]`: id, value and org of each claim with one of the relations and orgs, rejected ones too, by id.
 - `relink_claims(self, claim_ids: list[str], org_id: str) -> int`: sets the org `WHERE id IN (json_each) AND org_id IS NOT ?`; returns rows changed.
 
-### `src/fn/evidence.py`
+### `src/lionet/evidence.py`
 
 `places` (line 140): the employer test adds `and not orgs.post(c.value, c.org_id)`, and the docstring says a post gives no city. The ranker, the page and the seeds lane all read places here.
 
@@ -56,11 +56,11 @@ Check each id at ROR, else Wikidata, for name and country BE; keep that table ou
 | Linking stored claims, alias before ROR answers | `orgs.match`, `orgs.overruled`, `orgs.unlinked` |
 | Writing claim org ids | `store.link_claims`, `store.relink_claims` |
 | Whether an employer's city is a place | `evidence.places` |
-| Registry facts per id | `orgs.run` (`fn-orgs`) |
+| Registry facts per id | `orgs.run` (`lionet-orgs`) |
 
 ## Recorded answers, replay and stored searches (S6)
 
-No prompt changes; every recorded model answer replays. Alias names skip ROR, so a replayed search may ask one more name under `LINK_MOST`; a miss fails only the link step. Until the match job links a post spelling, a rerank keeps every stored search exactly, version 1 included (hand check 1). After `fn-orgs --match`, newly linked people change in every search holding them.
+No prompt changes; every recorded model answer replays. Alias names skip ROR, so a replayed search may ask one more name under `LINK_MOST`; a miss fails only the link step. Until the match job links a post spelling, a rerank keeps every stored search exactly, version 1 included (hand check 1). After `lionet-orgs --match`, newly linked people change in every search holding them.
 
 ## Inputs a real run will meet
 
@@ -89,11 +89,11 @@ None; 1,177 pass today. If one fails, for example because a seed employer now li
 
 ## Hand check
 
-`S=<scratch folder>` (if gone, stop and report), `H` a new folder outside the repo, `git -C <repository> worktree add --detach $H/main c6cd0c6`, `VM=$($S/bin/mkvar.sh k2-main)`, `VB=$($S/bin/mkvar.sh k2-branch)`; every run `FN_HTTP=replay FN_LLM=replay`.
+`S=<scratch folder>` (if gone, stop and report), `H` a new folder outside the repo, `git -C <repository> worktree add --detach $H/main c6cd0c6`, `VM=$($S/bin/mkvar.sh k2-main)`, `VB=$($S/bin/mkvar.sh k2-branch)`; every run `LIONET_HTTP=replay LIONET_LLM=replay`.
 
-1. `FN_VAR=$VM uv run fn-rerank --all` in `$H/main`, `$VB` here: candidate rows identical. Back up `$VB` as `$H/before.sqlite3`.
+1. `LIONET_VAR=$VM uv run lionet-rerank --all` in `$H/main`, `$VB` here: candidate rows identical. Back up `$VB` as `$H/before.sqlite3`.
 2. `$H/k2.py` (`PYTHONPATH=.`): `tests.helpers.save_recorded_orgs`, then `orgs.match` with `OrgMatchIn(most=0, pace_s=0)` in a job (no call); grade `evidence.tie` for the people in `$S/q6_gain.json` "before". Expected: at least 100 of its 114 "gain" strong or medium.
-3. `fn-rerank --all`; `$H/diff.py` against `$H/before.sqlite3`: correspondent heading 2 to 1, place-fit moves by pair, 0 from unknown to outside or abroad through a post claim.
+3. `lionet-rerank --all`; `$H/diff.py` against `$H/before.sqlite3`: correspondent heading 2 to 1, place-fit moves by pair, 0 from unknown to outside or abroad through a post claim.
 
 ## Not doing
 

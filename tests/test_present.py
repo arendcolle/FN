@@ -1,8 +1,8 @@
 import unittest
 from datetime import UTC, date, datetime, timedelta
 
-from fn import network, orgs, present
-from fn.contracts import (
+from lionet import network, orgs, present
+from lionet.contracts import (
     Candidate,
     Chip,
     Chips,
@@ -15,7 +15,7 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.worker import now
+from lionet.worker import now
 from tests.helpers import make_db
 
 TODAY = date(2026, 11, 12)

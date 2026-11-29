@@ -10,8 +10,8 @@ The owner wants to improve speed and result quality later. Step rows hold durati
 
 ## What changes
 
-1. **Request log.** The guard middleware in `web/app.py` logs one INFO line per request on the logger `fn.request`: method, path, status and duration in milliseconds, then any facts the handler put in `request.state.facts` (a dict) as `key=value` pairs. A request over 1,000 ms logs at WARNING. Static files are not logged. No query string and no form value goes into the line, because they can hold personal data.
-2. **The staff error page shows no traceback.** The design system says staff never see tracebacks. A 500 on a staff page says "Something went wrong" and "FN could not show this page. Nothing was changed." The traceback is stored as today and shows on `/debug/errors`. A 500 on a `/debug` page keeps the traceback. `tests/test_web.py` asserts the traceback on the 500 page (around line 376): that test changes on purpose; say so in your report.
+1. **Request log.** The guard middleware in `web/app.py` logs one INFO line per request on the logger `lionet.request`: method, path, status and duration in milliseconds, then any facts the handler put in `request.state.facts` (a dict) as `key=value` pairs. A request over 1,000 ms logs at WARNING. Static files are not logged. No query string and no form value goes into the line, because they can hold personal data.
+2. **The staff error page shows no traceback.** The design system says staff never see tracebacks. A 500 on a staff page says "Something went wrong" and "Lionet could not show this page. Nothing was changed." The traceback is stored as today and shows on `/debug/errors`. A 500 on a `/debug` page keeps the traceback. `tests/test_web.py` asserts the traceback on the 500 page (around line 376): that test changes on purpose; say so in your report.
 3. **`stats.py`** (new), read models with no HTML, each a frozen model in `contracts.py`:
    - `steps(store, last: int = 20) -> list[StepStat]`: over the newest `last` searches of kind `search`, per step name: runs, errors, median and slowest duration in seconds, median cost and median call count.
    - `searches(store, last: int = 20) -> list[SearchStat]`: per search: the question cut at 80 characters, status, total seconds, cost, people saved, and the seconds from the search's creation to the end of its first `publish` or `save` step whose output has a count above 0 (empty when there is none).
@@ -22,7 +22,7 @@ The owner wants to improve speed and result quality later. Step rows hold durati
 ## Tests
 
 - New `tests/test_stats.py`: medians and slowest over built step rows; a search with no publish step has an empty time to first person; feedback counts an add, leaves out an add that was undone, and reads the lanes from the candidate.
-- `tests/test_web.py`: a request writes one `fn.request` line with the status and no query string (use `assertLogs`); a failing staff route returns 500 without the traceback text and `/debug/errors` shows it; `/debug/stats` and `/debug/feedback` return 200 on an empty and on a filled database.
+- `tests/test_web.py`: a request writes one `lionet.request` line with the status and no query string (use `assertLogs`); a failing staff route returns 500 without the traceback text and `/debug/errors` shows it; `/debug/stats` and `/debug/feedback` return 200 on an empty and on a filled database.
 
 Each new test must fail without the change.
 

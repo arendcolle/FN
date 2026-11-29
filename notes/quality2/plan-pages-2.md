@@ -17,11 +17,11 @@ UI-5 (headings) is being built now and edits `present.results` and `staff.person
 | File | UI-6a | UI-6b |
 | --- | --- | --- |
 | `ds/project/components/{Claim,Profile,SummaryList,Quote,SourceText}/`, `bundle.css`, `STRINGS.md`, `DESIGN-NOTES.md`, `preview/page-*-v12.html` | edit | read |
-| `src/fn/web/static/fn.css`, `notes/e2e/design-system/`, `BUNDLE_SHA` | | copy |
-| `src/fn/evidence.py` | | `stated_role`, `shows_tie`, `FLEMISH_TEXT`, `in_flanders` |
-| `src/fn/present.py` | | `prose`, `own_years`, `span_words`, `what_of`, `is_fact`, `group_of`, `joined_roles`, `work_lines`, `person_view`, `debris`, `fit_tie`, `evidence_tie`, `tie_claim`, `summary_of`, `found_as`, `source_sentence`, `source_cite`, `profile`; `employer_of` and `is_job` go |
-| `src/fn/contracts.py` | | `FoldView`; `FactGroup.fold`; `ClaimView.all_years`; `SummaryRow.key` gains "Tie to Belgium" |
-| `src/fn/web/parts.py`, `staff.py` | | `claim_line`, `fact_groups`, `head_place`, `possible_line`, `possible_block`, `found_as_block`; `person_page`, `source_page` |
+| `src/lionet/web/static/lionet.css`, `notes/e2e/design-system/`, `BUNDLE_SHA` | | copy |
+| `src/lionet/evidence.py` | | `stated_role`, `shows_tie`, `FLEMISH_TEXT`, `in_flanders` |
+| `src/lionet/present.py` | | `prose`, `own_years`, `span_words`, `what_of`, `is_fact`, `group_of`, `joined_roles`, `work_lines`, `person_view`, `debris`, `fit_tie`, `evidence_tie`, `tie_claim`, `summary_of`, `found_as`, `source_sentence`, `source_cite`, `profile`; `employer_of` and `is_job` go |
+| `src/lionet/contracts.py` | | `FoldView`; `FactGroup.fold`; `ClaimView.all_years`; `SummaryRow.key` gains "Tie to Belgium" |
+| `src/lionet/web/parts.py`, `staff.py` | | `claim_line`, `fact_groups`, `head_place`, `possible_line`, `possible_block`, `found_as_block`; `person_page`, `source_page` |
 | New test file | | `tests/test_person_content.py` |
 
 ## Interfaces UI-4 reads
@@ -71,5 +71,5 @@ Nits closed on the way: lower-case roles, "Based in" from OpenAlex places, the p
 ## Done check
 
 1. `uv run python -m unittest` is green.
-2. The two walkthroughs and the design review run again with their flows, widths and pages, on a throwaway copy after `fn-rerank --all`. None reports a blocker or a should on the person or source pages.
+2. The two walkthroughs and the design review run again with their flows, widths and pages, on a throwaway copy after `lionet-rerank --all`. None reports a blocker or a should on the person or source pages.
 3. On 5 person pages of search `186cbce6`, the words of head, why block and summary are at most 90 (V12), and no Wikidata fact shows a year.

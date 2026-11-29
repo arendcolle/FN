@@ -2,11 +2,11 @@
 
 ## Goal
 
-On the Washington search 23 of 29 tier-1 people have no known place, and FN holds 0 email addresses and phone numbers (`design.md`). A live trial of one web-search call per person took 14 to 26 s and 1.3 to 2.5 cents and found an employer page for 7 of 8. A new step `deepen`, after the first ranking and save, asks `lookup` for up to two pages per person, reads them, reads the person off them with `extract_person`, and attaches facts only when a page also states one FN holds (E1 to E4). Judgement: 60 to 90 s more per search.
+On the Washington search 23 of 29 tier-1 people have no known place, and Lionet holds 0 email addresses and phone numbers (`design.md`). A live trial of one web-search call per person took 14 to 26 s and 1.3 to 2.5 cents and found an employer page for 7 of 8. A new step `deepen`, after the first ranking and save, asks `lookup` for up to two pages per person, reads them, reads the person off them with `extract_person`, and attaches facts only when a page also states one Lionet holds (E1 to E4). Judgement: 60 to 90 s more per search.
 
 ## What to build
 
-### `src/fn/prompts/lookup.md` (new), word for word
+### `src/lionet/prompts/lookup.md` (new), word for word
 
 ```
 You find the pages that show what one named person does today. An event organizer's database holds the person with a few facts, some of them old. The organizer wants the person's current job, employer, city and public work contact details, so the best page is the one their current employer publishes about them.
@@ -25,43 +25,43 @@ Return an object with three fields.
 - searches: the searches you ran, as you typed them.
 ```
 
-### `src/fn/prompts/extract_person.md` (new), word for word
+### `src/lionet/prompts/extract_person.md` (new), word for word
 
 ```
 Report only the person named in the <person> block. Report a person only when the name the text writes matches that name: the text may write it with initials for the first names, without a middle name, or with the same words in another order. Report nobody else, even though the rules above say to list every person the text names. Each entry has three more fields. email: an email address the text prints for this person, copied character for character, else null. phone: a telephone number the text prints for this person, copied character for character, else null. Never take an address or a number the text gives for an office, a department or another person. died: the four-digit year the text says this person died, else null. When the text does not name this person, return an empty list.
 ```
 
-### `src/fn/llm.py`
+### `src/lionet/llm.py`
 
 `BASES` (line 25) gains `"extract_person": "extract"`, `TOOLS` (line 26) `"lookup": "WebSearch"`, `TIMEOUTS` (line 24) `"lookup": 150, "extract_person": 120`.
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `LookupKind` gains `"web_person"`. `LookupOutcome = Literal["added", "nothing_new", "not_sure", "failed"]`; `Lookup.verdict: Verdict | LookupOutcome`.
 - `LookupPage(Model): url: str; kind: Literal["employer", "own", "other"]; why: str`; `LookupAnswer(Model): pages: list[LookupPage] = []; died: int | None = None; searches: list[str] = []`.
 - `PersonMention(PageMention)` adds `email: str | None = None; phone: str | None = None; died: int | None = None`; `PersonPeople(Model): people: list[PersonMention]`. `PagePeople` is unchanged.
 - `DeepenIn(Model): chips: Chips`; `DeepenOut(Model): lookups: list[Lookup] = []; claim_ids: list[str] = []; note: str = ""`.
 
-### `src/fn/pageread.py`
+### `src/lionet/pageread.py`
 
 - `Read` (line 34) gains `retry: bool = False`, true when a later read may succeed: `read` (line 219) sets it when `allowed` returns a reason starting with the new `ROBOTS_ERROR = "robots.txt could not be read"` (used at line 177), and on the `HttpError` at line 226; `read_all` sets it on the exceptions at lines 258 and 264. A refusal, a PDF or a short page keeps it false.
 - `_Text`: an `<a>` outside a skipped tag whose `href` starts with `mailto:` or `tel:` (any case) has as target the rest before any `?`, percent-decoded. At `</a>`, when the link text does not show the target (casefolded for mail, by digits for a phone), ` <target>` is added to the line and the main line.
 
-### `src/fn/extract.py`
+### `src/lionet/extract.py`
 
 - `PERSON_TASK = "extract_person"`, `EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}")`.
 - `read_person(ctx, pages: list[tuple[Source, str]]) -> list[tuple[list[tuple[Located, PersonMention]], list[Considered]]]`: as `read_all` (line 148), with `{"page": chunk, "person": name}` and `PersonPeople`, each mention through `check` (line 93).
 - `contacts(person_id, source, located, mention) -> list[ClaimDraft]`: an `email` claim when the value matches `EMAIL`, a `phone` claim when it holds 7 to 15 digits, each only when `locate` (line 41) finds it within `NEAR_CHARS` after `located.span.start`. Value as printed, quote its line (`_line`, line 266), dated by `page_dated`.
 
-### `src/fn/evidence.py`
+### `src/lionet/evidence.py`
 
 `recent_fact(claims, today) -> bool`: a claim whose `valid_to or claim_date`, or one of its `years`, is `recent` (line 107); a claim dated `read_date` does not count.
 
-### `src/fn/store.py`
+### `src/lionet/store.py`
 
 `lookups_since(kind, person_ids, since) -> set[str]`: records among `person_ids` with a lookup of `kind` at or after `since` whose verdict is not `failed` or `error`. Rows are written by `save_lookup` (line 874) on the card's `person_id`.
 
-### `src/fn/deepen.py` (new)
+### `src/lionet/deepen.py` (new)
 
 - `TASK = "lookup"`, `KIND = "web_person"`, `MAX_LOOKUPS = 20`, `CONTACT_TOP = 10`, `WORKERS = 10`, `DAYS = 90`, `PAGES = 2`, `FACTS = 14`, `SECOND = ("works_at", "worked_at", "affiliated_with", "studied_at", "fellow_of")`.
 - `picks(ctx, chips) -> list[Pick]` (NamedTuple: candidate, name, missing, contact). Open list: kept new-section candidates without `aside` under `rank.heading` 1 to 3, by rank; card records, claims and schemes read as `fitcheck.run` (line 50) and `rank.run` do. Missing: `place` (a place asked, `fit.place == "unknown"`), `job` (`evidence.job` not `known`), `recent` (not `evidence.recent_fact`, today `as_of(ctx).date()`). Drop anyone with a `lookups_since` row in `DAYS` days on a card record; take the first `MAX_LOOKUPS` who miss something, plus those of the first `CONTACT_TOP` without an email or phone claim, who get `contact`.
@@ -79,9 +79,9 @@ The first row that applies gives the outcome.
 | `failed` | the call raised, a page's `Read.retry` is true, or an extract failed |
 | `nothing_new` | otherwise: `pages=[]`, or every page refused, not fetchable, a PDF or too short |
 
-A page FN may not fetch is not read and stores no source and no claim. The detail names its URL with "not fetchable" (dropped by `scout.fetchable`) or `Read.failed`. A refusal (private address, robots.txt disallows) holds 90 days as `nothing_new`; a timeout, a 5xx or an unreadable robots.txt gives `failed`, retried next search. A detail never holds an email or phone value.
+A page Lionet may not fetch is not read and stores no source and no claim. The detail names its URL with "not fetchable" (dropped by `scout.fetchable`) or `Read.failed`. A refusal (private address, robots.txt disallows) holds 90 days as `nothing_new`; a timeout, a 5xx or an unreadable robots.txt gives `failed`, retried next search. A detail never holds an email or phone value.
 
-### `src/fn/search.py`
+### `src/lionet/search.py`
 
 `finish` (line 86): after the first `rank_and_save`, `run_step(ctx, "deepen", deepen.run, DeepenIn(chips=chips))` in a `try` like the fit step; with `claim_ids`, `rank_and_save` again with `FitOut()`; then fit as today. `refinish` is unchanged.
 
@@ -126,7 +126,7 @@ The `extract` and `fit` prompts do not change. `lookup` and `extract_person` are
 
 ## Hand check
 
-`uv run python -m unittest` all green. On a copy (`mkvar.sh e1`), `FN_VAR=<copy> FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` from a worktree pinned to main and from the branch, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` each time: identical. On a bench copy, `FN_HTTP=replay FN_LLM=replay uv run fn-score --mode replay` from main and from the branch: no search degraded on the branch that is not on main. `uv run python -c "from fn import llm; print(llm.system_prompt('extract_person')[-900:])"`. The live run is the lead's.
+`uv run python -m unittest` all green. On a copy (`mkvar.sh e1`), `LIONET_VAR=<copy> LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` from a worktree pinned to main and from the branch, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` each time: identical. On a bench copy, `LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-score --mode replay` from main and from the branch: no search degraded on the branch that is not on main. `uv run python -c "from lionet import llm; print(llm.system_prompt('extract_person')[-900:])"`. The live run is the lead's.
 
 ## Not doing
 

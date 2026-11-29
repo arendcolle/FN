@@ -1,10 +1,10 @@
 # Data model and storage layer
 
-FN keeps everything in one SQLite file (`var/fn.sqlite3`, `src/fn/config.py:31`). `src/fn/store.py` is the only module that holds SQL, apart from `src/fn/db.py` (connections and migrations) and two tests that insert rows directly. The file has 5 migrations and 14 tables plus one FTS5 index. Two groups of tables exist. The run log (`searches`, `step_runs`, `step_payloads`, `step_calls`, `request_errors`) records what a search did. The knowledge tables (`persons`, `person_identifiers`, `sources`, `claims`, `orgs`) hold what lanes learned, and `candidates` and `match_flags` hold one search's ranked result. A person is a name plus identifiers plus quoted claims. `persons.list_status` is read once, by the ranker, and no code writes any value other than the default `candidate`. All calls are synchronous. The web app and the worker thread each get their own connection.
+Lionet keeps everything in one SQLite file (`var/lionet.sqlite3`, `src/lionet/config.py:31`). `src/lionet/store.py` is the only module that holds SQL, apart from `src/lionet/db.py` (connections and migrations) and two tests that insert rows directly. The file has 5 migrations and 14 tables plus one FTS5 index. Two groups of tables exist. The run log (`searches`, `step_runs`, `step_payloads`, `step_calls`, `request_errors`) records what a search did. The knowledge tables (`persons`, `person_identifiers`, `sources`, `claims`, `orgs`) hold what lanes learned, and `candidates` and `match_flags` hold one search's ranked result. A person is a name plus identifiers plus quoted claims. `persons.list_status` is read once, by the ranker, and no code writes any value other than the default `candidate`. All calls are synchronous. The web app and the worker thread each get their own connection.
 
 ## 1. Tables and indexes
 
-Schema: `src/fn/migrations/001_init.sql` unless another file is named. Row models are in `src/fn/contracts.py`.
+Schema: `src/lionet/migrations/001_init.sql` unless another file is named. Row models are in `src/lionet/contracts.py`.
 
 | Table | Columns (all in `001_init.sql` unless noted) | Written by | Read by |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Fields written and never read back by code: `sources.raw_json`, `sources.normali
 
 ## 2. Public methods of Store
 
-All in `src/fn/store.py`. "Tests" lists the test files that call the method.
+All in `src/lionet/store.py`. "Tests" lists the test files that call the method.
 
 | Method (line) | Signature | Reads / writes | Callers in `src/` |
 |---|---|---|---|
@@ -170,14 +170,14 @@ Other claim readers: `claims_of` (ranker, gold, web), `get_claim` (source page, 
 
 ## 6. Migrations
 
-`src/fn/db.py:20-47`:
+`src/lionet/db.py:20-47`:
 
-- Files are `src/fn/migrations/NNN_name.sql`, matched by the glob `[0-9][0-9][0-9]_*.sql` and sorted by name (`db.py:29`). The version is the first three digits.
+- Files are `src/lionet/migrations/NNN_name.sql`, matched by the glob `[0-9][0-9][0-9]_*.sql` and sorted by name (`db.py:29`). The version is the first three digits.
 - Applied versions live in `schema_migrations`. A file runs if its version is missing.
 - Each file runs through `executescript` as `BEGIN; <file>; INSERT INTO schema_migrations ...;` (`db.py:35`), then `PRAGMA foreign_key_check`, then `COMMIT`. Any exception rolls back (`db.py:40-43`).
 - Foreign keys are off during the file and back on afterwards (`db.py:33,45`), so a file can rebuild a table.
 - `migrate` returns the versions it applied. It runs at app startup (`web/app.py:804`) and in each CLI entry point (see section 7). There is no down migration.
-- To add one: create `src/fn/migrations/006_<name>.sql` with plain SQL and no `BEGIN` or `COMMIT`. If the change adds a column that a model reads, also edit the model in `contracts.py` and the column lists in `store.py:37-42`. `CONTRACTS_VERSION` (`contracts.py:13`) is a separate string, bumped by hand. It is stored on each search and step row; the debug page compares it (`web/app.py:556`).
+- To add one: create `src/lionet/migrations/006_<name>.sql` with plain SQL and no `BEGIN` or `COMMIT`. If the change adds a column that a model reads, also edit the model in `contracts.py` and the column lists in `store.py:37-42`. `CONTRACTS_VERSION` (`contracts.py:13`) is a separate string, bumped by hand. It is stored on each search and step row; the debug page compares it (`web/app.py:556`).
 - `tests/test_db.py` covers three things: a second `migrate` changes nothing (13-20), a failing migration leaves no table and no version (30-40), and the pragmas hold (22-28).
 - Existing examples: 002 adds `kind` and the `orgs` table and rewrites claim `org_id` values with 63 `UPDATE` statements (`002_orgs.sql:13-77`). 003 rewrites stored chip JSON. 004 drops and adds a column (`ALTER TABLE ... DROP COLUMN`). 005 adds `years_json`.
 
@@ -195,7 +195,7 @@ Threads in the web process:
 | Thread | Connection used for |
 |---|---|
 | Event loop thread | Every `async def` route (all routes are async, `web/app.py:670-791`), the guard middleware (`web/app.py:822-833`), `migrate`/`sweep` in lifespan (`web/app.py:804-805`), `store.close` at shutdown (`web/app.py:808`). |
-| `fn-worker` thread (one, `ThreadPoolExecutor(max_workers=1)`, `worker.py:47`) | `Worker.execute` and so all search writes. `shutdown` submits `store.close` to this pool to close its connection (`worker.py:103-106`). |
+| `lionet-worker` thread (one, `ThreadPoolExecutor(max_workers=1)`, `worker.py:47`) | `Worker.execute` and so all search writes. `shutdown` submits `store.close` to this pool to close its connection (`worker.py:103-106`). |
 
 So there are at most two connections plus the CLI's own. WAL lets the event loop read while the worker writes. Two writers wait on the 5 s busy timeout. A route that reads a search being written sees the last committed state.
 
@@ -213,10 +213,10 @@ Transactions:
 | Entry point | File:line | Mode |
 |---|---|---|
 | Web app | `web/app.py:799-808` | `Store`, `migrate` + `sweep` in lifespan, `close` at shutdown. |
-| `fn-search` | `search.py:50-51` | `Store`, `migrate`, runs a search on the calling thread. No `close`. |
-| `fn-seed` | `seedload.py:104-109` | `Store`, `migrate`, `load`, `close`. |
-| `fn-orgs` | `orgjob.py:31-39` | `Store`, `migrate`, job, `close`. |
-| `fn-gold` | `gold.py:351-352` | `Store`, `migrate`. |
+| `lionet-search` | `search.py:50-51` | `Store`, `migrate`, runs a search on the calling thread. No `close`. |
+| `lionet-seed` | `seedload.py:104-109` | `Store`, `migrate`, `load`, `close`. |
+| `lionet-orgs` | `orgjob.py:31-39` | `Store`, `migrate`, job, `close`. |
+| `lionet-gold` | `gold.py:351-352` | `Store`, `migrate`. |
 
 Tests use `make_db` (`tests/helpers.py:35-41`, a temp dir with a fresh migrated file) and `make_seeded_db` (`tests/helpers.py:78-83`, which copies a once-per-process seeded and org-loaded file after a WAL checkpoint, `helpers.py:72`). The seeded fixture has 4,940 persons (`tests/test_seedload.py:30-31`).
 
@@ -227,4 +227,4 @@ Tests use `make_db` (`tests/helpers.py:35-41`, a temp dir with a fresh migrated 
 - `sources.raw_json` and `sources.normalize_version` are written but nothing in `src/` reads them (`001_init.sql:90,92`). `match_flags.shared_fact` is read and written but no code sets a value (`resolve.py:40-41`).
 - `upsert_claim` updates only `org_id`, `relation` and `years_json` on a repeat; a changed date or coordinate is silently dropped (`store.py:280-282`).
 - `resolve_person` never merges: a second identifier held by another person stays there and `merged_into` is never set (`store.py:243-246`).
-- A seed source id has no content hash, so editing a seed text file makes `fn-seed` raise instead of storing a new version (`seedload.py:47`, `store.py:253`).
+- A seed source id has no content hash, so editing a seed text file makes `lionet-seed` raise instead of storing a new version (`seedload.py:47`, `store.py:253`).

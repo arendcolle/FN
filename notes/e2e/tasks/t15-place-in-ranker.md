@@ -2,11 +2,11 @@
 
 Branch `feat/place-in-ranker`. Measure first. Build only the variant the numbers support, and build nothing when none passes.
 
-Read first: [design.md](../design.md) "Candidates and the cut"; [panel-records.md](../panel-records.md) record D6; `research/lanes-rank.md`; `src/fn/rank.py`, `src/fn/geo.py`, `src/fn/gold.py`, `scripts/gold/cut_gate.py` and `src/fn/present.py` (`place_of`).
+Read first: [design.md](../design.md) "Candidates and the cut"; [panel-records.md](../panel-records.md) record D6; `research/lanes-rank.md`; `src/lionet/rank.py`, `src/lionet/geo.py`, `src/lionet/gold.py`, `scripts/gold/cut_gate.py` and `src/lionet/present.py` (`place_of`).
 
 ## Why
 
-The ranker never reads the place of a question (`src/fn/rank.py`). After the cut on Belgian evidence a search still keeps a median of 518 people, and the order puts people with many Belgian years first wherever they are. On the stored search "Which entrepreneurs could share lessons from failure and growth with Belgian delegates visiting Los Angeles?" the first cards are people whose last known place is in Belgium. The to-do list asks for searches that return far fewer people.
+The ranker never reads the place of a question (`src/lionet/rank.py`). After the cut on Belgian evidence a search still keeps a median of 518 people, and the order puts people with many Belgian years first wherever they are. On the stored search "Which entrepreneurs could share lessons from failure and growth with Belgian delegates visiting Los Angeles?" the first cards are people whose last known place is in Belgium. The to-do list asks for searches that return far fewer people.
 
 ## Step 1. Measure three variants on the stored searches
 
@@ -51,7 +51,7 @@ Each new test must fail without the change. An existing test whose expected orde
 
 ## Hand check
 
-Run the updated gate on a copy of the owner's database and paste its output. For search `f10ee197-4c35-48f1-80f6-07cdbceae261`, replay the ranking with the new code (a rerun through `Worker.execute` with `FN_HTTP=replay FN_LLM=replay`) and report the place of each of the first ten kept people as inside, outside or unknown, before and after.
+Run the updated gate on a copy of the owner's database and paste its output. For search `f10ee197-4c35-48f1-80f6-07cdbceae261`, replay the ranking with the new code (a rerun through `Worker.execute` with `LIONET_HTTP=replay LIONET_LLM=replay`) and report the place of each of the first ten kept people as inside, outside or unknown, before and after.
 
 ## Rules for this task
 

@@ -6,11 +6,11 @@ from html import unescape
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import Candidate, ClaimDraft, Identifier, Search, Source
-from fn.present import day_words
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import network
+from lionet.contracts import Candidate, ClaimDraft, Identifier, Search, Source
+from lionet.present import day_words
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 FETCH = {"X-Requested-With": "fetch"}
@@ -62,7 +62,7 @@ class CardActionsTest(unittest.TestCase):
         return unescape(response.text)
 
     def buttons(self, html: str) -> list[str]:
-        return re.findall(r'<button type="submit" class="fn-btn[^"]*">([^<]+)<', html)
+        return re.findall(r'<button type="submit" class="lionet-btn[^"]*">([^<]+)<', html)
 
     def undo(self, html: str) -> None:
         event_id = re.search(r'action="/events/([^"]+)/undo"', html).group(1)
@@ -98,7 +98,7 @@ class CardActionsTest(unittest.TestCase):
         day = day_words(now())
         self.search("s1", [([twin], "new"), ([other], "new"), ([bare], "new")])
         html = self.page("s1")
-        line = f'<p class="fn-card__match text-body">In your network: Example Labs · Leuven · added {day}</p>'
+        line = f'<p class="lionet-card__match text-body">In your network: Example Labs · Leuven · added {day}</p>'
         self.assertIn(line, self.card(html, twin))
         self.assertIn(f'In your network: Chair · added {day}</p>', self.card(html, other))
         self.assertIn(f"In your network: added {day}</p>", self.card(html, bare))
@@ -111,7 +111,7 @@ class CardActionsTest(unittest.TestCase):
         ada, bob = self.person("Ada Example", "ada"), self.person("Bob Example", "bob")
         self.search("s1", [([ada], "new"), ([bob], "new")])
         card = self.act("s1", bob, "add")
-        self.assertIn('<span class="fn-done text-strong">Added to your network</span>', card)
+        self.assertIn('<span class="lionet-done text-strong">Added to your network</span>', card)
         self.assertIn(">Undo</button>", card)
         self.assertEqual(self.store.get_persons([bob])[bob].list_status, "in_list")
         self.act("s1", bob, "add")
@@ -158,7 +158,7 @@ class CardActionsTest(unittest.TestCase):
         self.search("s1", [([ada], "new"), ([bob], "new")])
         self.search("s2", [([ada], "new"), ([bob], "new")])
         card = self.act("s1", bob, "skip")
-        self.assertIn("fn-card fn-card--skipped", card)
+        self.assertIn("lionet-card lionet-card--skipped", card)
         self.assertIn("Skipped Bob Example ", card)
         self.assertIn(">Undo</button>", card)
         here = self.page("s1")
@@ -166,11 +166,11 @@ class CardActionsTest(unittest.TestCase):
         self.assertIn("1 person · 1 not on the map · Export", re.sub("<[^>]+>", "", here))
         other = self.page("s2")
         self.assertNotIn(f'id="card-{bob}"', other)
-        self.assertIn('<span>1 skipped person hidden</span><a class="fn-link" href="/searches/s2?skipped=1">Show</a>',
+        self.assertIn('<span>1 skipped person hidden</span><a class="lionet-link" href="/searches/s2?skipped=1">Show</a>',
                       other)
         shown = self.page("s2", skipped="1")
         self.assertIn("Skipped Bob Example", self.card(shown, bob))
-        self.assertIn('<span>1 skipped person shown</span><a class="fn-link" href="/searches/s2">Hide</a>', shown)
+        self.assertIn('<span>1 skipped person shown</span><a class="lionet-link" href="/searches/s2">Hide</a>', shown)
         self.undo(card)
         self.assertEqual(self.buttons(self.card(self.page("s2"), bob)), ["Add", "Skip"])
 
@@ -179,7 +179,7 @@ class CardActionsTest(unittest.TestCase):
         ada = self.person("Ada Example", "ada")
         self.search("s1", [([ada], "new")])
         card = self.act("s1", ada, "skip")
-        self.assertTrue(card.startswith(f'<article class="fn-card fn-card--skipped" id="card-{ada}">'))
+        self.assertTrue(card.startswith(f'<article class="lionet-card lionet-card--skipped" id="card-{ada}">'))
         bob = self.person("Bob Example", "bob")
         self.search("s2", [([bob], "new")])
         response = self.client.post(f"/searches/s2/people/{bob}/add", data={"next": "/searches/s2?shown=100"})
@@ -195,14 +195,14 @@ class CardActionsTest(unittest.TestCase):
         network.skip(self.store, [gone], now=now(), search_id="elsewhere")
         self.search("s1", [*[([p], "new") for p in people], ([gone], "new")], cut=[cut])
         first = self.page("s1")
-        self.assertEqual(first.count('class="fn-card"'), 20)
-        self.assertIn(f'<span>20 of 120 shown</span><a class="fn-btn fn-btn--quiet text-control" '
+        self.assertEqual(first.count('class="lionet-card"'), 20)
+        self.assertIn(f'<span>20 of 120 shown</span><a class="lionet-btn lionet-btn--quiet text-control" '
                       f'href="/searches/s1?shown=40#card-{people[20]}">Show 20 more</a>', first)
-        self.assertEqual(self.page("s1", shown="40").count('class="fn-card"'), 40)
+        self.assertEqual(self.page("s1", shown="40").count('class="lionet-card"'), 40)
         for bad in ("abc", "0", "-1"):
-            self.assertEqual(self.page("s1", shown=bad).count('class="fn-card"'), 20)
+            self.assertEqual(self.page("s1", shown=bad).count('class="lionet-card"'), 20)
         everyone = self.page("s1", shown="1000")
-        self.assertEqual(everyone.count('class="fn-card"'), 120)
+        self.assertEqual(everyone.count('class="lionet-card"'), 120)
         self.assertNotIn("Cut Example", everyone)
         self.assertNotIn("of 120 shown", everyone)
 
@@ -221,7 +221,7 @@ class CardActionsTest(unittest.TestCase):
         self.search("s1", [([ada], "new"), ([bob], "new"), ([gone], "new")], cut=[cut])
         response = self.client.get("/searches/s1/export.csv")
         self.assertEqual(response.status_code, 200)
-        self.assertRegex(response.headers["content-disposition"], r'filename="fn-search-\d{4}-\d{2}-\d{2}\.csv"')
+        self.assertRegex(response.headers["content-disposition"], r'filename="lionet-search-\d{4}-\d{2}-\d{2}\.csv"')
         rows = list(csv.DictReader(io.StringIO(response.text.lstrip("﻿"))))
         self.assertEqual(sorted(r["name"] for r in rows), ["Ada Example", "Bob Example"])
 

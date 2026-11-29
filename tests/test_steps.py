@@ -6,9 +6,9 @@ import threading
 import unittest
 import uuid
 
-from fn.contracts import ParseIn, ParseOut
-from fn.steps import StepContext, current_recorder, redact, run_step, setup_logging, skip_step
-from fn.worker import Worker
+from lionet.contracts import ParseIn, ParseOut
+from lionet.steps import StepContext, current_recorder, redact, run_step, setup_logging, skip_step
+from lionet.worker import Worker
 from tests.helpers import SECRET, StubHttp, StubLLM, make_db, make_settings
 
 
@@ -27,14 +27,14 @@ class StepTest(unittest.TestCase):
         search = worker.create_search("question")
         return StepContext(
             search_id=search.id, store=self.store, llm=worker.llm, http=None, now=lambda: search.created_at,
-            new_id=lambda: f"step-{self.store.next_step_seq(search.id)}", log=logging.getLogger("fn.step"),
+            new_id=lambda: f"step-{self.store.next_step_seq(search.id)}", log=logging.getLogger("lionet.step"),
             settings=self.settings,
         )
 
     def test_failing_step_stores_error_and_fails_search(self):
         """A step that raises gets status error with its traceback, and its search ends failed."""
         worker = self.worker(StubLLM(error=ValueError("model said no")))
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             search = worker.execute(worker.create_search("Who knows wind?").id)
         (step,) = self.store.list_steps(search.id)
         self.assertEqual((step.step, step.status, step.error_type), ("parse", "error", "ValueError"))
@@ -121,20 +121,20 @@ class StepTest(unittest.TestCase):
             return ParseOut(chips={})
 
         run_step(ctx, "parse", noisy, ParseIn(question="q"))
-        logging.getLogger("fn.test").warning("outside a step %s", SECRET)
+        logging.getLogger("lionet.test").warning("outside a step %s", SECRET)
         for handler in root.handlers:
             handler.flush()
-        text = (self.settings.var_dir / "log" / "fn.log").read_text()
+        text = (self.settings.var_dir / "log" / "lionet.log").read_text()
         self.assertNotIn(SECRET, text)
-        self.assertIn(f"fn.step [{ctx.search_id} parse] calling with ***", text)
+        self.assertIn(f"lionet.step [{ctx.search_id} parse] calling with ***", text)
         self.assertIn("KeyError: '***'", text)
-        self.assertIn("fn.test [- -] outside a step ***", text)
+        self.assertIn("lionet.test [- -] outside a step ***", text)
 
     def test_steps_started_at_once_get_unique_numbers(self):
         """Eight threads starting run_step and skip_step at the same moment get the step numbers 1 to 8, each once."""
         search = self.worker(StubLLM()).create_search("question")
         ctx = StepContext(search_id=search.id, store=self.store, llm=None, http=None, now=lambda: search.created_at,
-                          new_id=lambda: str(uuid.uuid4()), log=logging.getLogger("fn.step"), settings=self.settings)
+                          new_id=lambda: str(uuid.uuid4()), log=logging.getLogger("lionet.step"), settings=self.settings)
         barrier = threading.Barrier(8)
 
         def start(i: int) -> None:

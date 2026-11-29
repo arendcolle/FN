@@ -2,10 +2,10 @@ import logging
 import unittest
 from datetime import UTC, datetime
 
-from fn import network, resolve
-from fn.contracts import Identifier, LaneHit, LaneOut, ResolveIn
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet import network, resolve
+from lionet.contracts import Identifier, LaneHit, LaneOut, ResolveIn
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import load_seed_rows, make_db, make_settings
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -36,7 +36,7 @@ class ResolveTest(unittest.TestCase):
                for key in ("baef|ada-example|2019|", "baef|ada-example|2018|")]
         self.assertNotEqual(*ids)
         ctx = StepContext(search_id="s", store=store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         out = resolve.run(ctx, ResolveIn(outs=[LaneOut(lane="seeds", query="q", total_seen=1,
                                                        hits=[hit(ids[1], "ada example", 1)])]))
         (entry,) = out.entries
@@ -52,7 +52,7 @@ class StoredDecisionsTest(unittest.TestCase):
         settings = make_settings(self)
         self.store = make_db(self, settings)
         self.ctx = StepContext(search_id="s", store=self.store, llm=None, http=None, now=now, new_id=new_id,
-                               log=logging.getLogger("fn.step"), settings=settings)
+                               log=logging.getLogger("lionet.step"), settings=settings)
 
     def person(self, *idents: tuple[str, str]) -> str:
         return self.store.resolve_person([Identifier(scheme=s, value=v) for s, v in idents], "Ann Example").id

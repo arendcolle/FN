@@ -2,7 +2,7 @@
 
 ## Goal
 
-Five places in the code decide whether two records are one person, with two different veto rules. Cards bundle unrelated OpenAlex records under one initial, Add cannot merge two rows of one seed list, and a card shows only the facts of the records a lane hit. This task gives the question one owner, `src/fn/identity.py`, and makes every other place ask it. Decision D11 in [panel-records.md](../panel-records.md) is the rule set; [plan.md](../plan.md) has the rulings that close the review's findings; [research/identity.md](../research/identity.md) has the measurements with file and line.
+Five places in the code decide whether two records are one person, with two different veto rules. Cards bundle unrelated OpenAlex records under one initial, Add cannot merge two rows of one seed list, and a card shows only the facts of the records a lane hit. This task gives the question one owner, `src/lionet/identity.py`, and makes every other place ask it. Decision D11 in [panel-records.md](../panel-records.md) is the rule set; [plan.md](../plan.md) has the rulings that close the review's findings; [research/identity.md](../research/identity.md) has the measurements with file and line.
 
 ## The rules
 
@@ -38,7 +38,7 @@ Two names with one key can still be two people. That is decided per pair. Known 
 
 ## What to build
 
-1. `src/fn/identity.py` with `key`, `same_person`, and `on_card(store, candidate) -> list[str]`: the records a card reads now. For a candidate with `card_person_ids` it is those, minus any record with a not-same decision against the first. For an older stored row without them it is the hit records, else the first person id, as today.
+1. `src/lionet/identity.py` with `key`, `same_person`, and `on_card(store, candidate) -> list[str]`: the records a card reads now. For a candidate with `card_person_ids` it is those, minus any record with a not-same decision against the first. For an older stored row without them it is the hit records, else the first person id, as today.
    - Deciding many pairs must not run a query per pair. Load what the rules need once per call of resolve: identifiers, the org ids of claims, the counts per name key and per organization, the not-same pairs, the canonical ids.
 2. `Entry` and `Candidate` gain `card_person_ids: list[str] = []`. Migration `009_card_records.sql` adds `card_person_ids_json TEXT NOT NULL DEFAULT '[]'` to `candidates`. `store.save_candidates` and `list_candidates` write and read it. `person_ids` keeps its meaning.
 3. `resolve.py` asks `identity`. Within one name key, a record joins the first card where it is sure or likely with a member and has a veto against none. A card's `card_person_ids` are its hit records plus the stored records that are sure or likely with one of them. A stored record that is only possible stays in `person_ids` with a flag, as today. Hits that are only possible with each other become separate entries, so initial-only records are never bundled.
@@ -46,7 +46,7 @@ Two names with one key can still be two people. That is decided per pair. Known 
 5. Every other caller of `contracts.group_key` moves to `identity.key`: `store.person_ids_by_group_key`, `store.network_by_group_key`, `importer.py`, `web/debug.py`, and the lookup of stored records by name in `gold.stored_text`. `contracts.group_key` then goes away. The frozen matcher `gold.pick_key` and `gold.match` are not touched. In `score.py` only the function that names a card's records changes: `card_ids(store, candidate)` returns `identity.on_card(store, candidate)`. `rank.fuse` passes `card_person_ids` from the entry to the candidate and changes nothing else.
 6. `present.py` reads `identity.on_card` wherever it reads a card's records today (`hits_of`): the facts, the place, the evidence, the skipped state, the name match.
 7. `web/staff.py`, `card_decision` only: Add, Skip and the same-person choice act on `identity.on_card(store, candidate)`.
-8. The labelled pair file `data/gold/identity-pairs.jsonl` in your worktree (git ignores the folder), in the format of [tasks/q6-scorecard-two.md](q6-scorecard-two.md) section 5. At least 120 pairs of record ids from the frozen snapshot's database (`var/score/2026-11-12/fn.sqlite3`, read only), with these parts: the identity researcher's sampled pairs (`q2_sample.json` and the pairs behind `q4.py` in the scratch folder `quality/identity/`), the D11 panel's samples (scratch folders `quality/panel/D11-*`), at least 15 pairs per likely reason, at least 10 pairs per veto, and at least 15 pairs of two different people with one common name.
+8. The labelled pair file `data/gold/identity-pairs.jsonl` in your worktree (git ignores the folder), in the format of [tasks/q6-scorecard-two.md](q6-scorecard-two.md) section 5. At least 120 pairs of record ids from the frozen snapshot's database (`var/score/2026-11-12/lionet.sqlite3`, read only), with these parts: the identity researcher's sampled pairs (`q2_sample.json` and the pairs behind `q4.py` in the scratch folder `quality/identity/`), the D11 panel's samples (scratch folders `quality/panel/D11-*`), at least 15 pairs per likely reason, at least 10 pairs per veto, and at least 15 pairs of two different people with one common name.
    - Label a pair `same` only when two facts that do not depend on each other agree, for example a specific shared organization and the same field, or the same city and the same co-author. Label it `different` when the facts contradict: different ORCIDs with different fields, or careers that cannot be one person's. Otherwise `unclear`.
    - The note says which facts decided, without any name.
 
@@ -83,7 +83,7 @@ Each new test must be seen failing without the change it covers.
 
 ## Hand check and gates
 
-From this worktree and from the main checkout (read only), run `fn-score run var/score/2026-11-12 --mode replay --out <scratch> --allow-degraded`, then `fn-score compare main.json branch.json` and `fn-score diff main.json branch.json`. Copy your pair file to `data/gold/` of both checkouts' worktree copies before the runs, never into the snapshot. Paste the output. The gates:
+From this worktree and from the main checkout (read only), run `lionet-score run var/score/2026-11-12 --mode replay --out <scratch> --allow-degraded`, then `lionet-score compare main.json branch.json` and `lionet-score diff main.json branch.json`. Copy your pair file to `data/gold/` of both checkouts' worktree copies before the runs, never into the snapshot. Paste the output. The gates:
 
 - `pairs_wrong` is 0 on the branch
 - `doubles_top20` is 0

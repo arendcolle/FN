@@ -1,10 +1,10 @@
-# Which people did FN still miss, and what made a search slow?
+# Which people did Lionet still miss, and what made a search slow?
 
 Round five, 25 November 2026. The owner picked five of the open follow-ups to do now. This page records what was decided for each, why, what was measured and who owns what in the code. The votes are in [panel-records.md](panel-records.md), the steps in [progress.md](progress.md) and the task of each slice in [tasks/](tasks/).
 
 ## TL;DR
 
-FN read "trade with Belgium" as a tie of the person, missed people who work at a Belgian company or broadcaster, showed a search as done only after lookups that rarely changed the list, could not look up the seed-list people without using the whole day's OpenAlex budget, and found no journalists, architects or investors. Four of the five are fixed and measured. The fifth, the LinkedIn lane, is built and finds the right people in replayed answers, and waits for a paid Apify plan: the free plan runs the actor ten times in total.
+Lionet read "trade with Belgium" as a tie of the person, missed people who work at a Belgian company or broadcaster, showed a search as done only after lookups that rarely changed the list, could not look up the seed-list people without using the whole day's OpenAlex budget, and found no journalists, architects or investors. Four of the five are fixed and measured. The fifth, the LinkedIn lane, is built and finds the right people in replayed answers, and waits for a paid Apify plan: the free plan runs the actor ten times in total.
 
 ## What the owner asked for
 
@@ -28,7 +28,7 @@ FN read "trade with Belgium" as a tie of the person, missed people who work at a
 | B | A search is done after the fit check. The second lookup pass runs after that on the same worker thread, and the list is ranked once more with the stored verdicts when the pass added facts. | Panel, 2 to 1. The fit check changed 4 to 9 of the first ten cards in three live searches; the second pass moved nobody in two of them. | k3 |
 | L6 | While a done search still looks up facts, the page shows the count line with Export and "Looking up missing facts…" under it, keeps polling and swaps the list once. No new search status. | It is the same work as during a search, so it has the same words. A done search with a running step is all the state there is. | k3 |
 | L7 | A step left running on a done search is interrupted at the next server start. | Else the page would say it is looking up for ever after a restart. | k3 |
-| L8 | `fn-enrich` starts no author search after an answer that leaves under 3,000 of the day's credits, or after a 429. A person it did not reach gets no row. One reserve, in the OpenAlex module, for `fn-index` and `fn-enrich`. | `fn-index` already stopped this way. A 429 is the day's budget, not a fact about the person. | k5 |
+| L8 | `lionet-enrich` starts no author search after an answer that leaves under 3,000 of the day's credits, or after a 429. A person it did not reach gets no row. One reserve, in the OpenAlex module, for `lionet-index` and `lionet-enrich`. | `lionet-index` already stopped this way. A 429 is the day's budget, not a fact about the person. | k5 |
 | A | On the staff server the LinkedIn lane runs for every question that does not ask for researchers only, while the month's Apify budget has room for one run. | Panel, 2 to 1. It mirrors the rule that skips OpenAlex when no research is asked. | k4 |
 | L9 | The lane makes no paid call on Apify's free plan, and reads the plan and the budget free of charge before each paid run. Neither answer is cached or stored. | The actor runs ten times in total on a free plan and then answers with nothing at $0.004 a run. The account answer holds the owner's email. | k4 |
 | L10 | The lane searches by job title: the role chips as singular titles. Without a role chip it sends the topic keywords as before. | In live runs keywords put an enterprise architect and three founders first for "architects or designers"; titles put an architect and a designer first. A run with plural titles found nobody. | k4 |
@@ -57,7 +57,7 @@ Version 14.2 adds one state to the StatusLine part: a done search that still loo
 | The status element of the results page | `staff.results_list`; the design system's StatusLine |
 | How long the page keeps polling | `results.js` |
 | The OpenAlex credit reserve and the credits left | `lanes/openalex.py` (`RESERVE`, `remaining`) |
-| When `fn-enrich` stops | `enrich.authors` |
+| When `lionet-enrich` stops | `enrich.authors` |
 | Whether a question asks for researchers only | `parse.researchers_only` |
 | When the LinkedIn lane may pay | `linkedin.may_run_live`, `linkedin.check_account` |
 | A role chip as a job title | `linkedin.title`, `linkedin.job_titles` |
@@ -85,7 +85,7 @@ The two LinkedIn rows are replays, not live searches: answers saved from live ru
 
 - The LinkedIn lane needs a paid Apify plan before it runs. Starter was $19 a month with $19 of usage on 25 November, about 135 runs at $0.14. The other three benchmark questions (investors in Boston, food traders in Chicago, economists in Chicago) are not measured, and job titles for them are untried.
 - A search with a live LinkedIn run waits for it: about three to three and a half minutes on the free plan's speed. The speed on a paid plan is not known.
-- 938 seed people still wait for a lookup. `uv run fn-enrich --kind openalex_author --limit 1000` takes about 700 a day.
+- 938 seed people still wait for a lookup. `uv run lionet-enrich --kind openalex_author --limit 1000` takes about 700 a day.
 - About 54 people work at Belgian employers that have no Belgian record at ROR or Wikidata: small companies, two Belgian-American chambers, a few agencies. They keep no tie from that job.
 - 30 people moved from "place unknown" to "outside" or "abroad" when their Belgian employer got a record. The rule is the old one, an employer's city when no place is stated, and it is wrong for someone posted in the US under a spelling that is not marked as a post.
 - The first lookup pass still picks from the stored lists only, before the other lanes have found anyone.

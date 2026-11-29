@@ -2,11 +2,11 @@
 
 ## Goal
 
-A search fails when the model miscounts one character position. In the baseline run of the benchmark, the question "Which business development people or investors in Boston life sciences studied at a Flemish university…" ended as failed after 12 s: the model put the chip "life sciences" five characters off, `parse.check_spans` tolerates two (`SPAN_SLACK`), and it raised `SpanError`. The organizer sees a failed search for a good question. After Q-1 the parse answer holds more chips (roles, the tie), so more positions to miscount. The model copies text well and counts badly, so the code finds each position itself. This task follows Q-1 and touches only `src/fn/parse.py` and its tests.
+A search fails when the model miscounts one character position. In the baseline run of the benchmark, the question "Which business development people or investors in Boston life sciences studied at a Flemish university…" ended as failed after 12 s: the model put the chip "life sciences" five characters off, `parse.check_spans` tolerates two (`SPAN_SLACK`), and it raised `SpanError`. The organizer sees a failed search for a good question. After Q-1 the parse answer holds more chips (roles, the tie), so more positions to miscount. The model copies text well and counts badly, so the code finds each position itself. This task follows Q-1 and touches only `src/lionet/parse.py` and its tests.
 
 ## What to build
 
-In `src/fn/parse.py`:
+In `src/lionet/parse.py`:
 
 - `locate(question: str, text: str, near: int | None) -> Span | None`: every place `text` stands in `question`, compared exactly first; when there is none, compared with both sides casefolded (the lengths are then equal, so the span is still exact). It returns the span whose start is nearest to `near`, the first one when `near` is None or on a tie, and None when the text stands nowhere or is empty.
 - `check_spans(question, chips) -> Chips`: for each parsed chip (topics, institutions, roles, the tie, the place): keep the span when `question[start:end]` equals the text; else use `locate(question, chip.text, claimed start)`. A found span replaces the model's, with one info log line as today. When the match was only casefolded, the chip's text becomes the question's own slice, so the text is always a copy of the question. A parsed chip whose text stands nowhere in the question is dropped, with one warning log line `chip {text!r} is not in the question; dropped`. A dropped place or tie becomes None. An edited chip keeps today's rule: it may lack a span and is never dropped.

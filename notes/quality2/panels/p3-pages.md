@@ -12,7 +12,7 @@ Read these notes in `notes/quality2/research/` before you vote.
 - `ux-patterns.md`: how other products solve it, with options A1 to A3 (list to person and back), B1 to B3 (person page), C1 to C3 (a source per fact) and D1 to D3 (card evidence), a text budget and a proposed section list. Today a card has a median of 41.5 words and quotes are 60% to 79% of a person page's words.
 - `tiers.md`, section 5: the results list may get up to three headings that name which wishes a person meets.
 
-The pages today: `src/fn/web/staff.py` (routes), `src/fn/web/parts.py` (markup of each part), `src/fn/present.py` (view models), `src/fn/web/static/results.js` and `map.js`. The design system leads: a page may only use parts it defines (PersonCard, Profile, Claim, Quote, SourceText, NetworkRow, MapMarker, ShowMore, ResultsLayout and others), so each choice below that needs something new means a design-system change first.
+The pages today: `src/lionet/web/staff.py` (routes), `src/lionet/web/parts.py` (markup of each part), `src/lionet/present.py` (view models), `src/lionet/web/static/results.js` and `map.js`. The design system leads: a page may only use parts it defines (PersonCard, Profile, Claim, Quote, SourceText, NetworkRow, MapMarker, ShowMore, ResultsLayout and others), so each choice below that needs something new means a design-system change first.
 
 Limits that hold for every option: server-rendered HTML with small plain JavaScript files, pages that work without JavaScript where they do today, a phone layout at 390 px, a map next to the list on a wide screen, 20 cards at a time.
 

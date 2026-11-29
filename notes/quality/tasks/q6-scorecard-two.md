@@ -6,7 +6,7 @@ The next tasks change who is one person, which words the seed lane searches and 
 
 ## What to build
 
-### 1. One owner for the words of a question that carry meaning (`src/fn/parse.py`)
+### 1. One owner for the words of a question that carry meaning (`src/lionet/parse.py`)
 
 `parse.content_words(text: str) -> list[str]`: the words of a text, folded like `contracts.name_key` folds a name, without function words and without generic words, in order, once each.
 
@@ -15,15 +15,15 @@ The next tasks change who is one person, which words the seed lane searches and 
 - "AI" stays: a two-letter word is kept unless it is on a list.
 - `score.py` drops its own `STOP` set and its topic metric calls `content_words`.
 
-### 2. One owner for running the steps after the lanes on a stored search (`src/fn/search.py`)
+### 2. One owner for running the steps after the lanes on a stored search (`src/lionet/search.py`)
 
 `search.refinish(ctx, search)`: read the stored outputs of the search's lane steps and its stored chips, and call `finish`. `score.py`'s rerank mode calls it and loses its own loader. A search without stored lane outputs raises `ValueError` with its id.
 
-### 3. A frozen name matcher for gold picks (`src/fn/gold.py`)
+### 3. A frozen name matcher for gold picks (`src/lionet/gold.py`)
 
-`gold.match` compares names with `contracts.group_key(name_key(...))` today. A later task changes how FN compares names, and the gold counts must not move with it. Give `gold.py` its own `pick_key(name)` with today's behaviour, used for both sides of the comparison in `match`, with a one-line comment that it is frozen on purpose. `score.py`'s doubles metric (`likely_same`) uses `gold.pick_key` too, so nothing that measures depends on `contracts.group_key`. No behaviour change today: the three modes must give the same gold counts and the same doubles counts as before this task.
+`gold.match` compares names with `contracts.group_key(name_key(...))` today. A later task changes how Lionet compares names, and the gold counts must not move with it. Give `gold.py` its own `pick_key(name)` with today's behaviour, used for both sides of the comparison in `match`, with a one-line comment that it is frozen on purpose. `score.py`'s doubles metric (`likely_same`) uses `gold.pick_key` too, so nothing that measures depends on `contracts.group_key`. No behaviour change today: the three modes must give the same gold counts and the same doubles counts as before this task.
 
-### 4. Gold picks a seed list names by construction (`src/fn/score.py`)
+### 4. Gold picks a seed list names by construction (`src/lionet/score.py`)
 
 Three seed lists to come are records the gold set was built from. A pick they name is found by construction, and it must not count as better search.
 
@@ -31,7 +31,7 @@ Three seed lists to come are records the gold set was built from. A pick they na
 - New metrics per search and summed: `gold_free_at_10`, `gold_free_at_20`, `gold_free_at_50`, `gold_free_found` (picks that are not by construction), and `gold_by_construction` (their count). Each entry of `gold_picks` gains `"by_construction": true|false`.
 - The gates switch from `gold_at_20` and `gold_found` to `gold_free_at_20` and `gold_free_found`. The old four metrics stay in the output.
 
-### 5. A labelled pair file and two metrics (`src/fn/score.py`)
+### 5. A labelled pair file and two metrics (`src/lionet/score.py`)
 
 `data/gold/identity-pairs.jsonl` (the folder is ignored by git; the file may be absent): one JSON object per line with `a` and `b` (person record ids), `label` (`same`, `different` or `unclear`) and `note`. This task defines and reads the format. A later task fills the file.
 
@@ -41,14 +41,14 @@ Three seed lists to come are records the gold set was built from. A pick they na
 - Without the file both metrics are left out. `unclear` pairs count nowhere. A pair id the snapshot does not hold is skipped.
 - Gate: `pairs_wrong` must not rise.
 
-### 6. Seed-noise slots (`src/fn/score.py`)
+### 6. Seed-noise slots (`src/lionet/score.py`)
 
 `seed_noise_top20`: first-20 cards that only the seed lane found and where no claim of the card's records holds a content word of any topic chip and the question has no institution chip. Summed over searches. Reported, not gated.
 
-### 7. The first-20 diff (`fn-score diff`)
+### 7. The first-20 diff (`lionet-score diff`)
 
 - Each search in `scorecard.json` gains `top20`: a list of `{"id": <first 12 characters of the candidate's person id>, "rank": n, "lanes": [...], "parts": [feature names of its score parts]}`.
-- `fn-score diff A.json B.json [--names SNAPSHOT_DIR]` prints, per search that both files hold, the people who entered and who left the first 20, with their rank in A and in B, lanes and parts. With `--names` it looks each id up in the snapshot database and prints the name beside it. Names go to the terminal only, never into a file.
+- `lionet-score diff A.json B.json [--names SNAPSHOT_DIR]` prints, per search that both files hold, the people who entered and who left the first 20, with their rank in A and in B, lanes and parts. With `--names` it looks each id up in the snapshot database and prints the name beside it. Names go to the terminal only, never into a file.
 
 ## Inputs a real run will meet
 

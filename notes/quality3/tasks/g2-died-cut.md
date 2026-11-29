@@ -6,32 +6,32 @@ The owner, 2026-11-17: drop "People who have died" from the bottom of a search. 
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 `CutReason` (line 53) gains `"died"`. `Aside` (line 54) and `CardState` (line 61) lose `"died"`. `ReasonView` (line 546) loses `year`, which only `death_line` set.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `ASIDES` (line 36) becomes `(None, "outside", "abroad", "unfit")`.
 - `aside` (line 274) loses its `found.age.died` branch and the death words of its docstring.
 - New `death_cut(section: Section, found: "evidence.Evidence | None", question: Question | None) -> CutReason | None`: `"died"` for a new-section person with evidence, chips of version 2 or later and `found.age.died`; else None.
 - `fuse` (line 412): `reason=(None if n in back else r.reason or no_tie(...)) or death_cut(r.section, r.found, question)`. Another reason wins, and `exempt` sees the same rows as today. Line 429 already stores no aside on a cut row. Died rows were the last kept rows, so everyone else keeps their kept order and rank.
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 - `GROUP_KEYS` (line 80) and `GROUP_TITLES` lose `"died"`. Delete `death_line` (line 790).
 - `card_view` (line 800): drop the `died` variable, its branches, the `state="died"` return and its docstring sentence. `line` is `aside_line(...)` for outside and abroad, else None; `shown` is `view.model_copy(update={"place": None}) if line else view`.
 - `what_of` (line 225) keeps "Died {year}" for the person page.
 
-### `src/fn/web/parts.py`
+### `src/lionet/web/parts.py`
 
-Line 171 drops the year span: `h.p(aside.text, " · ", h.a(...), class_=...)`. `fn.css` does not change; the old-record line still uses `.fn-card__fit .text-year`.
+Line 171 drops the year span: `h.p(aside.text, " · ", h.a(...), class_=...)`. `lionet.css` does not change; the old-record line still uses `.lionet-card__fit .text-year`.
 
-### `src/fn/web/debug.py`
+### `src/lionet/web/debug.py`
 
 `trace_rows` (line 259): a `ValidationError` from `model.model_validate_json(output)` appends `[step.seq, step.step, "-", "-", "stored under an older contract, not shown"]` and goes on. Stored `RankOut` payloads still hold `aside: "died"`, and the trace page and `gold.lost_at` read them.
 
-### `src/fn/migrations/015_died_cut.sql` (new)
+### `src/lionet/migrations/015_died_cut.sql` (new)
 
 ```sql
 CREATE TEMP TABLE died_ranks AS
@@ -92,7 +92,7 @@ No other existing test may change; stop and report.
 
 ## Recorded model answers and replay (S6)
 
-No prompt changes and no new task. The fit check and the lookup never sent people set aside, and the kept order of the rest is unchanged, so their recorded inputs stay and replay finds them. One new call can follow: where dead tier-1 and tier-2 people held `first_heading` at 20 or more, the `web_topic` lane now runs, with a paid web search and extract calls live. A full-search replay of such a question asks for answers never recorded and needs new recordings; `fn-rerank` and `refinish` run no lane and are unaffected. In `fn-score`, `kept`, `tier_1` to `tier_7` and `first_heading_under_5` drop or change by the dead people, and `cut_seed` may list their seed records.
+No prompt changes and no new task. The fit check and the lookup never sent people set aside, and the kept order of the rest is unchanged, so their recorded inputs stay and replay finds them. One new call can follow: where dead tier-1 and tier-2 people held `first_heading` at 20 or more, the `web_topic` lane now runs, with a paid web search and extract calls live. A full-search replay of such a question asks for answers never recorded and needs new recordings; `lionet-rerank` and `refinish` run no lane and are unaffected. In `lionet-score`, `kept`, `tier_1` to `tier_7` and `first_heading_under_5` drop or change by the dead people, and `cut_seed` may list their seed records.
 
 ## Hand check
 
@@ -100,8 +100,8 @@ No prompt changes and no new task. The fit check and the lookup never sent peopl
 
 ```python
 import sys, datetime
-from fn import config, present
-from fn.store import Store
+from lionet import config, present
+from lionet.store import Store
 s = Store(config.from_env().db_path); s.migrate(); q = s.get_search(sys.argv[1])
 r = present.results(s, q, datetime.date(2026, 11, 17))
 print([p for p, _ in r.order]); print([(g.key, g.count) for g in r.groups])
@@ -110,10 +110,10 @@ print(sorted(c.person_id for c in s.list_candidates(q.id, kept_only=True, includ
 
 ```sh
 ID=19037dc3-259f-4be7-8282-74faef5d7549
-FN_VAR=$V FN_HTTP=replay FN_LLM=replay uv run python $S/dump.py $ID > $S/before.txt  # from a worktree pinned to main
-FN_VAR=$V FN_HTTP=replay FN_LLM=replay uv run python $S/dump.py $ID > $S/after.txt   # from this worktree; migrates
-FN_VAR=$V FN_HTTP=replay FN_LLM=replay uv run fn-rerank $ID
-FN_VAR=$V FN_HTTP=replay FN_LLM=replay uv run python $S/dump.py $ID > $S/rerank.txt
+LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay uv run python $S/dump.py $ID > $S/before.txt  # from a worktree pinned to main
+LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay uv run python $S/dump.py $ID > $S/after.txt   # from this worktree; migrates
+LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank $ID
+LIONET_VAR=$V LIONET_HTTP=replay LIONET_LLM=replay uv run python $S/dump.py $ID > $S/rerank.txt
 ```
 
 Expect: before shows `died` 9 and after has no `died` group; the other group counts are equal; the after order is the before order without the 9; none of the 9 is in the export ids; the rerank dump equals the after dump, or each difference is explained. Cut ranks may differ after the rerank, since `fuse` orders died rows among the other cuts.

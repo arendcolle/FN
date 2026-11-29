@@ -2,11 +2,11 @@
 
 ## Goal
 
-In the Washington search, 19 of 23 tier-1 people without a known place had only unlinked employer claims (`diag-rank.md`, section 3). In a live New York run, all 8 web research people stood under "place unknown" because their employers stay unlinked until `fn-orgs --match` runs. This task runs `orgs.match` for the people the lanes hit, before the first resolve, so the first ranking knows their place (D6).
+In the Washington search, 19 of 23 tier-1 people without a known place had only unlinked employer claims (`diag-rank.md`, section 3). In a live New York run, all 8 web research people stood under "place unknown" because their employers stay unlinked until `lionet-orgs --match` runs. This task runs `orgs.match` for the people the lanes hit, before the first resolve, so the first ranking knows their place (D6).
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 `OrgMatchIn` (line 893) gains two fields after `pace_s`:
 
@@ -15,7 +15,7 @@ In the Washington search, 19 of 23 tier-1 people without a known place had only 
 
 `OrgMatchOut` gains `left: int = 0`, the new names not asked because of `most`.
 
-### `src/fn/orgs.py`
+### `src/lionet/orgs.py`
 
 - `SEARCH_PACE_S = 0.0`. ROR documents 2,000 calls per 5 minutes per IP (d1 task file). Serial calls took 0.22 to 0.24 s each (three live calls, 17 November 2026), so 40 calls cost about 9.5 s; at the batch pace of 0.2 s, about 17 s. Without a `Client-Id` header the documented limit is 50 per 5 minutes, not enforced yet (d1, line 12).
 - `match` (line 275), smallest edit:
@@ -24,7 +24,7 @@ In the Washington search, 19 of 23 tier-1 people without a known place had only 
   - Groups run in the order `(key not in answers, position, key)`: stored answers first, so a failing call cannot block them.
   - Before a call, when `inp.most` is set and `asked >= inp.most`, add 1 to `left` and go on. A name `askable` (line 233) refuses never counts.
 
-### `src/fn/search.py`
+### `src/lionet/search.py`
 
 Import `orgs` and `OrgMatchIn`. `LINK_MOST = 40`. In `finish` (line 86), before `resolved = run_step(ctx, "resolve", ...)` at line 92:
 
@@ -85,14 +85,14 @@ In `tests/test_orgs.py` `MatchTest`, made-up people only (names such as "Ada Mos
 
 ## Recorded model answers and replay tests (S6)
 
-No prompt changes; unit tests and `fn-rerank` are unchanged. A replayed fresh search now links employers from stored answers, and `fitcheck.line_of` shows the ROR name, so its recorded fit answers miss and must be recorded again, as after d1. A new name in replay is a replay miss: the `link` step fails and the search goes on.
+No prompt changes; unit tests and `lionet-rerank` are unchanged. A replayed fresh search now links employers from stored answers, and `fitcheck.line_of` shows the ROR name, so its recorded fit answers miss and must be recorded again, as after d1. A new name in replay is a replay miss: the `link` step fails and the search goes on.
 
-`fn-score` replay (`score.py:317`) marks a search degraded when the `link` step errors or a call logs "not in the response cache" (`score.py:290`, `net.py:168`), so catching the miss in `match` would not help. Before the next replay scorecard the lead runs `fn-orgs --match` live on the owner's database, then freezes a new snapshot (`fn-score snapshot` copies stored answers and the response cache) and scores base and head on it. Names counted as failed stay unanswered; the lead reports those degraded searches.
+`lionet-score` replay (`score.py:317`) marks a search degraded when the `link` step errors or a call logs "not in the response cache" (`score.py:290`, `net.py:168`), so catching the miss in `match` would not help. Before the next replay scorecard the lead runs `lionet-orgs --match` live on the owner's database, then freezes a new snapshot (`lionet-score snapshot` copies stored answers and the response cache) and scores base and head on it. Names counted as failed stay unanswered; the lead reports those degraded searches.
 
 ## Hand check
 
 1. `uv run python -m unittest` all green.
-2. On a copy (`mkvar.sh d3`), `FN_VAR=<copy> FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` from a worktree pinned to main and from the branch, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` each time: identical.
+2. On a copy (`mkvar.sh d3`), `LIONET_VAR=<copy> LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` from a worktree pinned to main and from the branch, saving `SELECT search_id, section, rank, person_id FROM candidates ORDER BY 1, 2, 3` each time: identical.
 
 The live run is the lead's.
 

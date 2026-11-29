@@ -2,28 +2,28 @@
 
 ## Goal
 
-Every web search goes to Parallel, whose limits will not grow, and without a key FN finds no web page at all (`src/fn/lanes/web.py:126-128`). Query wording changed results more than the route did: a Dutch query gave the two best on-target pages of the test, and dropping "Belgian" lost the tie on every route (`research/local-search.md`). The Claude web search took 12 to 22 s a query and about 1 in 10 of its links was dead (same note). This task puts three backends behind `websearch.find`, picks one with a setting, falls back when the chosen one raises or is off, and checks the web queries the parse step writes. Decisions W1 and W2 in `design.md`, with the ruling after the live check of 2026-11-12: the DuckDuckGo adapter is not built in this round, so there is no DuckDuckGo spacing, daily counter or migration 013. Owner: `websearch.py`. Needs Q-1 (it adds `Chips.queries`) and Q-5 (it adds `websearch.py` and `websearch.rule_queries`). Q-6b reads pages locally after this.
+Every web search goes to Parallel, whose limits will not grow, and without a key Lionet finds no web page at all (`src/lionet/lanes/web.py:126-128`). Query wording changed results more than the route did: a Dutch query gave the two best on-target pages of the test, and dropping "Belgian" lost the tie on every route (`research/local-search.md`). The Claude web search took 12 to 22 s a query and about 1 in 10 of its links was dead (same note). This task puts three backends behind `websearch.find`, picks one with a setting, falls back when the chosen one raises or is off, and checks the web queries the parse step writes. Decisions W1 and W2 in `design.md`, with the ruling after the live check of 2026-11-12: the DuckDuckGo adapter is not built in this round, so there is no DuckDuckGo spacing, daily counter or migration 013. Owner: `websearch.py`. Needs Q-1 (it adds `Chips.queries`) and Q-5 (it adds `websearch.py` and `websearch.rule_queries`). Q-6b reads pages locally after this.
 
 ## What to build
 
-### `src/fn/contracts.py` and `src/fn/config.py`
+### `src/lionet/contracts.py` and `src/lionet/config.py`
 
 - `SearchBackend = Literal["parallel", "searxng", "claude"]` next to `LLMMode` (line 46).
 - `class WebResult(Model): url: str; title: str = ""` and `class WebResults(Model): results: list[WebResult] = []`.
 - `HttpClient.get` (line 87) gains `*, keep: Callable[[bytes], bool] | None = None`.
-- `Settings` (`src/fn/config.py:14`) gains `search_backend: SearchBackend | None = None` and `searxng_url: str | None = None`; `from_env` reads `FN_SEARCH` and `FN_SEARXNG_URL`.
+- `Settings` (`src/lionet/config.py:14`) gains `search_backend: SearchBackend | None = None` and `searxng_url: str | None = None`; `from_env` reads `LIONET_SEARCH` and `LIONET_SEARXNG_URL`.
 
-### `src/fn/net.py`
+### `src/lionet/net.py`
 
 - `get(url, params=None, *, keep=None)`: `keep` as `post` has it. A body for which `keep` is false is returned and not cached.
 
-### `src/fn/llm.py` and `src/fn/prompts/websearch.md`
+### `src/lionet/llm.py` and `src/lionet/prompts/websearch.md`
 
 - `TOOLS = {"websearch": "WebSearch"}`, `TIMEOUTS["websearch"] = 90`. `ClaudeCli.argv(system, schema_text, tools: str = "")` writes `f"--tools={tools}"` in place of `"--tools="` (line 85); `structured` passes `TOOLS.get(task, "")`. Every other task's argv is unchanged.
 - The prompt, word for word: `You find web pages for one search query. Run the web search tool once with the query in <query> exactly as it is written. Return the results it gives, in their order, each with its url and its title, at most 10. Never invent a URL and never return a page the search did not give.`
-- Recording rides on what exists: `FixtureLLM` records each answer in `var/llm` in live mode and replays it by prompt hash (`src/fn/llm.py:158-178`), and the call lands in the step's `step_calls` with its cost. Builders test this adapter with a stub LLM only.
+- Recording rides on what exists: `FixtureLLM` records each answer in `var/llm` in live mode and replays it by prompt hash (`src/lionet/llm.py:158-178`), and the call lands in the step's `step_calls` with its cost. Builders test this adapter with a stub LLM only.
 
-### `src/fn/websearch.py` (Q-5 made it; owner of finding pages)
+### `src/lionet/websearch.py` (Q-5 made it; owner of finding pages)
 
 - `LABELS = {"parallel": "Parallel Search", "searxng": "SearXNG", "claude": "Claude web search"}`, `SITE_BACKENDS = ("parallel", "searxng")`, `MAX_QUERY_CHARS = 200`, `COUNTRY_WORDS`: the `name_key` of belgian, belgians, belgium, flemish, flanders, belgische, belgisch, belgie, belgië, vlaamse, vlaams, vlaanderen, vlaming, vlamingen, belge, belges, belgique, flamand, flamande, flamands.
 - `class Stopped(RuntimeError)` (a backend that is off or cannot run) and `class LayoutChanged(RuntimeError)`.
@@ -43,9 +43,9 @@ Every web search goes to Parallel, whose limits will not grow, and without a key
 - `lanes/web.py` `run`: `websearch.queries(chips, tie=True, backend=websearch.backend_of(ctx.settings))`. `collect` sets `LaneOut.query` to `"; ".join(found.queries)` and adds a row `stage="query"`, `kept=True`, reason `f"{LABELS[found.backend]}: {' | '.join(found.queries)}"`. `collect` notes a `websearch.Stopped` as it notes a `MissingKey`: one row with the message, no people, step ok.
 - `lanes/web_topic.py`: `backend = websearch.secondary_backend(ctx.settings)`, with `websearch.queries(chips, tie=False, backend=backend)` and `find(..., backend=backend)`. The lane without a tie uses the Claude web search by default, so the Parallel calls per search stay as they are (ruling of 2026-11-12).
 
-### `src/fn/score.py`
+### `src/lionet/score.py`
 
-`run` (line 325) builds its replay `Settings` with `search_backend=os.environ.get("FN_SEARCH") or "parallel"`. Its settings hold no Parallel key, so without this `backend_of` picks "claude", the websearch call misses the fixtures and every replayed web lane is degraded. Stored searches recorded Parallel calls.
+`run` (line 325) builds its replay `Settings` with `search_backend=os.environ.get("LIONET_SEARCH") or "parallel"`. Its settings hold no Parallel key, so without this `backend_of` picks "claude", the websearch call misses the fixtures and every replayed web lane is degraded. Stored searches recorded Parallel calls.
 
 ## Inputs a real run will meet
 
@@ -68,7 +68,7 @@ Fixture `tests/fixtures/http/websearch/searxng.json`, written by the builder wit
 
 ## Hand check
 
-`uv run python -m unittest` all green. `fn-score run <snapshot> --mode replay --allow-degraded --out <scratch>`: version-1 chips send the same Parallel bodies, so no new Search call misses the cache. The lead, live and paid: `FN_VAR=<copy> FN_SEARCH=claude FN_LLM=prefer FN_HTTP=prefer fn-gold <two dev case ids>`; read the `lane:web` and `lane:web_topic` query rows and the `websearch` calls with their cost in `/debug/stats`.
+`uv run python -m unittest` all green. `lionet-score run <snapshot> --mode replay --allow-degraded --out <scratch>`: version-1 chips send the same Parallel bodies, so no new Search call misses the cache. The lead, live and paid: `LIONET_VAR=<copy> LIONET_SEARCH=claude LIONET_LLM=prefer LIONET_HTTP=prefer lionet-gold <two dev case ids>`; read the `lane:web` and `lane:web_topic` query rows and the `websearch` calls with their cost in `/debug/stats`.
 
 ## Not doing
 

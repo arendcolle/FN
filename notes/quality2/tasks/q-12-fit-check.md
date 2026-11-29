@@ -6,14 +6,14 @@ Word matching decides today whether a stored person matches the topic. For "Who 
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `Verdict = Literal["yes", "partly", "no"]`.
 - `class FitIn(Model): question: str; chips: Chips` and `class FitOut(Model): verdicts: dict[str, Verdict] = {}; note: str = ""`, keyed by the candidate's `person_id`.
 - `class FitRow(Model): n: int; fit: Verdict` and `class FitAnswer(Model): people: list[FitRow] = []` (what the model returns).
 - `RankIn` gains `verdicts: dict[str, Verdict] = {}`.
 
-### `src/fn/prompts/fit.md`, word for word
+### `src/lionet/prompts/fit.md`, word for word
 
 ```
 You check a list of people against one question an event organizer asked. The organizer looks for someone to invite: a speaker, a panelist, an adviser.
@@ -29,20 +29,20 @@ Judge only the subject and the kind of person. Ignore where the person lives and
 Return an object with one field, people: one entry per line, each with n (the line's number) and fit.
 ```
 
-### `src/fn/fitcheck.py` (new)
+### `src/lionet/fitcheck.py` (new)
 
 - `TASK = "fit"`, `MAX_PEOPLE = 60`, `BATCH = 20`, `LINE_WORDS = 40`.
 - `line_of(claims: list[Claim], facts: dict[str, Org]) -> str`: what the model reads about one person, at most `LINE_WORDS` words: built here from the claims (this module must not import the page layer): the role values, then the `works_at` and `affiliated_with` organization names, then the values of topic claims and of work (paper) claims, newest first, joined by "; ". No name, no place, no tie claim. If `evidence.py` already has a helper that lists a person's role or topic claims, use it.
 - `candidates(ranked: list[Candidate]) -> list[Candidate]`: the kept candidates of the new section in tiers 1 to 4 that the scout lane did not find (`"scout" not in lane_ranks`), in rank order, at most `MAX_PEOPLE`. A person the web researcher named was already chosen for the question.
 - `run(ctx: StepContext, inp: FitIn) -> FitOut`: no call and a note for version-1 chips ("chips stored before this round, so no fit check") and when no candidate qualifies ("nobody to check"). Else the candidates in batches of `BATCH`, one `ctx.llm.structured(TASK, {"question": inp.question, "people": lines}, FitAnswer)` per batch through `fan_out` with `ctx.settings.llm_workers`, lines numbered from 1 inside each batch. A row whose `n` is not a line of its batch is ignored. A batch that fails adds nothing and its error goes into `note`; when every batch failed with `FixtureMissing` the note is "no recorded fit check for this question" and the step ends ok (a replay of a search recorded before this step); any other all-failed case raises the first error. The step reads the ranked candidates with `ctx.store.list_candidates(ctx.search_id, kept_only=True)` and their claims and org facts from the store as `rank.run` reads them.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `fuse(..., verdicts: dict[str, Verdict] | None = None)` and `tier(found, question, researched=False, verdict: Verdict | None = None)`: on a version-2 question a person whose verdict is "no" is not confirmed, whatever the word match says, and falls to the tie branch (tier 5 or 6 with a tie, 6 or 7 without). "partly" and "yes" change no tier.
 - `order_key`: on a version-2 question, inside a tier a person with verdict "partly" stands after people with "yes" or without a verdict. Put it in the existing role element so the key keeps its length: for version 2 the element is `4 * ROLES.index(fit) + 2 * (verdict == "partly") + (not topic.match)`; version 1 keeps today's value.
 - `run` passes `inp.verdicts` to `fuse`.
 
-### `src/fn/search.py`
+### `src/lionet/search.py`
 
 - `finish(ctx, outs, chips)` today runs resolve, rank and save. It becomes: resolve, rank, save, then `fit` (`run_step(ctx, "fit", fitcheck.run, FitIn(question=..., chips=chips))`), and when the fit step returned verdicts, rank and save once more with them. The question text comes from the search (`ctx.store.get_search(ctx.search_id).question`).
 - A publish after a lane does not run the fit step.

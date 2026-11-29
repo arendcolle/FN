@@ -5,11 +5,11 @@ from urllib.parse import quote
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Place, Search, Source
-from fn.present import results, walk
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import network
+from lionet.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Place, Search, Source
+from lionet.present import results, walk
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 REFUSED = ["//evil.example", "https://evil.example", "/\\evil.example", "javascript:alert(1)", "/people/" + "x" * 3000,
@@ -59,10 +59,10 @@ class WayBackTest(unittest.TestCase):
         return unescape(response.text)
 
     def back(self, html: str) -> list[str]:
-        return re.findall(r'<p class="fn-back text-meta"><a href="([^"]*)">([^<]*)</a></p>', html)
+        return re.findall(r'<p class="lionet-back text-meta"><a href="([^"]*)">([^<]*)</a></p>', html)
 
     def walk_line(self, html: str) -> str:
-        return re.search(r'<p class="fn-walk text-meta">(.*?)</p>', html).group(1)
+        return re.search(r'<p class="lionet-walk text-meta">(.*?)</p>', html).group(1)
 
     def named(self, count: int) -> list[str]:
         return [self.person(f"Person {n:02}") for n in range(1, count + 1)]
@@ -73,7 +73,7 @@ class WayBackTest(unittest.TestCase):
         self.search(people)
         key = people[26]
         html = self.get("/searches/s1", shown=40)
-        link = re.search(r'<h3 class="fn-card__name text-name"><a href="([^"]+)">Person 27</a>', html).group(1)
+        link = re.search(r'<h3 class="lionet-card__name text-name"><a href="([^"]+)">Person 27</a>', html).group(1)
         self.assertEqual(link, f"/people/{key}?search=s1&shown=40&card={key}&from=card")
         page = self.get(link)
         self.assertEqual(self.back(page), [(f"/searches/s1?shown=40#card-{key}", "Back to the results for “Example question”")])
@@ -98,7 +98,7 @@ class WayBackTest(unittest.TestCase):
         self.assertIn(f'/people/{people[0]}?', lines[1])
         skipped = self.get(f"/people/{people[1]}", search="s1", card=people[1])
         self.assertEqual(len(self.back(skipped)), 1)
-        self.assertNotIn("fn-walk", skipped)
+        self.assertNotIn("lionet-walk", skipped)
 
     def test_a_list_of_one_has_neither_link_and_the_first_person_does_not_start_with_a_dot(self):
         one = self.named(1)[0]
@@ -259,7 +259,7 @@ class WayBackTest(unittest.TestCase):
         self.assertEqual(self.back(self.get(f"/people/{people[0]}", search="nope")), [])
         html = self.get(f"/people/{people[0]}", search="s1", card="nope", shown="1234567")
         self.assertEqual(self.back(html), [("/searches/s1#card-nope", "Back to the results for “Example question”")])
-        self.assertNotIn("fn-walk", html)
+        self.assertNotIn("lionet-walk", html)
 
     def test_decisions_keep_the_search_shown_count_and_card_and_a_reject_lands_on_its_fact(self):
         """Every form on the page returns to it with its origin; a reject also returns to the fact's line."""
@@ -321,7 +321,7 @@ class WayBackTest(unittest.TestCase):
         card = re.search(rf'<article [^>]*id="card-{twin}".*?</article>', html, re.DOTALL).group(0)
         back = quote(f"/searches/s1?shown=40#card-{twin}", safe="")
         self.assertIn(f'<a href="/people/{ada}?back={back}">Ada Example</a>', card)
-        self.assertRegex(card, rf'<a href="/sources/src-1\?claim=[0-9a-f]+&back={re.escape(back)}#quote" class="fn-card__source">')
+        self.assertRegex(card, rf'<a href="/sources/src-1\?claim=[0-9a-f]+&back={re.escape(back)}#quote" class="lionet-card__source">')
         added = unescape(self.client.post(f"/searches/s1/people/{bob}/add", headers={"x-requested-with": "fetch"},
                                           data={"next": "/searches/s1?shown=40"}).text)
         back = quote(f"/searches/s1?shown=40#card-{bob}", safe="")

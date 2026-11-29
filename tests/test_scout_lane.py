@@ -2,11 +2,11 @@ import logging
 import unittest
 from unittest import mock
 
-from fn import pageread
-from fn.contracts import Chip, Chips, LaneIn, ScoutLead, ScoutLeads
-from fn.lanes import scout as lane
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import pageread
+from lionet.contracts import Chip, Chips, LaneIn, ScoutLead, ScoutLeads
+from lionet.lanes import scout as lane
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import StubHttp, make_db, make_settings
 from tests.test_extract import by_marker, mention, relation
 
@@ -64,8 +64,8 @@ class ScoutLaneTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search(question, chips, "edited").id
         ctx = StepContext(search_id=search_id, store=self.store, llm=self.llm, http=StubHttp(), now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
-        with mock.patch("fn.pageread.read_all", read_all), mock.patch("fn.pageread.windows", windows):
+                          log=logging.getLogger("lionet.step"), settings=settings)
+        with mock.patch("lionet.pageread.read_all", read_all), mock.patch("lionet.pageread.windows", windows):
             return run_step(ctx, "lane:scout", lane.run, LaneIn(search_id=search_id, chips=chips, question=question))
 
     def reasons(self, out, stage: str, kept: bool | None = None) -> list[str]:
@@ -135,10 +135,10 @@ class ScoutLaneTest(unittest.TestCase):
                             {JAN: None, EVA: EVA_TEXT, third: "Cafe Test\nKim Lee is head chef at Cafe Test."},
                             {"Kim Lee is": [head("Kim Lee", "Kim Lee is head chef at Cafe Test.")]})
         self.assertEqual([h.name_key for h in out.hits], ["kim lee"])
-        self.assertIn(f"{JAN}: FN could not read it (a 404)", self.reasons(out, "page", False))
+        self.assertIn(f"{JAN}: Lionet could not read it (a 404)", self.reasons(out, "page", False))
         self.assertIn("Jan Peeters: none of its pages could be read", self.reasons(out, "mention", False))
         self.assertIn("Eva Maes: named on none of its read pages", self.reasons(out, "mention", False))
-        self.assertTrue(any(r.endswith("characters read by FN") for r in self.reasons(out, "page", True)))
+        self.assertTrue(any(r.endswith("characters read by Lionet") for r in self.reasons(out, "page", True)))
 
     def leads_of(self, count: int, pages_each: int = 2) -> list[ScoutLead]:
         letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -238,14 +238,14 @@ class ScoutLaneTest(unittest.TestCase):
     def test_a_page_that_never_writes_the_leads_name_gives_no_place_or_employer(self):
         """The page reader matched 'J. Peeters'; the family name stands on the page, so the lines count. A page
         without the family name at all gives nothing from the lead."""
-        from fn import extract
-        from fn.contracts import page_source
+        from lionet import extract
+        from lionet.contracts import page_source
         source = page_source(JAN, "Team", "Our chef runs Cafe Test in Fairfield.", {}, now(), None, kind="page", plain=True)
         self.assertIsNone(extract.stated_employer("p", source, "Jan Peeters", "Cafe Test"))
         self.assertIsNone(extract.stated_place("p", source, "Jan Peeters", "Fairfield, Connecticut", None))
 
     def test_claims_carry_the_pages_own_date_or_the_day_it_was_read(self):
-        """An undated page dates its claims by the day FN read it; a page with a date of its own by that date."""
+        """An undated page dates its claims by the day Lionet read it; a page with a date of its own by that date."""
         out = self.run_lane([lead("Jan Peeters", JAN)], {JAN: JAN_TEXT}, {"Jan Peeters is": [head("Jan Peeters", "Jan Peeters is head chef at Cafe Test.")]})
         claims = [self.store.get_claim(c) for c in out.hits[0].claim_ids]
         self.assertEqual({(c.claim_date, c.date_method) for c in claims}, {(now().date().isoformat(), "read_date")})
@@ -281,6 +281,6 @@ class ScoutLaneTest(unittest.TestCase):
     def test_without_an_llm_or_http_client_the_lane_raises(self):
         """The check comes after the notes."""
         ctx = StepContext(search_id="s", store=self.store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         with self.assertRaisesRegex(RuntimeError, "needs an HTTP client and an LLM"):
             lane.run(ctx, LaneIn(search_id="s", chips=WISH, question=QUESTION))

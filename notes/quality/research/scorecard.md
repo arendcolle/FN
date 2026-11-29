@@ -2,7 +2,7 @@
 
 ## TL;DR
 
-FN has no command that scores a result list. The existing tools each answer one narrow question. `fn-gold` runs the 28 gold questions as new searches and reports where each pick was lost. `cut_gate.py` checks the OpenAlex cut over stored searches. `/debug/stats` shows step times. Nothing counts doubles, card completeness or noise, and nothing compares two code versions. I proved that all three levels of re-run work on a copy of the database: re-score stored candidates (2.4 s for 29 searches), re-run resolve and rank from stored lane outputs (12 s), and replay whole searches with `FN_HTTP=replay FN_LLM=replay` (39 s for 28 searches, two replays identical). Replay of the newest live search does not work, because live mode stores no LLM answers. I wrote a working prototype that computes 20 metrics from the stored database, read-only, and gives a baseline. The baseline says the list is the problem, not the doubles. Gold recall at 20 is 3 of 99 picks, the top 20 is 68% OpenAlex-only, only 1.6% of top-20 cards are fully filled in, and a search keeps a median of 510 people. Doubles in the top 20 are 0. The proposal is one module, `src/fn/score.py`, with the command `fn-score`.
+Lionet has no command that scores a result list. The existing tools each answer one narrow question. `lionet-gold` runs the 28 gold questions as new searches and reports where each pick was lost. `cut_gate.py` checks the OpenAlex cut over stored searches. `/debug/stats` shows step times. Nothing counts doubles, card completeness or noise, and nothing compares two code versions. I proved that all three levels of re-run work on a copy of the database: re-score stored candidates (2.4 s for 29 searches), re-run resolve and rank from stored lane outputs (12 s), and replay whole searches with `LIONET_HTTP=replay LIONET_LLM=replay` (39 s for 28 searches, two replays identical). Replay of the newest live search does not work, because live mode stores no LLM answers. I wrote a working prototype that computes 20 metrics from the stored database, read-only, and gives a baseline. The baseline says the list is the problem, not the doubles. Gold recall at 20 is 3 of 99 picks, the top 20 is 68% OpenAlex-only, only 1.6% of top-20 cards are fully filled in, and a search keeps a median of 510 people. Doubles in the top 20 are 0. The proposal is one module, `src/lionet/score.py`, with the command `lionet-score`.
 
 ## Findings
 
@@ -10,18 +10,18 @@ FN has no command that scores a result list. The existing tools each answer one 
 
 | Tool | Measures | How it runs |
 | --- | --- | --- |
-| `src/fn/gold.py` (`fn-gold`) | For each of 28 gold questions: starts a real search, then labels each pick found (top 10 of its section), event page, no lane in slice or missed, with the step where it was lost. Writes `report.md` and `top5.csv` to `var/gold/<time>/`. | `uv run fn-gold [GS-02 ...]`. It builds a Worker on `settings.db_path`, so it writes new searches into whatever `FN_VAR` points at (`gold.py:356`). Modes come from `FN_LLM` and `FN_HTTP`. `var/gold` does not exist in the main var dir, so no report from the main checkout. |
+| `src/lionet/gold.py` (`lionet-gold`) | For each of 28 gold questions: starts a real search, then labels each pick found (top 10 of its section), event page, no lane in slice or missed, with the step where it was lost. Writes `report.md` and `top5.csv` to `var/gold/<time>/`. | `uv run lionet-gold [GS-02 ...]`. It builds a Worker on `settings.db_path`, so it writes new searches into whatever `LIONET_VAR` points at (`gold.py:356`). Modes come from `LIONET_LLM` and `LIONET_HTTP`. `var/gold` does not exist in the main var dir, so no report from the main checkout. |
 | `scripts/gold/cut_gate.py` | Over a database: total vs kept per search, picks that reach the ranker, picks in the first 50 and 100. Exits 1 under three limits. Today: 12 picks reach the ranker, 4 in the first 50, 6 in the first 100, median drop 55.8%, PASS. | `uv run python scripts/gold/cut_gate.py DB`. Opens the database read-only. It has its own copies of `name_key` and `group_key` (`cut_gate.py:16-21`, `contracts.py:68-74`), so the two can drift. |
 | `scripts/gold/probe_openalex.py` | One-off. Records OpenAlex responses for two cases and writes `reach.json`. | Needs a live key and calls. |
-| `src/fn/stats.py` and `/debug/stats`, `/debug/feedback` | Per step: runs, errors, median and slowest seconds, median cost and calls, over the newest 20 searches. Per search: seconds, cost, people, seconds to first person. Feedback: kept, cut, added, skipped per search and the lanes that found added people. | Web pages. The `events` table has 0 rows, so feedback shows nothing today. |
-| `net.py` | Not a measure. `FN_HTTP=live` calls out and writes `var/cache/<sha256(key)>.json`. `replay` serves that cache and raises `CacheMiss` on a miss (`net.py:119-130`). | The key is the URL for GET and `POST url + sorted body` for POST. |
+| `src/lionet/stats.py` and `/debug/stats`, `/debug/feedback` | Per step: runs, errors, median and slowest seconds, median cost and calls, over the newest 20 searches. Per search: seconds, cost, people, seconds to first person. Feedback: kept, cut, added, skipped per search and the lanes that found added people. | Web pages. The `events` table has 0 rows, so feedback shows nothing today. |
+| `net.py` | Not a measure. `LIONET_HTTP=live` calls out and writes `var/cache/<sha256(key)>.json`. `replay` serves that cache and raises `CacheMiss` on a miss (`net.py:119-130`). | The key is the URL for GET and `POST url + sorted body` for POST. |
 | `llm.py` | Not a measure. `live` calls the CLI and stores nothing but token counts and cost. `record` calls and writes `tests/fixtures/llm/<task>-<sha16>.json`. `replay` reads fixtures and raises `FixtureMissing`. `prefer` reads, else calls. | Fixture dir is `settings.root/tests/fixtures/llm` (`llm.py:186`). |
-| `worker.py` | Stamps each search with git sha, dirty flag, LLM mode and redacted settings. Runs `search.run` on one thread. | Used by the app, `fn-gold` and `fn.search`. |
+| `worker.py` | Stamps each search with git sha, dirty flag, LLM mode and redacted settings. Runs `search.run` on one thread. | Used by the app, `lionet-gold` and `lionet.search`. |
 
 Facts about the stored data:
 - `var/cache` has 569 files, 144 MB. `step_calls.response_path` is an absolute path to one of these files. 524 of 980 calls point into another worktree's cache (`fn-scope-new`), 20 into main, and all 545 HTTP paths exist today. Replay recomputes the path from the request, so `response_path` is a debug link, not a replay input.
 - All 412 LLM rows in `step_calls` have no `response_sha` and no `response_path`. A live search keeps no LLM answers.
-- The 29 stored searches: 28 ran on 2026-11-05 with `FN_LLM=replay` and cached HTTP, on an earlier commit (`36e3d7e`). Only the newest, `e4caaf4e`, ran live on current code. Step seconds are real only for that one: 257 s in total, web lane 230.6 s, OpenAlex lane 18.1 s, parse 6.9 s, rank 0.38 s.
+- The 29 stored searches: 28 ran on 2026-11-05 with `LIONET_LLM=replay` and cached HTTP, on an earlier commit (`36e3d7e`). Only the newest, `e4caaf4e`, ran live on current code. Step seconds are real only for that one: 257 s in total, web lane 230.6 s, OpenAlex lane 18.1 s, parse 6.9 s, rank 0.38 s.
 - The 354 `extract-*.json` fixtures are gitignored (`.gitignore`). They exist only in the `fn-scope-new` worktree. A fresh worktree has 30 parse fixtures and no extract fixtures. The same holds for `tests/fixtures/http/openalex/`.
 - Test suite: 411 tests, 21 s.
 
@@ -43,7 +43,7 @@ Why re-rank and replay differ from stored output on the older searches:
 
 Two traps found:
 - A missing LLM fixture degrades a lane silently. The scorecard run must fail when any step log holds `FixtureMissing` or any call has error "not in the response cache".
-- `fn-gold` and `fn.search` write into the database at `FN_VAR`. Run them in replay mode only against a clone.
+- `lionet-gold` and `lionet.search` write into the database at `LIONET_VAR`. Run them in replay mode only against a clone.
 
 ### 3. The scorecard
 
@@ -81,13 +81,13 @@ Limits of these numbers:
 #### Before and after from two worktrees
 
 ```
-export FN_VAR=var/score        # frozen, outside git
-uv run fn-score snapshot                                  # once: db backup, cache, fixtures
+export LIONET_VAR=var/score        # frozen, outside git
+uv run lionet-score snapshot                                  # once: db backup, cache, fixtures
 git worktree add ../score-base <main sha>
 git worktree add ../score-head <branch sha>
-(cd ../score-base && uv run fn-score run --mode replay --out /tmp/base.json)
-(cd ../score-head && uv run fn-score run --mode replay --out /tmp/head.json)
-uv run fn-score compare /tmp/base.json /tmp/head.json   # exit 1 on a regression
+(cd ../score-base && uv run lionet-score run --mode replay --out /tmp/base.json)
+(cd ../score-head && uv run lionet-score run --mode replay --out /tmp/head.json)
+uv run lionet-score compare /tmp/base.json /tmp/head.json   # exit 1 on a regression
 ```
 
 - Each run clones the snapshot database (an APFS clone, `cp -c`) into a temp file, runs, and deletes it. The cache is shared and read-only.
@@ -96,7 +96,7 @@ uv run fn-score compare /tmp/base.json /tmp/head.json   # exit 1 on a regression
 
 ### 4. Where it lives and how it is tested
 
-One module, one owner, `src/fn/score.py`, with the entry `fn-score` in `[project.scripts]` next to `fn-gold`. Responsibilities:
+One module, one owner, `src/lionet/score.py`, with the entry `lionet-score` in `[project.scripts]` next to `lionet-gold`. Responsibilities:
 
 | Responsibility | Owner |
 | --- | --- |
@@ -106,7 +106,7 @@ One module, one owner, `src/fn/score.py`, with the entry `fn-score` in `[project
 | Gold match and cases | `gold.match`, `gold.load_cases` |
 | Place area and distance | `geo.locate`, `geo.distance_km` |
 | Metric definitions, JSON, compare, verdict | `score.py` |
-| Why a pick was lost | `fn-gold` stays the diagnosis tool. It does not gate. |
+| Why a pick was lost | `lionet-gold` stays the diagnosis tool. It does not gate. |
 
 Tests, in `tests/test_score.py`, in the style of `test_gold.py` with `tests/helpers.make_db`:
 - A hand-built database with two searches checks each metric on known data, including recall at the edge (a pick at position 20 counts for K=20 and not at 21), a certain, a likely and a possible pair, and a card missing each field.
@@ -117,23 +117,23 @@ Tests, in `tests/test_score.py`, in the style of `test_gold.py` with `tests/help
 - Break test: add a duplicate card to the fixture and see the doubles count go up. This is the one check that fails when the logic breaks.
 
 Prototype (not product code), in `scratchpad/quality/scorecard/`:
-- `scorecard.py` has `run DB OUT [--cache DIR] [--since ISO]` and `compare A B`. It opens the database with `mode=ro` and `PRAGMA query_only`. Run it from a worktree with `uv run python`, so it imports that worktree's `fn`.
+- `scorecard.py` has `run DB OUT [--cache DIR] [--since ISO]` and `compare A B`. It opens the database with `mode=ro` and `PRAGMA query_only`. Run it from a worktree with `uv run python`, so it imports that worktree's `lionet`.
 - `out1/scorecard.json` and `out1/scorecard.md` are the baseline above. `rerank.py`, `replay_all.py` and `replay_sig.py` are the re-run experiments. The `explore_*.py` files are the probes for doubles and recoverable fields.
 
 ## Recommendations
 
-1. Build `src/fn/score.py` as designed above, with `snapshot`, `run --mode rescore|rerank|replay` and `compare`. Start from the prototype. Owner: `score.py`. Effort: about 1 day plus tests.
-2. Add `fixtures_dir` to `Settings` (`FN_FIXTURES`), default `root/tests/fixtures/llm`. A worktree pinned to a commit has no extract fixtures today. Owner: `config.py`, read by `llm.from_settings`.
-3. Make app searches run with `FN_LLM=record`, writing to the shared fixture dir, so every live search can be replayed later. Today live mode drops the answers. Owner: `llm.py`.
+1. Build `src/lionet/score.py` as designed above, with `snapshot`, `run --mode rescore|rerank|replay` and `compare`. Start from the prototype. Owner: `score.py`. Effort: about 1 day plus tests.
+2. Add `fixtures_dir` to `Settings` (`LIONET_FIXTURES`), default `root/tests/fixtures/llm`. A worktree pinned to a commit has no extract fixtures today. Owner: `config.py`, read by `llm.from_settings`.
+3. Make app searches run with `LIONET_LLM=record`, writing to the shared fixture dir, so every live search can be replayed later. Today live mode drops the answers. Owner: `llm.py`.
 4. Fail a replay run on `FixtureMissing` or `CacheMiss` instead of passing it as a quiet 12-versus-65 drop. Owner: `score.py` checks step logs and call errors. A lane that swallows these in a real replay is the web lane's behaviour to settle.
 5. Move the gitignored extract and OpenAlex fixtures out of one worktree into the shared snapshot dir. Deleting that worktree deletes the only copy. Owner: `score.py snapshot`.
-6. Once `fn-score` covers it, retire `scripts/gold/cut_gate.py`. It holds its own copy of `name_key` and `group_key`. Owner: `scripts/gold`. Not deleted by me.
+6. Once `lionet-score` covers it, retire `scripts/gold/cut_gate.py`. It holds its own copy of `name_key` and `group_key`. Owner: `scripts/gold`. Not deleted by me.
 7. Store each OpenAlex hit's matched works as a topic claim so a card can show why it matches, and the topic metric stops reading zero for OpenAlex. Owner: `lanes/openalex.py`.
 8. Treat the metrics as the target list: fewer people kept (median 510), recall at 20 above 3%, top-20 completeness above 1.6%. The list-size cut belongs to rank. The missing place and role belong to the lanes, not to resolve.
 
 ## Open decisions
 
 1. **Gate thresholds.** Proposal for the first version: fail on any rise in certain or likely doubles in the top 20, on a fall of gold picks found at 20, and on a fall of `complete_all5` over 0.02. Everything else reports only. The owner decides if recall may trade against list size.
-2. **Where the frozen snapshot lives.** Proposal: `var/score/` in the main checkout, outside git, shared by every worktree through `FN_VAR`. The fixtures hold real names, so it must not enter the public repo.
+2. **Where the frozen snapshot lives.** Proposal: `var/score/` in the main checkout, outside git, shared by every worktree through `LIONET_VAR`. The fixtures hold real names, so it must not enter the public repo.
 3. **Labels for doubles.** Staff `same` and `new` clicks write events, but the table is empty. The owner can label 20 or 30 pairs by hand to calibrate the doubles rules, or wait for events.
 4. **Gold set reach.** `reach.json` labels 9 of 99 picks. Labelling the rest would show which misses are lane faults and which are out of reach.

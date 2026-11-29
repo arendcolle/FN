@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "seeds"))
 import advisors
-from fn import seedload
+from lionet import seedload
 from tests.helpers import FIXTURES, make_db, make_settings
 
 PAGE = (FIXTURES / "seeds" / "advisors.html").read_text(encoding="utf-8")

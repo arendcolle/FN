@@ -2,11 +2,11 @@
 
 ## Goal
 
-FN cannot tell what kind of person a question asks for, whether the tie to Flanders is a must, or which words a record uses instead of the question's. Nine of 19 gold picks FN holds but never returns fail on vocabulary alone ("Founder & CEO" for "entrepreneurs"), and 3 more because parse made no chip from the kind of person (`research/held-not-returned.md`). The page reader cannot say "Belgian chocolatier" is a tie, nor what a person works on. This task changes both prompts and their contracts at once, because any prompt or schema change makes every recorded model answer miss once (`src/fn/llm.py:65-67`, the fixture key hashes the system prompt, the user turn, the schema and the model). Nothing reads the new fields yet, so stored searches rank as before. The parse call also writes the web queries (W2), so the parse prompt and its schema change once. Decisions R2, R3, R5, W2 and the lead's rulings in `design.md`.
+Lionet cannot tell what kind of person a question asks for, whether the tie to Flanders is a must, or which words a record uses instead of the question's. Nine of 19 gold picks Lionet holds but never returns fail on vocabulary alone ("Founder & CEO" for "entrepreneurs"), and 3 more because parse made no chip from the kind of person (`research/held-not-returned.md`). The page reader cannot say "Belgian chocolatier" is a tie, nor what a person works on. This task changes both prompts and their contracts at once, because any prompt or schema change makes every recorded model answer miss once (`src/lionet/llm.py:65-67`, the fixture key hashes the system prompt, the user turn, the schema and the model). Nothing reads the new fields yet, so stored searches rank as before. The parse call also writes the web queries (W2), so the parse prompt and its schema change once. Decisions R2, R3, R5, W2 and the lead's rulings in `design.md`.
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `Need = Literal["must", "nice"]`.
 - `Chip` (line 103) gains `need: Need = "must"`, `related: list[str] = []`, `research: bool | None = None`.
@@ -14,9 +14,9 @@ FN cannot tell what kind of person a question asks for, whether the tie to Fland
 - `Chips` (line 117) gains `roles: list[Chip] = []`, `tie: Chip | None = None`, `version: int = 1`, `queries: list[WebQuery] = []`. Above it, `class WebQuery(Model): text: str; lang: Literal["en", "nl"]`.
 - `Relation` (line 26) gains `"origin"`.
 - New `PageTopic(Model)`: `topic: str`, `quote: str`. `PageMention` (line 331) gains `topics: list[PageTopic] = []`. `Located` (line 343) gains `topics: list[tuple[str, Span]] = []`.
-- Leave `CONTRACTS_VERSION` at "2": the fields are additive and old payloads still validate, and a bump hides every old step in the trace (`src/fn/web/debug.py:256`).
+- Leave `CONTRACTS_VERSION` at "2": the fields are additive and old payloads still validate, and a bump hides every old step in the trace (`src/lionet/web/debug.py:256`).
 
-### `src/fn/prompts/parse.md`
+### `src/lionet/prompts/parse.md`
 
 Keep the text and add these fields after `ask`, word for word:
 
@@ -30,7 +30,7 @@ Keep the text and add these fields after `ask`, word for word:
 
 The span rules apply to role and tie chips too. Add "research is null on every chip but a role chip."
 
-### `src/fn/parse.py`
+### `src/lionet/parse.py`
 
 - `MAX_RELATED = 6` and `RELATED_SKIP = GENERIC_WORDS | {name_key(w) for w in "specialist specialists professional professionals individual individuals staff member members specialiste specialistes professionnel professionnels deskundige deskundigen vakman".split()}`.
 - `clean_related(chip: Chip) -> list[str]`: each entry on one line with single spaces, kept when it has a content word (`content_words`) not in `RELATED_SKIP`, when its `name_key` differs from the chip text's and from every kept entry's, and when its content words are not all among the chip's own; the first `MAX_RELATED`.
@@ -40,7 +40,7 @@ The span rules apply to role and tie chips too. Add "research is null on every c
 - `asks_researchers(chips: Chips) -> bool`: true for version 1 (research counts as asked), else true when any role chip has `research` true.
 - `wants_research(chips: Chips) -> bool`: `asks_researchers(chips)` or no role chip. This is the owner row "whether a question asks for research expertise" in `design.md`.
 
-### `src/fn/prompts/extract.md` and `src/fn/extract.py`
+### `src/lionet/prompts/extract.md` and `src/lionet/extract.py`
 
 - In the relation list (line 16) add `"origin" (the country or region the text says the person is from, such as "Belgian" in "Belgian chocolatier"; org is that word as the quote writes it)`.
 - After `relations`, add: `- topics: one entry per subject the text says the person works on, such as "wireless networks" in "professor of wireless networks". Each has topic, copied as the text writes it, and quote, the passage that states it, copied character for character, from the person's own quote or the lines right after it. Never a job title, an organisation or a place. Use an empty list when the text gives none.` Add "a topic" to the "Never invent" rule.
@@ -50,11 +50,11 @@ The span rules apply to role and tie chips too. Add "research is null on every c
 
 ### Readers that must treat an origin like a birthplace
 
-- `store.unlocated_places` (`src/fn/store.py:416`): `COALESCE(relation, '') NOT IN ('born_in', 'origin')`.
-- `evidence.places` (`src/fn/evidence.py:86`): an origin claim is never a place.
-- `present.place_of` (`src/fn/present.py:133`) leaves out origin claims; `present.what_of` (line 170) reads an origin claim as `Origin: {value}`, before its location branch. The value is the word as the quote writes it ("Belgian"), so the label reads right for an adjective or a country. UI-2 and UI-4 keep this wording.
+- `store.unlocated_places` (`src/lionet/store.py:416`): `COALESCE(relation, '') NOT IN ('born_in', 'origin')`.
+- `evidence.places` (`src/lionet/evidence.py:86`): an origin claim is never a place.
+- `present.place_of` (`src/lionet/present.py:133`) leaves out origin claims; `present.what_of` (line 170) reads an origin claim as `Origin: {value}`, before its location branch. The value is the word as the quote writes it ("Belgian"), so the label reads right for an adjective or a country. UI-2 and UI-4 keep this wording.
 
-### `src/fn/web/debug.py` `chips_from_form` (line 320)
+### `src/lionet/web/debug.py` `chips_from_form` (line 320)
 
 Edited chips keep the source's `roles`, `tie` and `version`; a kept topic text keeps its `need` and `related`. A form without a source gives version 1. Edited chips get `queries=[]`, because the model's queries describe the old chips.
 
@@ -78,7 +78,7 @@ An answer with no roles, no tie and no related words; a role span off by two cha
 ## What old data does
 
 - Stored chips load as version 1. Later tasks read version 1 through these predicates only: the tie is not a must, so nobody is cut for lacking one; research counts as asked; and the `web_topic` lane (Q-5) does not run, so a stored search keeps its people and replays without new calls. The ranker lets nobody back in from the old cut for version 1 (Q-4), so a stored search gains nobody either. Stored chips have no queries, and version 1 keeps today's web queries (Q-6a).
-- Old parse and extract answers in `tests/fixtures/llm`, `var/llm` and snapshots are never served again. `fn-score run --mode replay` skips parse (stored chips) but every extract chunk misses, so the web lane reads nobody and the run is degraded until the lead's paid re-read. `--mode rerank` and `--mode rescore` are unchanged.
+- Old parse and extract answers in `tests/fixtures/llm`, `var/llm` and snapshots are never served again. `lionet-score run --mode replay` skips parse (stored chips) but every extract chunk misses, so the web lane reads nobody and the run is degraded until the lead's paid re-read. `--mode rerank` and `--mode rescore` are unchanged.
 
 ## Merge order
 
@@ -86,7 +86,7 @@ Q-1 merges first of all tasks in both tracks, before any pages task that edits `
 
 ## Hand check
 
-`uv run python -m unittest` all green. `fn-score run <snapshot> --mode rerank --out <scratch>` gives the same aggregate as main. Then the lead (paid): `FN_VAR=<copy> FN_LLM=prefer FN_HTTP=prefer fn-gold <two dev case ids>` and reads the stored chips: roles, tie with need, at most 6 related words per chip.
+`uv run python -m unittest` all green. `lionet-score run <snapshot> --mode rerank --out <scratch>` gives the same aggregate as main. Then the lead (paid): `LIONET_VAR=<copy> LIONET_LLM=prefer LIONET_HTTP=prefer lionet-gold <two dev case ids>` and reads the stored chips: roles, tie with need, at most 6 related words per chip.
 
 ## Not doing
 

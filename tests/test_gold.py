@@ -8,8 +8,8 @@ from unittest import mock
 
 import httpx
 
-from fn import gold, net, orgs
-from fn.contracts import (
+from lionet import gold, net, orgs
+from lionet.contracts import (
     Candidate,
     CaseResult,
     ClaimDraft,
@@ -19,8 +19,8 @@ from fn.contracts import (
     PickResult,
     Source,
 )
-from fn.lanes import openalex, web
-from fn.worker import Worker
+from lionet.lanes import openalex, web
+from lionet.worker import Worker
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 from tests.test_openalex import route
 
@@ -351,7 +351,7 @@ class RunCaseTest(unittest.TestCase):
     def test_a_failed_search_misses_every_pick_at_the_failed_step(self):
         """When the parse step fails, each pick reports that step and the error instead of a lane trace."""
         llm = StubLLM(error=RuntimeError("claude is logged out"))
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             result = gold.run_case(self.worker(llm), self.case)
         self.assertEqual(result.status, "failed")
         goemans = result.picks[0]
@@ -408,7 +408,7 @@ class RunCaseTest(unittest.TestCase):
 
     def test_a_cut_pick_is_lost_at_the_rank_step_with_the_reason(self):
         """A pick the ranker cuts is not a candidate of the kept list; its dropped rank row names the reason."""
-        with mock.patch("fn.rank.cut_reason", return_value="no_belgian_evidence"):
+        with mock.patch("lionet.rank.cut_reason", return_value="no_belgian_evidence"):
             result = self.results(self.case)["Michel Goemans"]
         self.assertEqual((result.verdict, result.lost_step, result.lost_reason), ("missed", "rank", "no_belgian_evidence"))
 

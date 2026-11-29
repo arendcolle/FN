@@ -7,10 +7,10 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from fn import db, evidence
-from fn.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Org, Question, Search, Source
-from fn.store import Store
-from fn.worker import now
+from lionet import db, evidence
+from lionet.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Org, Question, Search, Source
+from lionet.store import Store
+from lionet.worker import now
 from tests.helpers import make_db, make_settings
 
 

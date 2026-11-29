@@ -5,8 +5,8 @@ from collections import Counter
 from datetime import UTC, date, datetime
 from unittest import mock
 
-from fn import evidence, geo, rank, resolve
-from fn.contracts import (
+from lionet import evidence, geo, rank, resolve
+from lionet.contracts import (
     Chip,
     Chips,
     Claim,
@@ -25,8 +25,8 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import StubHttp, load_seed_rows, make_db, make_settings, save_recorded_orgs
 
 FETCHED = datetime(2026, 11, 3, tzinfo=UTC)
@@ -194,7 +194,7 @@ class BelgianListTest(unittest.TestCase):
         save_recorded_orgs(store, settings)
         load_seed_rows(self, store, "kvab", "Ada Example", 2011)
         ctx = StepContext(search_id="s", store=store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         person_id = store.person_ids_by_identifier("seed", ["kvab|ada-example|2011|"]).popitem()[1]
         lane = LaneOut(lane="seeds", query="q", total_seen=1, hits=[
             LaneHit(person_id=person_id, name_key="ada example", lane="seeds", rank=7, score=1.0, matched_on="KVAB")])
@@ -623,7 +623,7 @@ class CardRecordsTest(unittest.TestCase):
         entry = Entry(name_key="ann example", person_ids=ids, hit_person_ids=ids[:1], card_person_ids=ids[:2],
                       lane_ranks={"openalex": 1})
         ctx = StepContext(search_id="s", store=store, llm=None, http=StubHttp(), now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         (candidate,) = rank.run(ctx, RankIn(entries=[entry], chips=Chips())).candidates
         (part,) = [p for p in candidate.score_parts if p.feature == "belgian_years"]
         self.assertEqual((part.detail.split(";")[0], candidate.cut_reason, candidate.group),
@@ -649,7 +649,7 @@ class CardRecordsTest(unittest.TestCase):
         store.create_search(Search(id="first", created_at=datetime(2026, 11, 5, tzinfo=UTC), **stamp))
         store.create_search(Search(id="again", created_at=datetime(2031, 1, 1, tzinfo=UTC), rerun_of="first", **stamp))
         ctx = StepContext(search_id="again", store=store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         entry = Entry(name_key="ann example", person_ids=[person.id], lane_ranks={"openalex": 1})
         with mock.patch.object(evidence, "of", wraps=evidence.of) as of:
             rank.run(ctx, RankIn(entries=[entry], chips=Chips()))
@@ -732,7 +732,7 @@ class VerdictTest(unittest.TestCase):
         store = make_db(self)
         person = store.resolve_person([Identifier(scheme="openalex", value="A1")], "Ann Example")
         ctx = StepContext(search_id="s", store=store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=make_settings(self))
+                          log=logging.getLogger("lionet.step"), settings=make_settings(self))
         with mock.patch.object(rank, "fuse", return_value=[]) as fuse:
             rank.run(ctx, RankIn(entries=[Entry(name_key="a", person_ids=[person.id], lane_ranks={"openalex": 1})], chips=Chips(),
                                  verdicts={person.id: "no"}))
@@ -963,7 +963,7 @@ class AgeOrderTest(unittest.TestCase):
                          ["active", "emeritus"])
 
     def test_46_years_back_with_two_openalex_years_since_2021_stays_and_with_a_read_date_role_alone_moves(self):
-        """Two recent OpenAlex years make a 1980 first record current; a role dated when FN read the page does not."""
+        """Two recent OpenAlex years make a 1980 first record current; a role dated when Lionet read the page does not."""
         busy = aged(found(**self.HERE), fact("c1", "affiliation", "affiliated_with", years=(1980, 2022, 2024)))
         read = aged(found(**self.HERE), fact("c1", "affiliation", "affiliated_with", years=(1980,)),
                     fact("c2", "role", stamp="2026-11-16", method="read_date"))

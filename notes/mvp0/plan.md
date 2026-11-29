@@ -1,4 +1,4 @@
-# Build the first FN slice
+# Build the first Lionet slice
 
 2026-10-30 · build plan for `notes/mvp0/architecture.md` (version 2.1), revised after the Opus plan review
 
@@ -7,30 +7,30 @@
 ## Done check
 
 1. `uv run python -m unittest` passes with no skips.
-2. `uv run fn-seed` loads 4,940 seed people; a second run changes nothing (`conn.total_changes == 0`).
-3. `FN_LLM=record uv run fn-gold GS-02 GS-10` (live OpenAlex, cache written) ranks in the top 10 of their section the 4 picks that `data/gold/reach.json` marks reachable from the question's own chips, misses at most one of them, and names a step and reason for every miss. Then `FN_LLM=record uv run fn-gold` runs all 28 cases.
-4. `FN_LLM=replay FN_HTTP=replay uv run fn-gold GS-02 GS-10` gives the same per-pick rows (pick, found, section, rank, tie, lost at) without network access. Timestamps, search ids and costs are left out of the comparison.
-5. Headless Playwright screenshots (`uv run --with playwright`, not a project dependency) of `/`, the GS-02 results page, its map and its debug page. A forced failure, `FN_HTTP=replay` with an empty cache, shows the OpenAlex step's traceback on the debug page. A seed person renamed `<img src=x onerror=alert(1)>` in a test database shows as text in the map popup.
+2. `uv run lionet-seed` loads 4,940 seed people; a second run changes nothing (`conn.total_changes == 0`).
+3. `LIONET_LLM=record uv run lionet-gold GS-02 GS-10` (live OpenAlex, cache written) ranks in the top 10 of their section the 4 picks that `data/gold/reach.json` marks reachable from the question's own chips, misses at most one of them, and names a step and reason for every miss. Then `LIONET_LLM=record uv run lionet-gold` runs all 28 cases.
+4. `LIONET_LLM=replay LIONET_HTTP=replay uv run lionet-gold GS-02 GS-10` gives the same per-pick rows (pick, found, section, rank, tie, lost at) without network access. Timestamps, search ids and costs are left out of the comparison.
+5. Headless Playwright screenshots (`uv run --with playwright`, not a project dependency) of `/`, the GS-02 results page, its map and its debug page. A forced failure, `LIONET_HTTP=replay` with an empty cache, shows the OpenAlex step's traceback on the debug page. A seed person renamed `<img src=x onerror=alert(1)>` in a test database shows as text in the map popup.
 
 ## File map
 
 | File | Responsibility | Task |
 | --- | --- | --- |
 | `pyproject.toml`, `uv.lock`, `.python-version` | uv project, src layout, scripts, `[tool.uv] python-preference = "only-managed"`, Python 3.13; deps fastapi, uvicorn, httpx, pydantic | 1a |
-| `src/fn/contracts.py` | every model and Literal, ClaimDraft validator, normalize(), CONTRACTS_VERSION, the `HttpClient` protocol | 1a |
-| `src/fn/config.py` | Settings from env; keys from the Keychain (`security find-generic-password`) when the env var is unset | 1a |
-| `src/fn/db.py`, `src/fn/migrations/001_init.sql` | connections and the full schema | 1a |
-| `src/fn/store.py` | all SQL | 1a, grows in 2 and 3 |
-| `src/fn/steps.py`, `src/fn/worker.py`, `src/fn/search.py` | runner, recorder, redaction, logging, lifecycle, step order | 1a |
-| `src/fn/llm.py`, `src/fn/prompts/parse.md`, `src/fn/parse.py` | Claude CLI, fixtures, parse step | 1b |
-| `src/fn/web/app.py`, `src/fn/web/html.py`, `src/fn/web/static/fn.css` | pages, middleware, error pages | 1c, grows in 2, 3, 4 |
+| `src/lionet/contracts.py` | every model and Literal, ClaimDraft validator, normalize(), CONTRACTS_VERSION, the `HttpClient` protocol | 1a |
+| `src/lionet/config.py` | Settings from env; keys from the Keychain (`security find-generic-password`) when the env var is unset | 1a |
+| `src/lionet/db.py`, `src/lionet/migrations/001_init.sql` | connections and the full schema | 1a |
+| `src/lionet/store.py` | all SQL | 1a, grows in 2 and 3 |
+| `src/lionet/steps.py`, `src/lionet/worker.py`, `src/lionet/search.py` | runner, recorder, redaction, logging, lifecycle, step order | 1a |
+| `src/lionet/llm.py`, `src/lionet/prompts/parse.md`, `src/lionet/parse.py` | Claude CLI, fixtures, parse step | 1b |
+| `src/lionet/web/app.py`, `src/lionet/web/html.py`, `src/lionet/web/static/lionet.css` | pages, middleware, error pages | 1c, grows in 2, 3, 4 |
 | `data/gold/reach.json`, `tests/fixtures/http/openalex/` | recorded OpenAlex responses for the 9 GS-02 and GS-10 picks; which lane can reach each | 0 |
-| `src/fn/seedload.py`, `data/ties.csv`, `src/fn/ties.py` | seed loading with the mapping table, tie rules | 2 |
-| `src/fn/lanes/__init__.py`, `src/fn/lanes/seeds.py` | lane protocol, seed lane | 2 |
-| `src/fn/resolve.py`, `src/fn/rank.py` | entries per name, flags, fused ranking | 2 |
-| `src/fn/net.py`, `src/fn/lanes/openalex.py`, `src/fn/geo.py` | outbound HTTP, OpenAlex lane, place lookup | 3 |
-| `src/fn/web/static/maplibre-gl.*`, `positron.json`, `map.js` | map | 4 |
-| `src/fn/gold.py` | gold runner | 5 |
+| `src/lionet/seedload.py`, `data/ties.csv`, `src/lionet/ties.py` | seed loading with the mapping table, tie rules | 2 |
+| `src/lionet/lanes/__init__.py`, `src/lionet/lanes/seeds.py` | lane protocol, seed lane | 2 |
+| `src/lionet/resolve.py`, `src/lionet/rank.py` | entries per name, flags, fused ranking | 2 |
+| `src/lionet/net.py`, `src/lionet/lanes/openalex.py`, `src/lionet/geo.py` | outbound HTTP, OpenAlex lane, place lookup | 3 |
+| `src/lionet/web/static/maplibre-gl.*`, `positron.json`, `map.js` | map | 4 |
+| `src/lionet/gold.py` | gold runner | 5 |
 
 ## Page ownership
 
@@ -50,30 +50,30 @@
 
 ### Task 1a: steps run and are recorded
 
-- **Builds:** project setup, contracts (complete), config, db and migration, store for searches, steps, payloads, calls and request errors, steps.py, worker.py, search.py running only the parse step, a `python -m fn.search "question"` entry that runs one search in the foreground. The parse step uses a FixtureLLM stub defined in the test.
+- **Builds:** project setup, contracts (complete), config, db and migration, store for searches, steps, payloads, calls and request errors, steps.py, worker.py, search.py running only the parse step, a `python -m lionet.search "question"` entry that runs one search in the foreground. The parse step uses a FixtureLLM stub defined in the test.
 - **Provides:** `run_step(ctx, name, fn, inp) -> out`, `StepContext`, `HttpClient` protocol, `store.create_search`, `store.get_search`, `store.list_steps`, `worker.submit(search_id)`, `worker.sweep()`.
 - **Tests (`python -m unittest tests.test_steps tests.test_worker tests.test_db`):** a failing step stores status error and a traceback, and the search ends failed; a step row exists with status running while the step runs; redaction removes a secret value from payload, traceback, error message and log line; the sweep marks running searches interrupted; an exception outside any step still marks the search failed; migrate() twice is a no-op; FTS5 with the chosen tokenizer exists.
-- **Hand check:** `uv run python -m fn.search "test"` with a stub, then `sqlite3 var/fn.sqlite3 "select step, status from step_runs"`.
+- **Hand check:** `uv run python -m lionet.search "test"` with a stub, then `sqlite3 var/lionet.sqlite3 "select step, status from step_runs"`.
 
 ### Task 1b: the Claude CLI parses a question
 
 - **Uses:** 1a.
 - **Builds:** llm.py (ClaudeCli and FixtureLLM with live, record and replay), `prompts/parse.md`, parse.py and its span check.
 - **Provides:** `StructuredLLM.structured(task, data, schema) -> LLMResult[T]`, `parse.run(ctx, ParseIn) -> ParseOut`.
-- **Tests (`tests.test_llm tests.test_parse`):** replay raises on a missing fixture and names the key; ClaudeCli refuses to run under `FN_ENV=test`; the argv built for a prompt that starts with `--` holds no prompt text, which goes to stdin; a CLI result with `is_error` raises `LLMCallError` with stderr; parse rejects a span that is not in the question and keeps edited chips without spans.
-- **Hand check:** one live parse with `FN_LLM=record`; the fixture file appears and the step shows its cost.
+- **Tests (`tests.test_llm tests.test_parse`):** replay raises on a missing fixture and names the key; ClaudeCli refuses to run under `LIONET_ENV=test`; the argv built for a prompt that starts with `--` holds no prompt text, which goes to stdin; a CLI result with `is_error` raises `LLMCallError` with stderr; parse rejects a span that is not in the question and keeps edited chips without spans.
+- **Hand check:** one live parse with `LIONET_LLM=record`; the fixture file appears and the step shows its cost.
 
 ### Task 1c: the pages and the debug view
 
 - **Uses:** 1a and 1b.
-- **Builds:** html.py, app.py with the routes in the page table, TrustedHostMiddleware, the Origin and Sec-Fetch-Site check, security headers, the exception handlers that store request errors, form parsing with `parse_qs`, logging setup, `fn-serve` (which refuses a host other than 127.0.0.1 or ::1).
+- **Builds:** html.py, app.py with the routes in the page table, TrustedHostMiddleware, the Origin and Sec-Fetch-Site check, security headers, the exception handlers that store request errors, form parsing with `parse_qs`, logging setup, `lionet-serve` (which refuses a host other than 127.0.0.1 or ::1).
 - **Tests (`tests.test_web`, TestClient with `base_url="http://127.0.0.1"`):** every page in the table renders `<script>` and `javascript:` inputs escaped; a foreign Host is refused; a cross-site POST is refused; an empty question and a 1,001-character question are refused with a message and create no search; an unhandled route error is stored and shows its traceback; the debug page lists a failed step's traceback.
-- **Hand check:** `uv run fn-serve`, ask "Who knows offshore wind near Boston?", see chips; open the debug page and the parse step's call, cost and payloads.
+- **Hand check:** `uv run lionet-serve`, ask "Who knows offshore wind near Boston?", see chips; open the debug page and the parse step's call, cost and payloads.
 
 ### Task 2: the seed lane returns sourced cards
 
 - **Uses:** 1a to 1c.
-- **Builds:** seedload.py with a mapping table (seed relation home to `affiliated_with`, host to `hosted_by`, employer to `works_at`, member_of to `member_of`; seed date methods to `DateMethod`; a null year falls back to `source_date`), `fn-seed`, `store.resolve_person`, source and claim upserts through ClaimDraft, `data/ties.csv` and ties.py, the Lane protocol, lanes/seeds.py, resolve.py with Entries per name_key, rank.py with RRF over entries, the tie, resolve, rank and save steps, the cards, `/sources/{id}` and the trace page.
+- **Builds:** seedload.py with a mapping table (seed relation home to `affiliated_with`, host to `hosted_by`, employer to `works_at`, member_of to `member_of`; seed date methods to `DateMethod`; a null year falls back to `source_date`), `lionet-seed`, `store.resolve_person`, source and claim upserts through ClaimDraft, `data/ties.csv` and ties.py, the Lane protocol, lanes/seeds.py, resolve.py with Entries per name_key, rank.py with RRF over entries, the tie, resolve, rank and save steps, the cards, `/sources/{id}` and the trace page.
 - **Provides:** `Lane.run(ctx, LaneIn) -> LaneOut`, `ties.label(claims) -> TieLabel`, `store.upsert_source`, `store.upsert_claim(draft)`.
 - **Tests (`tests.test_seedload tests.test_seeds_lane tests.test_ties tests.test_resolve tests.test_rank`):**
   - `fts_query` on `e-health`, `C++`, `"6G"`, `AND OR NOT`, an empty chip and Dutch accents raises nothing and matches;
@@ -90,7 +90,7 @@
 ### Task 3: OpenAlex finds new people, and misses can be traced
 
 - **Uses:** 0 to 2.
-- **Builds:** net.py (Authorization header, timeouts, size cap, recording, cache written in live mode, `FN_HTTP=replay`), the OpenAlex lane with both queries and batched author fetches, geo.py with a cities15000 extract fetched through net.py and a small committed test extract, location claims from institution geo, `considered` lists shown on the trace page.
+- **Builds:** net.py (Authorization header, timeouts, size cap, recording, cache written in live mode, `LIONET_HTTP=replay`), the OpenAlex lane with both queries and batched author fetches, geo.py with a cities15000 extract fetched through net.py and a small committed test extract, location claims from institution geo, `considered` lists shown on the trace page.
 - **Provides:** `net.Client.get(url, params) -> httpx.Response`.
 - **Tests (`tests.test_net tests.test_openalex tests.test_geo`, responses from task 0's fixtures through `httpx.MockTransport`):** the key never appears in a recorded call, payload or log; a 429 with Retry-After over 30 s fails the step and names the wait; replay raises on a cache miss; the recorded Baeyens record (empty last known institutions) becomes one person with an IMEC affiliation claim and place unknown; the recorded Janjevic record gives a ULB claim and a Cambridge location claim, with quotes at their offsets; an author with no Belgian affiliation appears in `considered` with that reason; "New York and New Jersey" resolves to coordinates with a radius.
 - **Hand check:** ask the GS-02 question; see the reachable picks from reach.json; open the trace page for a missed pick and read where it was lost.
@@ -105,7 +105,7 @@
 ### Task 5: the gold runner
 
 - **Uses:** 0 to 4.
-- **Builds:** gold.py and `fn-gold`, reading reach.json for "no lane in slice"; the report and `top5.csv`; dev and held-out split; network and new recall apart; tie agreement.
+- **Builds:** gold.py and `lionet-gold`, reading reach.json for "no lane in slice"; the report and `top5.csv`; dev and held-out split; network and new recall apart; tie agreement.
 - **Tests (`tests.test_gold`):** matching by identifier and by name key; found means top 10 of its section; a reachable pick missing from every lane is labelled with the step and reason from the trace; an unreachable pick is labelled "no lane in slice".
 - **Hand check:** the done check runs 3 and 4.
 

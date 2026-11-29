@@ -6,7 +6,7 @@ On "Belgian scientists in the Washington D.C. area" the place parsed as a wish a
 
 ## What to build
 
-### `src/fn/prompts/parse.md`
+### `src/lionet/prompts/parse.md`
 
 On line 13 the sentence `A place is "must" only when the question says the people must be based or live there, else "nice".` becomes, word for word:
 
@@ -16,16 +16,16 @@ A place is "must" when it says where the people are ("scientists in the Washingt
 
 `When unsure, use "nice".` stays after it.
 
-### `src/fn/parse.py`
+### `src/lionet/parse.py`
 
 `place_must(chips: Chips) -> bool` beside `tie_must` (line 90): `chips.version >= 2 and chips.place is not None and chips.place.need == "must"`.
 
-### `src/fn/contracts.py`, `store.py`, migration
+### `src/lionet/contracts.py`, `store.py`, migration
 
 - `CutReason` (line 53) gains `"over_cap"`. New `Aside = Literal["outside", "abroad", "unfit"]`. `Candidate` (line 431) gains `aside: Aside | None = None`. `ResultsView` (line 562) gains `matched: int = 0`.
-- `src/fn/migrations/013_candidate_aside.sql`: `ALTER TABLE candidates ADD COLUMN aside TEXT;`. `save_candidates` (line 567) writes it, `list_candidates` reads it.
+- `src/lionet/migrations/013_candidate_aside.sql`: `ALTER TABLE candidates ADD COLUMN aside TEXT;`. `save_candidates` (line 567) writes it, `list_candidates` reads it.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `FITS_MUST = ("inside", "none")`, `ASIDES = (None, "outside", "abroad", "unfit")`, `HEADING_CAP = 50`, `CAPPED = (3, 4)`.
 - `tier` (line 185), N4: with `parse.place_must`, `fits` reads `FITS_MUST`, so an unknown place falls to tier 2 or 4, same heading.
@@ -35,7 +35,7 @@ A place is "must" when it says where the people are ("scientists in the Washingt
 - `Row` (line 274) gains `aside`, set in the `fuse` loop. `fuse` is the only caller of `tier` and `order_key`.
 - `fuse` (line 318), after `exempt` and `no_tie`: stable-sort rows by `0 if r.reason else ASIDES.index(r.aside)`; `spots` leaves out aside rows, so `capped` never moves anyone past them; `over_cap(kept, question) -> set[int]` gives, on version-2 chips, the people past the first `HEADING_CAP` of each heading in `CAPPED` (`r.key[1]`), cut `"over_cap"`. The Candidate gets `aside=None if r.reason else r.aside`. `over_cap` runs after `capped`, on the `spots` list without aside rows. `exempt` picks its 20 slots before aside applies, so a person set aside can hold one; N2 reads that way.
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 - `ASIDE_HEADINGS = {"outside": "Outside the area asked for", "abroad": "Outside the US", "unfit": "Work does not match the question"}`, `UNFIT_LINE = "The fit check says this work does not match the question"`.
 - `heading_of` (line 573) returns the aside heading, so `results_headings` lists the groups after the open headings.
@@ -44,7 +44,7 @@ A place is "must" when it says where the people are ("scientists in the Washingt
 - `card_view` (line 668): an outside or abroad card's reason line is `place_reason`, else today's; an unfit card's second line is `UNFIT_LINE`.
 - `results` (line 704): `network`, `new`, `matched` and `not_on_map` all count the same people, the open list (`is_open`) without skipped people, which the map reads. So `matched` holds open network people, people without a tier and headings 1 to 3. `total` and `order` keep everyone. `is_open` reads no chips version, so a version-1 page also drops its heading-4 people from the map and the count; its order stays. That is intended.
 
-### `src/fn/web/staff.py`, `notes/e2e/design-system/STRINGS.md`
+### `src/lionet/web/staff.py`, `notes/e2e/design-system/STRINGS.md`
 
 `person_cards` (line 177) passes `found.matched` to `count_line`; the map flag becomes `found.matched > found.not_on_map`. STRINGS.md line 39 adds the three group headings; the count covers the open network people and headings 1 to 3.
 
@@ -86,9 +86,9 @@ The re-key renames files matching today's key and keeps their bytes, so the JSON
 uv run python - var/llm <<'EOF'
 import json, subprocess, sys
 from pathlib import Path
-from fn import llm
-from fn.contracts import Chips
-old = subprocess.run(["git", "show", "main:src/fn/prompts/parse.md"], capture_output=True, text=True, check=True).stdout
+from lionet import llm
+from lionet.contracts import Chips
+old = subprocess.run(["git", "show", "main:src/lionet/prompts/parse.md"], capture_output=True, text=True, check=True).stdout
 key = lambda system, user: "parse-" + llm.prompt_sha(system, user, llm.schema_json(Chips), llm.MODEL)[:16]
 for path in sorted(Path(sys.argv[1]).glob("parse-*.json")):
     user = json.loads(path.read_text())["prompt"]
@@ -100,7 +100,7 @@ EOF
 
 ## Hand check
 
-`uv run python -m unittest` all green. Copy the owner's data to `$A` and `$B` (`sqlite3 var/fn.sqlite3 ".backup $A/fn.sqlite3"`, `cp -R var/cache $A/`). With `FN_HTTP=replay FN_LLM=replay`, run `FN_VAR=$A uv run fn-rerank --all` from a worktree pinned to main (`git worktree add --detach $WA f9965da`) and `FN_VAR=$B ...` from the worktree. Version-1 candidate rows differing in section, rank, cut reason or tier: 0. On `$B`, set the Washington place need to "must" (`store.set_search_chips`), run `search.refinish`: five inside people lead the new section, the sixth stands in the network section, nobody open is outside or abroad.
+`uv run python -m unittest` all green. Copy the owner's data to `$A` and `$B` (`sqlite3 var/lionet.sqlite3 ".backup $A/lionet.sqlite3"`, `cp -R var/cache $A/`). With `LIONET_HTTP=replay LIONET_LLM=replay`, run `LIONET_VAR=$A uv run lionet-rerank --all` from a worktree pinned to main (`git worktree add --detach $WA f9965da`) and `LIONET_VAR=$B ...` from the worktree. Version-1 candidate rows differing in section, rank, cut reason or tier: 0. On `$B`, set the Washington place need to "must" (`store.set_search_chips`), run `search.refinish`: five inside people lead the new section, the sixth stands in the network section, nobody open is outside or abroad.
 
 ## Not doing
 

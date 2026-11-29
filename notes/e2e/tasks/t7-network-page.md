@@ -2,7 +2,7 @@
 
 Branch `feat/network-page`. After this task `/people` lists the network beside a map, the home page shows the network under the search box, every search has a page in "All searches", and a dot on any map opens a popup.
 
-Read first: [design.md](../design.md) "Pages"; [panel-records.md](../panel-records.md) record D8; the plan's ["T7 provides"](../plan.md#t7-provides); the design system parts ResultsLayout, NetworkRow, FilterBar, SectionHeading, MapMarker, Notice, RecentSearches, ShowMore and Header; the mockups `page-home.html`, `page-home-empty.html`, `page-network.html`, `page-network-filtered-empty.html` and `page-searches.html`; and `src/fn/present.py`, `src/fn/web/staff.py`, `src/fn/web/parts.py` and `src/fn/web/static/map.js` as they are now.
+Read first: [design.md](../design.md) "Pages"; [panel-records.md](../panel-records.md) record D8; the plan's ["T7 provides"](../plan.md#t7-provides); the design system parts ResultsLayout, NetworkRow, FilterBar, SectionHeading, MapMarker, Notice, RecentSearches, ShowMore and Header; the mockups `page-home.html`, `page-home-empty.html`, `page-network.html`, `page-network-filtered-empty.html` and `page-searches.html`; and `src/lionet/present.py`, `src/lionet/web/staff.py`, `src/lionet/web/parts.py` and `src/lionet/web/static/map.js` as they are now.
 
 ## What changes
 
@@ -24,7 +24,7 @@ Measure on a throwaway copy of the owner's database with 1,000 people added to t
   - No people at all: the empty-network Notice. A filter that matches nobody: "0 people", Clear all and the "Nobody matches" Notice. Both hide the map.
   - The Import and Export links are added by the import and export task, with their routes. Leave them out.
 - `GET /api/people/geo`: the same query as `/people`, without the limit, through `present.geo`.
-- `GET /`: the search box, then the three newest searches with the link "All searches" when there are more than three, then the network block: the same heading, filter, count line, rows and map as `/people`, built by the same function, with the filter form's action `/people`. Home scrolls as one page while its map sticks (`fn-results--page`).
+- `GET /`: the search box, then the three newest searches with the link "All searches" when there are more than three, then the network block: the same heading, filter, count line, rows and map as `/people`, built by the same function, with the filter form's action `/people`. Home scrolls as one page while its map sticks (`lionet-results--page`).
 - `GET /searches`: every search of kind `search`, newest first, as RecentSearches rows under "All searches 29".
 - The header has two links, Search and Network, on every staff page. Network is current on `/people`.
 - Each list page puts `rows`, `total` and whether a filter is on in `request.state.facts` (a dict) for the request log.

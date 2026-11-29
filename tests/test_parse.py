@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from fn import llm, parse
-from fn.contracts import Chip, Chips, LLMResult, ParseIn, Place, Span, WebQuery
-from fn.llm import FixtureLLM, LLMCallError
-from fn.worker import Worker
+from lionet import llm, parse
+from lionet.contracts import Chip, Chips, LLMResult, ParseIn, Place, Span, WebQuery
+from lionet.llm import FixtureLLM, LLMCallError
+from lionet.worker import Worker
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 FIXTURES = Path(__file__).parent / "fixtures" / "llm"
@@ -145,7 +145,7 @@ class ParseTest(unittest.TestCase):
         """A parsed chip whose text stands nowhere is dropped and logged; the other chips stay; the search ends done."""
         llm = StubLLM({"topics": [{"text": "machine learning", "span": {"start": 10, "end": 26}, "origin": "parsed"},
                                   {"text": "AI", "span": {"start": 10, "end": 12}, "origin": "parsed"}]})
-        with self.assertLogs("fn.parse", "WARNING") as logs:
+        with self.assertLogs("lionet.parse", "WARNING") as logs:
             search = self.search_with(llm, "Who knows AI?")
         self.assertEqual((search.status, [c.text for c in search.chips.topics]), ("done", ["AI"]))
         self.assertIn("chip 'machine learning' is not in the question; dropped", logs.output[0])
@@ -155,14 +155,14 @@ class ParseTest(unittest.TestCase):
         llm = StubLLM({"topics": [{"text": "solar", "origin": "parsed"}],
                        "tie": {"text": "Flemish", "span": {"start": 0, "end": 7}, "origin": "parsed"},
                        "place": {"text": "Boston", "span": {"start": 0, "end": 6}, "origin": "parsed"}})
-        with self.assertLogs("fn.parse", "WARNING"):
+        with self.assertLogs("lionet.parse", "WARNING"):
             search = self.search_with(llm, "Who knows wind?")
         self.assertEqual((search.status, search.chips.topics, search.chips.tie, search.chips.place), ("done", [], None, None))
 
     def test_model_answer_claiming_an_edited_chip_fails_the_step(self):
         """A model answer whose chip says origin edited is rejected, even with a correct span."""
         llm = StubLLM({"topics": [{"text": "wind", "span": {"start": 10, "end": 14}, "origin": "edited"}]})
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             search = self.search_with(llm, "Who knows wind?")
         self.assertEqual(search.status, "failed")
 
@@ -238,7 +238,7 @@ class ParseTest(unittest.TestCase):
         seven = StubLLM({"queries": [{"text": f"wind {i}", "lang": "nl"} for i in range(7)]})
         self.assertEqual(len(self.search_with(seven, "Who knows wind?").chips.queries), 7)
         bad = StubLLM({"queries": [{"text": "wind", "lang": "fr"}]})
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             self.assertEqual(self.search_with(bad, "Who knows wind?").status, "failed")
 
     def test_recorded_english_and_dutch_questions_parse_with_checked_spans(self):
@@ -315,14 +315,14 @@ class ReaskTest(unittest.TestCase):
         for second in ({}, {"topics": [part(SLIP, "politics")]}):
             self.assertEqual(self.ask(SLIP, ONE, second), (first, 2))
         dropped = {"topics": [{"text": "wind", "span": {"start": 0, "end": 4}, "origin": "parsed"}]}
-        with self.assertLogs("fn.parse", "WARNING"):
+        with self.assertLogs("lionet.parse", "WARNING"):
             self.assertEqual(self.ask(SLIP, ONE, dropped), (first, 2))
 
     def test_a_second_ask_that_raises_keeps_the_first_and_logs_one_line(self):
         """A failed call, an answer that breaks the schema or one claiming an edited chip leaves the first reading."""
         edited = {"topics": [{**part(SLIP, "federal politics"), "origin": "edited"}]}
         for second in (LLMCallError("down", 1, "", 5), {"topics": "federal politics"}, edited):
-            with self.subTest(second=second), self.assertLogs("fn.parse", "WARNING") as logs:
+            with self.subTest(second=second), self.assertLogs("lionet.parse", "WARNING") as logs:
                 chips, calls = self.ask(SLIP, ONE, second)
                 self.assertEqual(([c.text for c in chips.topics], calls, len(logs.records)), (["federal politics"], 2, 1))
 
@@ -336,7 +336,7 @@ class ReaskTest(unittest.TestCase):
 
     def test_a_replayed_thin_question_gives_the_same_chips(self):
         """Replaying a recorded thin answer serves it to both asks, keeps the first reading and records two llm calls."""
-        directory = Path(tempfile.mkdtemp(prefix="fn-fix-"))
+        directory = Path(tempfile.mkdtemp(prefix="lionet-fix-"))
         self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
         settings = make_settings(self)
         store = make_db(self, settings)

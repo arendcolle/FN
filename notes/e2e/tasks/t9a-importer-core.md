@@ -1,8 +1,8 @@
 # Task T9a: the import core, with no pages
 
-Branch `feat/importer-core`. After this task FN can take the bytes of a CSV file, say what it would do with every row, and on confirm put the people in the network. The upload page and the preview page come in a later task and call the three functions this one provides.
+Branch `feat/importer-core`. After this task Lionet can take the bytes of a CSV file, say what it would do with every row, and on confirm put the people in the network. The upload page and the preview page come in a later task and call the three functions this one provides.
 
-Read first: [design.md](../design.md) "Imports", "Claims" and "Events"; the plan's ["T9 provides"](../plan.md#t9-provides) and its table of inputs a real user will send; `research/store.md`; `src/fn/network.py`; `src/fn/orgjob.py` for how a job with steps runs; and the import strings in `notes/e2e/design-system/STRINGS.md`.
+Read first: [design.md](../design.md) "Imports", "Claims" and "Events"; the plan's ["T9 provides"](../plan.md#t9-provides) and its table of inputs a real user will send; `research/store.md`; `src/lionet/network.py`; `src/lionet/orgjob.py` for how a job with steps runs; and the import strings in `notes/e2e/design-system/STRINGS.md`.
 
 ## What the import does
 
@@ -20,7 +20,7 @@ The expected columns are `name` (required), `email`, `phone`, `organization`, `r
 | Row | Outcome | What confirm does |
 | --- | --- | --- |
 | Every cell empty | not counted | nothing |
-| No name | `skipped`, "Row 14 has no name, so FN skips it." | nothing |
+| No name | `skipped`, "Row 14 has no name, so Lionet skips it." | nothing |
 | The same cells as an earlier row | `skipped`, says which row | nothing |
 | Its LinkedIn URL, ORCID and email belong to two different people | `skipped`, with a sentence | nothing |
 | An identifier belongs to one person | `update` | adds what is new to that person and adds them to the network if they are not in it |
@@ -29,7 +29,7 @@ The expected columns are `name` (required), `email`, `phone`, `organization`, `r
 
 - Identifiers: the LinkedIn URL in the form the LinkedIn lane stores (move `canonical` out of `lanes/linkedin.py` into `contracts.py` as `profile_url`, and let the lane import it; a module does not call a lane's internals), the ORCID as `https://orcid.org/0000-0000-0000-0000` (accept the bare id and the URL), and the email trimmed and lower-cased under the scheme `email`. Every row's person also gets `import:<import id>:<row number>`, so a row with no identifier is a person of its own. A name is never an identifier.
 - The row's source is a record source of kind `import` (extend `contracts.record_source`) with one `column: value` line per filled cell, the URL `fn:import/<import id>#row-<n>`, the title "<file name>, row <n>", and the import's day as source date. Its id must differ per import and row.
-- Claims, each quoting its own line, dated the import's day with date method `sheet_date`: `organization` is an affiliation with relation `works_at` and the org id `orgs.org_id` finds; `role` is a claim of kind `role`; `email` and `phone` are claims of those kinds; `city`, `state` and `country` give one location claim with relation `lives_in`, the value the filled parts joined by ", ", and the coordinates `geo.locate_city` finds. A row with no city gets no location claim. A place FN cannot find gives a claim without coordinates, and the row's message says the person will not be on the map.
+- Claims, each quoting its own line, dated the import's day with date method `sheet_date`: `organization` is an affiliation with relation `works_at` and the org id `orgs.org_id` finds; `role` is a claim of kind `role`; `email` and `phone` are claims of those kinds; `city`, `state` and `country` give one location claim with relation `lives_in`, the value the filled parts joined by ", ", and the coordinates `geo.locate_city` finds. A row with no city gets no location claim. A place Lionet cannot find gives a claim without coordinates, and the row's message says the person will not be on the map.
 - For a person who already exists, a cell whose value they already hold (same kind, same value after trimming and case-folding) writes nothing. A blank cell clears nothing.
 - People join the network through `network.add(..., via="import", import_id=...)`, ticked name matches through `network.merge`, and the import writes one event through `network.record_import` with the counts. `importer.py` never sets `list_status` itself.
 

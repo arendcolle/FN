@@ -6,11 +6,11 @@ On a live search for political scientists in New York, 50 people stand under "Ti
 
 ## What to build
 
-### `src/fn/fitcheck.py`
+### `src/lionet/fitcheck.py`
 
 - `candidates(ranked)`: first the people it takes today (tiers 1 to 4), then the kept new-section people under heading 3 (`rank.heading(c.tier, c.fit.tie_grade if c.fit else "none") == 3`), each group in rank order, together at most `MAX_PEOPLE`. As today, nobody the web researcher found and nobody set aside. The docstring says so.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `tier`: on a version-2 question, a verdict of "yes" counts as a match when `found.job != "none"`, whatever the word match says. The rest of the verdict logic stays: "no" takes the match away, "partly" too unless the role is met, and once the fit check ran a person without a verdict is no match.
 - `order_key`: below tier 4 the verdict order becomes yes, partly, no verdict, no (today: partly, no verdict, no). Keep the key's length and the place of the element.
@@ -39,7 +39,7 @@ A test that pins the verdict order below tier 4 ("partly" first) takes the new o
 
 ## Hand check
 
-`uv run python -m unittest` all green. On a throwaway copy of the owner's data, `FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` from main and from the branch: every stored search keeps its candidate rows, since their verdicts are stored and the new people have none.
+`uv run python -m unittest` all green. On a throwaway copy of the owner's data, `LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` from main and from the branch: every stored search keeps its candidate rows, since their verdicts are stored and the new people have none.
 
 ## Not doing
 

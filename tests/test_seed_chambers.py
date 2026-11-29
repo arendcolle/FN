@@ -64,7 +64,7 @@ class ChambersParserTest(unittest.TestCase):
         self.assertEqual({r["place"] for r in rows(WEST_PAGE, WEST) + rows(SOUTH_PAGE, SOUTH)}, {None})
 
     def test_the_delegations_own_side_is_left_out(self):
-        """A consul and a trade commissioner on a board page are FN's users and give no row."""
+        """A consul and a trade commissioner on a board page are Lionet's users and give no row."""
         names = [r["name"] for r in rows(WEST_PAGE, WEST)]
         self.assertNotIn("Jo Example", names)
         self.assertNotIn("Kai Example", names)

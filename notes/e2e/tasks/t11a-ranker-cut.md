@@ -6,7 +6,7 @@ Read first: [design.md](../design.md) "Candidates and the cut", [panel-records.m
 
 ## Why
 
-A search returns a median of 1,098 people over the 24 stored searches with results. The OpenAlex lane returns up to 2,000 authors, Belgian or not, and leaves the Belgian cut to the ranker, which has none (`src/fn/rank.py`).
+A search returns a median of 1,098 people over the 24 stored searches with results. The OpenAlex lane returns up to 2,000 authors, Belgian or not, and leaves the Belgian cut to the ranker, which has none (`src/lionet/rank.py`).
 
 ## What changes
 

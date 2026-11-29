@@ -6,17 +6,17 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import Candidate, Claim, ClaimDraft, Identifier, Org, ScorePart, Search, Source
-from fn.present import debris, group_of, person_views, proof_quote
-from fn.web.app import create_app
-from fn.web.parts import person_card
-from fn.worker import now
+from lionet import network
+from lionet.contracts import Candidate, Claim, ClaimDraft, Identifier, Org, ScorePart, Search, Source
+from lionet.present import debris, group_of, person_views, proof_quote
+from lionet.web.app import create_app
+from lionet.web.parts import person_card
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 EARLIER = now() - timedelta(days=2)
 GENT_UNI = Org(id="ror:00cv9y106", name="Gent University", country_code="BE", source_id="org-src", fetched_at=EARLIER)
-HEADING = re.compile(r'<h2 class="fn-section text-title">([^<]+)</h2>')
+HEADING = re.compile(r'<h2 class="lionet-section text-title">([^<]+)</h2>')
 TOPIC = ScorePart(feature="topic", rank=1, points=1.0, detail="turbines, grids")
 SENTENCE = "Ada Fictief leads the offshore wind turbines group and studies coastal grids for the harbour authority."
 
@@ -25,7 +25,7 @@ def words_of(html: str, stop: str | None = None) -> int:
     """The words in main, without forms and the body of closed proofs, up to the first stop marker."""
     main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0)
     main = re.sub(r"<form.*?</form>", "", main, flags=re.DOTALL)
-    main = re.sub(r'<div class="fn-proof__body">.*?</div></details>', "</details>", main, flags=re.DOTALL)
+    main = re.sub(r'<div class="lionet-proof__body">.*?</div></details>', "</details>", main, flags=re.DOTALL)
     if stop:
         main = main.split(stop, 1)[0]
     return len(re.sub(r"<[^>]+>", " ", unescape(main)).split())
@@ -91,13 +91,13 @@ class ProfilePageTest(unittest.TestCase):
         return response.headers["location"]
 
     def section(self, html: str, title: str) -> str | None:
-        found = re.search(rf'<section class="fn-profile__section" id="[a-z]+"><h2 class="fn-section text-title">{title}</h2>'
+        found = re.search(rf'<section class="lionet-profile__section" id="[a-z]+"><h2 class="lionet-section text-title">{title}</h2>'
                           r"(.*?)</section>", html, re.DOTALL)
         return found.group(1) if found else None
 
     def facts(self, html: str, title: str) -> list[str]:
         """The claim ids of the section, in order."""
-        return re.findall(r'class="fn-claim[^"]*" id="claim-([^"]+)"', self.section(html, title) or "")
+        return re.findall(r'class="lionet-claim[^"]*" id="claim-([^"]+)"', self.section(html, title) or "")
 
     def test_sections_come_in_order_and_a_long_one_shows_three_and_show_more(self):
         """Headings are h2.text-title in sections in the Profile order; 5 work facts show 3 and Show 2 more."""
@@ -113,7 +113,7 @@ class ProfilePageTest(unittest.TestCase):
         html = self.page(ada)
         self.assertEqual(HEADING.findall(html), ["Work", "Education", "Ties to Flanders and Belgium", "Places", "Contact"])
         self.assertEqual(len(self.facts(html, "Work")), 3)
-        self.assertIn(f'<p class="fn-more text-meta"><a class="fn-link" href="/people/{ada}?all=work#work">Show 2 more</a></p>',
+        self.assertIn(f'<p class="lionet-more text-meta"><a class="lionet-link" href="/people/{ada}?all=work#work">Show 2 more</a></p>',
                       html)
         self.assertEqual(len(self.facts(self.page(ada, all="work"), "Work")), 5)
         self.assertNotIn("Not provided", self.section(html, "Places"))
@@ -128,7 +128,7 @@ class ProfilePageTest(unittest.TestCase):
         self.assertEqual(HEADING.findall(html), ["Work"])
         self.assertIn('<dt class="text-label">Tie to Flanders</dt>', html)
         self.assertNotIn('<dt class="text-label">Studied</dt>', html)
-        self.assertIn("Gent</p>", html.split('class="fn-profile__role text-body">', 1)[1])
+        self.assertIn("Gent</p>", html.split('class="lionet-profile__role text-body">', 1)[1])
 
     def test_each_fact_stands_in_one_section_only(self):
         """A Belgian job is Work and a degree Education; a Belgian birthplace, an origin and a list role are Flanders."""
@@ -177,7 +177,7 @@ class ProfilePageTest(unittest.TestCase):
         self.assertNotIn('<dt class="text-label">Studied</dt>', html)
         self.assertIn('<dt class="text-label">Tie to Flanders</dt><dd class="text-body">Studied at Gent University, '
                       '<span class="text-year">2012</span></dd>', html)
-        self.assertIn('<dt class="text-label">Contact</dt><dd class="fn-contact__none text-body">Not found</dd>', html)
+        self.assertIn('<dt class="text-label">Contact</dt><dd class="lionet-contact__none text-body">Not found</dd>', html)
         self.claim(ada, "email", "ada@example.org")
         self.claim(ada, "phone", "+32 9 555 01 00")
         self.assertIn('<dd class="text-body"><a href="mailto:ada@example.org">ada@example.org</a> · '
@@ -187,7 +187,7 @@ class ProfilePageTest(unittest.TestCase):
         self.assertNotIn("Studied", self.page(bo))
 
     def test_a_found_contact_value_has_its_source_name_and_proof_and_not_correct(self):
-        """A non-member's page holds only the kinds FN found, with no summary row; every Email and Phone row has one
+        """A non-member's page holds only the kinds Lionet found, with no summary row; every Email and Phone row has one
         Not correct, nobody has Edit, and an imported value keeps its citation line."""
         long = "a" * 190 + "@health.example.gov"
         ada = self.person("Ada Fictief", "ada")
@@ -195,13 +195,13 @@ class ProfilePageTest(unittest.TestCase):
         html = self.page(ada)
         contact = self.section(html, "Contact")
         self.assertEqual(re.findall(r'<dt class="text-label">([^<]+)</dt>', contact), ["Email"])
-        self.assertIn(f'<div class="fn-contact__value text-body"><a href="mailto:{long}">{long}</a> <details class="fn-proof">'
-                      '<summary class="fn-proof__name text-small" aria-label="Source for the email address: '
+        self.assertIn(f'<div class="lionet-contact__value text-body"><a href="mailto:{long}">{long}</a> <details class="lionet-proof">'
+                      '<summary class="lionet-proof__name text-small" aria-label="Source for the email address: '
                       'health.example.gov">health.example.gov</summary>', contact)
         self.assertIn('>Staff directory</a>, ', contact)
-        self.assertNotIn("fn-quote", contact)
+        self.assertNotIn("lionet-quote", contact)
         self.assertEqual(contact.count(">Not correct</button>"), 1)
-        for gone in (">Edit<", "Not provided", 'class="fn-summary-list'):
+        for gone in (">Edit<", "Not provided", 'class="lionet-summary-list'):
             self.assertNotIn(gone, html)
         bo = self.person("Bo Fictief", "bo", member=True)
         self.claim(bo, "email", "bo@health.example.gov", url="https://health.example.gov/staff")
@@ -227,7 +227,7 @@ class ProfilePageTest(unittest.TestCase):
         theirs = self.claim(twin, "topic", "Wind energy")
         self.search([[ada, twin]])
         html = self.page(ada, search="s1", card=ada)
-        self.assertIn('<p class="fn-profile__combined text-small"><a href="#sources">Combined from 2 records</a></p>', html)
+        self.assertIn('<p class="lionet-profile__combined text-small"><a href="#sources">Combined from 2 records</a></p>', html)
         self.assertEqual(self.facts(html, "Work").count(mine) + self.facts(html, "Work").count(theirs), 2)
         self.assertEqual(re.findall(r'name="other" value="([^"]+)"', self.section(html, "Sources")), [twin])
         self.assertIsNone(self.section(html, "Possible matches"))
@@ -259,7 +259,7 @@ class ProfilePageTest(unittest.TestCase):
                          [str(n) for n in range(1, 11)])
         self.post(f"/people/{ada}/not-same", other=others[0], next=f"/people/{ada}#matches")
         after = self.section(self.page(ada), "Possible matches")
-        self.assertEqual((after.count('<table class="fn-compare">'), "Marked as a different person" in after), (9, True))
+        self.assertEqual((after.count('<table class="lionet-compare">'), "Marked as a different person" in after), (9, True))
 
     def test_a_page_outside_the_network_runs_no_possible_match_query(self):
         """A person outside the network has no Possible matches section and the query is never run; the same person
@@ -280,10 +280,10 @@ class ProfilePageTest(unittest.TestCase):
         self.claim(ada, "role", "Engineer")
         self.search([[twin]])
         html = self.page(twin, search="s1", card=twin)
-        head = html.split('<main class="fn-page">', 1)[1]
+        head = html.split('<main class="lionet-page">', 1)[1]
         self.assertIn("<caption>This person and Ada Fictief in your network</caption>", head)
         self.assertIn('<th scope="col" class="text-label">This person</th><th scope="col" class="text-label">In your network</th>', head)
-        self.assertLess(head.index("Same name as"), head.index('<table class="fn-compare">'))
+        self.assertLess(head.index("Same name as"), head.index('<table class="lionet-compare">'))
         self.assertLess(head.index("</table>"), head.index(">Same person<"))
         self.assertEqual(re.findall(r">(Same person|Add as new|Skip)</button>", head), ["Same person", "Add as new", "Skip"])
         self.assertIn(f'<td><a href="/people/{ada}?back=', head)
@@ -296,7 +296,7 @@ class ProfilePageTest(unittest.TestCase):
         network.merge(self.store, [twin], ada, now=now())
         html = self.page(ada, search="s1", card=ada)
         self.assertIn("Wind energy", html)
-        self.assertIn('<section class="fn-profile__section" id="sources">', html)
+        self.assertIn('<section class="lionet-profile__section" id="sources">', html)
         self.assertNotIn("Combined from", html)
         lone = self.person("Bo Fictief", "bo")
         html = self.page(lone, search="s1", card="nobody")
@@ -344,7 +344,7 @@ class ProfilePageTest(unittest.TestCase):
         here = f"/people/{ada}?search=s1&card={ada}"
         self.assertEqual(self.post(f"/claims/{fact}/reject", next=f"{here}#claim-{fact}"), f"{here}#claim-{fact}")
         html = self.page(ada, search="s1", card=ada)
-        self.assertRegex(html, rf'<div class="fn-claim fn-claim--removed" id="claim-{fact}"><form [^>]*undo[^>]*>'
+        self.assertRegex(html, rf'<div class="lionet-claim lionet-claim--removed" id="claim-{fact}"><form [^>]*undo[^>]*>'
                                r"<span>Topic: Wind energy</span><span>· Removed</span> .*?>Undo</button>")
 
     def test_show_more_keeps_the_search_and_card(self):
@@ -434,14 +434,14 @@ class ProfilePageTest(unittest.TestCase):
         self.assertEqual(html.count("Original page"), 1)
 
     def test_a_fact_is_one_line_with_the_source_name_and_not_correct_beside_it(self):
-        """The what span and details sit in fn-claim__line with a space between; the form is a child of the head."""
+        """The what span and details sit in lionet-claim__line with a space between; the form is a child of the head."""
         ada = self.person("Ada Fictief", "ada")
         fact = self.claim(ada, "topic", "Wind energy", quote=SENTENCE, title="Lab page")
         html = self.page(ada)
-        self.assertRegex(html, rf'<div class="fn-claim__head"><div class="fn-claim__line"><span class="fn-claim__what '
-                               rf'text-body">Topic: Wind energy</span> <details class="fn-proof"><summary class="fn-proof__name '
+        self.assertRegex(html, rf'<div class="lionet-claim__head"><div class="lionet-claim__line"><span class="lionet-claim__what '
+                               rf'text-body">Topic: Wind energy</span> <details class="lionet-proof"><summary class="lionet-proof__name '
                                rf'text-small" aria-label="Source for Topic: Wind energy: example.org">example.org</summary>'
-                               rf'<div class="fn-proof__body"><blockquote class="fn-quote text-quote">'
+                               rf'<div class="lionet-proof__body"><blockquote class="lionet-quote text-quote">'
                                rf'“{SENTENCE}”</blockquote>'
                                rf'.*?</details></div><form method="post" action="/claims/{fact}/reject">')
 
@@ -458,7 +458,7 @@ class ProfilePageTest(unittest.TestCase):
         """The role line of the page, a card and a network row leave out a past employer."""
         ada = self.person("Ada Fictief", "ada", member=True)
         self.claim(ada, "affiliation", "Firm Zero", relation="worked_at", claim_date="2015")
-        self.assertNotIn("fn-profile__role", self.page(ada))
+        self.assertNotIn("lionet-profile__role", self.page(ada))
         view = person_views(self.store, [[ada]], date.today())[0]
         self.assertIsNone(view.employer)
         self.assertNotIn("Firm Zero", person_card(view, "s1"))
@@ -491,7 +491,7 @@ class ProfilePageTest(unittest.TestCase):
                  "combined": self.page(ada, search="s1", card=ada)}
         for name, html in pages.items():
             with self.subTest(page=name):
-                first = words_of(html, '<section class="fn-profile__section"')
+                first = words_of(html, '<section class="lionet-profile__section"')
                 self.assertLessEqual(first, 90, first)
                 self.assertLessEqual(words_of(html), 180, words_of(html))
 
@@ -547,7 +547,7 @@ class ProfilePageTest(unittest.TestCase):
         self.store.set_claim_rejected(self.claim(ada, "email", "ada@example.org"), now())
         contact = self.section(self.page(ada), "Contact")
         self.assertNotIn("ada@example.org", contact)
-        self.assertIn('<p class="fn-note text-small">FN found no contact details. An <a href="/imports/new">import</a> '
+        self.assertIn('<p class="lionet-note text-small">Lionet found no contact details. An <a href="/imports/new">import</a> '
                       "can add them.</p>", contact)
 
     def test_an_imported_email_and_a_phone_only_each_have_one_row_with_not_correct(self):
@@ -588,7 +588,7 @@ class ProfilePageTest(unittest.TestCase):
         self.linkedin(bare, "https://www.linkedin.com/in/cy-fictief")
         contact = self.section(self.page(bare), "Contact")
         self.assertIn(">linkedin.com/in/cy-fictief</a>", contact)
-        self.assertNotIn("fn-cite", contact)
+        self.assertNotIn("lionet-cite", contact)
         for name in (record, imp, bare):
             self.assertNotIn("<form", self.section(self.page(name), "Contact"))
 
@@ -611,7 +611,7 @@ class ProfilePageTest(unittest.TestCase):
         self.assertIn('<a href="/imports/new">import</a>', self.section(self.page(ada), "Contact"))
         self.linkedin(ada, "https://www.linkedin.com/in/ada-fictief")
         contact = self.section(self.page(ada), "Contact")
-        self.assertNotIn("FN found no contact details", contact)
+        self.assertNotIn("Lionet found no contact details", contact)
         self.assertIn("linkedin.com/in/ada-fictief", contact)
 
 

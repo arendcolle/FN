@@ -14,7 +14,7 @@ One line per finished step, newest last. The plan is in [plan.md](plan.md) and t
 - 2026-11-12 T2 merged: place lookup reads states, countries and metro names (PR #7). The LinkedIn location claim was left out.
 - 2026-11-12 Plan reviewed by a fresh Opus reviewer in three rounds and approved. T4, the network core, started.
 - 2026-11-12 T4 merged: the network core (PR #9). Migration 006 ran in 0.6 s on a copy of the 509 MB database. 300 tests.
-- 2026-11-12 T5 done: seven new parts and new states published to the design system (version 8); `fn.css` is its byte copy (PR #10). The strings are in [design-system/STRINGS.md](design-system/STRINGS.md).
+- 2026-11-12 T5 done: seven new parts and new states published to the design system (version 8); `lionet.css` is its byte copy (PR #10). The strings are in [design-system/STRINGS.md](design-system/STRINGS.md).
 - 2026-11-12 Started five tasks side by side: T6 person views, T11a ranker cut, T12a publish steps, T13a owner logging, T9a import core.
 - 2026-11-12 T6 merged: one person view and one claim format (PR #11). Raw record lines on cards went from 718 to 0 on the example search.
 - 2026-11-12 T11a merged: the ranker cut (PR #12). Median 1,098 to 518 people; no gold pick lost.
@@ -46,7 +46,7 @@ Findings from plan and diff reviews, with the outcome of each.
 | fayat R2 | Two alias lines for spellings the page does not use | nit | kept, they are correct ids |
 | websplit R1 | Dead `MAX_CHIPS` left in `app.py` | nit | fixed |
 | websplit R2 | Blank-line drift after the move | nit | fixed |
-| websplit R3 | `app.py` re-exported four debug functions for two tests | nit | fixed: the tests import from `fn.web.debug` |
+| websplit R3 | `app.py` re-exported four debug functions for two tests | nit | fixed: the tests import from `lionet.web.debug` |
 | plan R1 | Same-name extras and `claims_of` would show a merged record twice | should | fixed in the plan and the T4 task |
 | plan R2 | No reader for a person's identifiers | should | fixed: `store.identifiers_of` |
 | plan R3 | Nobody wrote the import and export events | should | fixed: `network.record_import`, `record_export` |
