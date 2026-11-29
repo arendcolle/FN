@@ -6,22 +6,22 @@ On the Washington search 8 people stand in "People who have died", and each card
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 `CardState` (line 61) gains `"died"`; `ReasonView` gains `year: str | None = None`; `CardView` gains `old_year: int | None = None`; `ContactView` gains `found: bool = False`; `ProfileView` gains `lookup: LookupView | None = None`. New: `LookupView(Model): state: Literal["before", "running", "after", "stopped"]; words: str | None = None` and `LookupIn(Model): person_id: str`.
 
-### `src/fn/deepen.py`
+### `src/lionet/deepen.py`
 
-- `STEP = "deepen"`, `JOB = "fn-lookup"`, `job_question(person_id)` gives `f"{JOB} {person_id}"`. `search.py` line 115 uses `deepen.STEP`.
+- `STEP = "deepen"`, `JOB = "lionet-lookup"`, `job_question(person_id)` gives `f"{JOB} {person_id}"`. `search.py` line 115 uses `deepen.STEP`.
 - Structural commit first: `Pick` (line 43) holds `person_id, records, name, missing, contact`, not `candidate`; `run` lines 162 to 192 become `look_up(ctx, chosen) -> DeepenOut`.
 - `one(ctx, inp: LookupIn) -> DeepenOut`: `run`'s note without HTTP or model, else one `Pick` (records from `store.records_of`, `missing=[]`, `contact=True`) through `look_up`, with no 90-day check.
 - `run_job(ctx, job: Search)`: `run_step(ctx, STEP, one, LookupIn(person_id=job.question.removeprefix(f"{JOB} ")))`.
 
-### `src/fn/store.py`, `src/fn/worker.py`
+### `src/lionet/store.py`, `src/lionet/worker.py`
 
 `last_lookup(person_ids, kind) -> tuple[Lookup, datetime] | None`, the newest row; `latest_job(question) -> Search | None`, the newest job row. `Worker.submit(search_id, workflow=None)` (line 61) passes `workflow` to `execute`.
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 - Constants: `ADDED = "Looked up on {date}: added {parts}."`, `NOTHING`, `NOT_SURE`, `STOPPED` as in STRINGS.md.
 - `looking(store, search) -> bool`: running, chips version 2 or more, and a `deepen.STEP` step row with status running.
@@ -41,27 +41,27 @@ On the Washington search 8 people stand in "People who have died", and each card
 
 Parts come from the not-rejected claims of `records` whose source's `raw_json` has a `lookup` key and whose `first_seen_at` is at most 60 s before the row's time and not after it (attach stores each claim with its own `ctx.now()`, deepen.py:255, before the row, deepen.py:204), each counted once: email, phone, location, a role without relation or `works_at`, else `evidence.recent_fact`. Joined with ", " and a last " and "; the date as `added_on` (line 369). `profile` (line 1187) sets `lookup` over all records of `persons`.
 
-### `src/fn/web/parts.py`
+### `src/lionet/web/parts.py`
 
 - `status_line(people, looking=False)` (line 117) says "Looking up missing facts…" when looking.
 - `proof(view, label, back)`, cut out of `claim_line` (lines 547 to 552), which calls it.
-- `person_card` (line 149): `aside.year` in `<span class="text-year">`; new `old=None` renders `OLD_LINE` as its own `fn-card__fit text-small` paragraph, the year in `text-year`, after the fit line. `result_card` passes `card.old_year`.
-- `contact_block` (line 488): non-members show only kinds with a value, no Edit. A `found` value is `<div class="fn-contact__value text-body">` with the link and `proof(claim.model_copy(update={"quote": None}), f"Source for the {NOUN[kind]}: {source}", here)`, so only the cite line shows, as in the mockup; `NOUN = {"email": "email address", "phone": "phone number"}`.
+- `person_card` (line 149): `aside.year` in `<span class="text-year">`; new `old=None` renders `OLD_LINE` as its own `lionet-card__fit text-small` paragraph, the year in `text-year`, after the fit line. `result_card` passes `card.old_year`.
+- `contact_block` (line 488): non-members show only kinds with a value, no Edit. A `found` value is `<div class="lionet-contact__value text-body">` with the link and `proof(claim.model_copy(update={"quote": None}), f"Source for the {NOUN[kind]}: {source}", here)`, so only the cite line shows, as in the mockup; `NOUN = {"email": "email address", "phone": "phone number"}`.
 - `lookup_line(view, person_id, here)`: the Profile markup per state, `id="lookup" role="status" tabindex="-1"`, the button a `post_form` (line 387) to `/people/{id}/lookup` with `next=f"{here}#lookup"`.
 
-### `src/fn/web/staff.py`
+### `src/lionet/web/staff.py`
 
 - `results_list` (line 229) passes `looking` and appends `" looking"` to `data-progress`; `search_status` (line 465) adds `"looking": true` only when true.
 - `person_page` (line 641): skips `network.mark_seen` (line 674) when `x-requested-with` is `fetch`, as line 526 reads it; `lookup_line` after `summary_list`; `contact_block` for members or anyone with a contact claim; while running, `refresh=2` and `/static/lookup.js`.
 - `POST /people/{person_id}/lookup`: `canonical_of`; without a queued or running `latest_job`, `worker.create_search(deepen.job_question(canonical), kind="job")` and `worker.submit(id, deepen.run_job)`; then `back_to(form, f"/people/{canonical}#lookup")`.
 
-### `src/fn/web/static/results.js`, `src/fn/web/static/lookup.js` (new)
+### `src/lionet/web/static/results.js`, `src/lionet/web/static/lookup.js` (new)
 
-`poll` adds `" looking"` to `wanted` when `progress.looking`. `lookup.js` refetches the page every 2 s with the header `X-Requested-With: fetch` while `#lookup` has `fn-status`, copies the fresh class and children into the old element, and stops on any other state.
+`poll` adds `" looking"` to `wanted` when `progress.looking`. `lookup.js` refetches the page every 2 s with the header `X-Requested-With: fetch` while `#lookup` has `lionet-status`, copies the fresh class and children into the old element, and stops on any other state.
 
 ## Strings used, from STRINGS.md
 
-"Looking up missing facts…", "Died `{year}` · `{source}`", "First record `{year}`, nothing recent", "Look up more", "Look up again", "Looking up more…", "Looked up on `{d Month yyyy}`: added `{parts}`.", "a current job", "a place", "a recent fact", "`{n}` recent facts", "an email address", "a phone number", "Looked up on `{d Month yyyy}`. Nothing new found.", "Looked up on `{d Month yyyy}`. Nothing added, because FN could not be sure the pages it found are about this person.", "This lookup stopped before it finished. Nothing was added.", "Try again", "Source for the email address: `{source}`", "Source for the phone number: `{source}`", "`{page title}`, `{Month yyyy}` · Original page", "Email", "Phone".
+"Looking up missing facts…", "Died `{year}` · `{source}`", "First record `{year}`, nothing recent", "Look up more", "Look up again", "Looking up more…", "Looked up on `{d Month yyyy}`: added `{parts}`.", "a current job", "a place", "a recent fact", "`{n}` recent facts", "an email address", "a phone number", "Looked up on `{d Month yyyy}`. Nothing new found.", "Looked up on `{d Month yyyy}`. Nothing added, because Lionet could not be sure the pages it found are about this person.", "This lookup stopped before it finished. Nothing was added.", "Try again", "Source for the email address: `{source}`", "Source for the phone number: `{source}`", "`{page title}`, `{Month yyyy}` · Original page", "Email", "Phone".
 
 ## Who owns what
 
@@ -105,7 +105,7 @@ No prompt changes. For a person whose card is not combined from unmerged records
 
 ## Hand check
 
-`uv run python -m unittest` all green. On a copy of the owner's data (task R1), `FN_HTTP=replay FN_LLM=replay FN_PORT=8791 uv run fn-serve`; screenshot the died group, a looked-up person and a pressed "Look up more" at 1280 and 390 px beside the mockups, with JavaScript on and off.
+`uv run python -m unittest` all green. On a copy of the owner's data (task R1), `LIONET_HTTP=replay LIONET_LLM=replay LIONET_PORT=8791 uv run lionet-serve`; screenshot the died group, a looked-up person and a pressed "Look up more" at 1280 and 390 px beside the mockups, with JavaScript on and off.
 
 ## Not doing
 

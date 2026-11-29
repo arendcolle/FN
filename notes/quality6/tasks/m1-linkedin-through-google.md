@@ -6,7 +6,7 @@ Five of 20 benchmark questions have nobody invitable in the first ten cards. On 
 
 ## What to build
 
-### `src/fn/websearch.py`
+### `src/lionet/websearch.py`
 
 `extract_body(urls, objective, max_chars: int = MAX_CHARS)` puts `max_chars` in `max_chars_per_result`. New:
 
@@ -20,7 +20,7 @@ def extract_pages(ctx: StepContext, urls: list[str], objective: str, max_chars: 
 
 It posts `EXTRACT_URL` with `timeout_s=EXTRACT_TIMEOUT_S, cost=usage_cost, cache=cache`. `find` (line 88) calls `extract_pages(ctx, list(unique), objective)`, so its body and cache key stay the same.
 
-### `src/fn/lanes/linkedin.py`
+### `src/lionet/lanes/linkedin.py`
 
 Constants:
 
@@ -68,7 +68,7 @@ Changed:
 - `people` (line 266) gains `numbers: list[int] | None = None`, the result number of each profile, defaulting to 1 to n.
 - `run` (line 314): `area = geo.area(...)` once, passed to `actor_input`. `CacheMiss` calls `google_route` with `off` set to today's note (replay note when live, else `OFF`). `NoPaidRun` appends its note and calls `google_route` with the replay note. `MissingKey` is unchanged, since Google needs the same token.
 
-### `src/fn/score.py`
+### `src/lionet/score.py`
 
 `degraded` (line 290) skips a call's `response cache` error only when the step is `OFF_BY_DESIGN` and its `seq` is in `linkedin.expected_misses(calls)`. The comment at line 36 changes to match.
 
@@ -94,11 +94,11 @@ Changed:
 
 ## Recorded answers, replay and stored searches
 
-No prompt or model call changes. The web Extract body keeps its default, so web recordings replay. Without Google recordings a replay notes `OFF` as today and `fn-rerank` reads stored outputs, so version-1 searches keep their order exactly. A replayed step records two misses, both skipped.
+No prompt or model call changes. The web Extract body keeps its default, so web recordings replay. Without Google recordings a replay notes `OFF` as today and `lionet-rerank` reads stored outputs, so version-1 searches keep their order exactly. A replayed step records two misses, both skipped.
 
 ## Inputs a real run will meet
 
-Brief list plus: an answer that is not JSON (9), a role or place with quote marks (1), four role chips (1), an institution chip that maps to no school (1), Parallel's URL with a slash (6), a profile with no Education block (4), live with `FN_HTTP=replay` (8).
+Brief list plus: an answer that is not JSON (9), a role or place with quote marks (1), four role chips (1), an institution chip that maps to no school (1), Parallel's URL with a slash (6), a profile with no Education block (4), live with `LIONET_HTTP=replay` (8).
 
 ## Tests (each must fail without the change)
 
@@ -130,7 +130,7 @@ No other existing test may change. If one does, stop and report.
 
 ## Hand check
 
-Run `uv run python -m unittest` and expect all tests to pass. A scratch script sets `FN_VAR` to a `mktemp -d` folder holding a backup copy of `var/fn.sqlite3` and the GeoNames cache file. It runs `lane:linkedin` twice:
+Run `uv run python -m unittest` and expect all tests to pass. A scratch script sets `LIONET_VAR` to a `mktemp -d` folder holding a backup copy of `var/lionet.sqlite3` and the GeoNames cache file. It runs `lane:linkedin` twice:
 
 1. `http_mode="live"`, `linkedin_auto=True` and made-up keys, over an `httpx.MockTransport` that answers: `CITIES_URL` with the bytes of the copied GeoNames cache file, since live mode refetches it; a free account; each Google query from `google/<q>-take20.json` (it fails on a query not in `queries`); Extract with its `read`.
 2. `http_mode="replay"` with the lane off, which makes no transport call.

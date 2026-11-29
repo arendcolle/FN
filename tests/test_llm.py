@@ -14,9 +14,9 @@ from unittest import mock
 
 from pydantic import SecretStr, ValidationError
 
-from fn import config
-from fn.contracts import Chips, PagePeople, ParseIn, ParseOut
-from fn.llm import (
+from lionet import config
+from lionet.contracts import Chips, PagePeople, ParseIn, ParseOut
+from lionet.llm import (
     MODEL,
     PROMPTS,
     TIMEOUTS,
@@ -32,8 +32,8 @@ from fn.llm import (
     system_prompt,
     user_turn,
 )
-from fn.steps import StepContext, fan_out, run_step
-from fn.worker import Worker
+from lionet.steps import StepContext, fan_out, run_step
+from lionet.worker import Worker
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 API_KEY = "sk-ant-test-0123456789"
@@ -81,7 +81,7 @@ class LLMTest(unittest.TestCase):
 
     def test_replay_without_fixture_raises_and_names_the_key(self):
         """A missing fixture in replay mode raises with the key and the start of the prompt, never a default."""
-        directory = Path(tempfile.mkdtemp(prefix="fn-fix-"))
+        directory = Path(tempfile.mkdtemp(prefix="lionet-fix-"))
         self.addCleanup(directory.rmdir)
         llm = FixtureLLM(directory, "replay")
         key = "parse-" + prompt_sha(system_prompt("parse"), user_turn({"question": "q"}), schema_json(Chips), "haiku")[:16]
@@ -92,7 +92,7 @@ class LLMTest(unittest.TestCase):
 
     def test_record_writes_the_fixture_that_replay_serves(self):
         """What record mode writes, replay mode returns for the same prompt, and records as a call."""
-        directory = Path(tempfile.mkdtemp(prefix="fn-fix-"))
+        directory = Path(tempfile.mkdtemp(prefix="lionet-fix-"))
         self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
         answer = {"topics": [{"text": "wind", "span": {"start": 10, "end": 14}, "origin": "parsed"}]}
         recorded = self.search_with(self.worker_for(FixtureLLM(directory, "record", StubLLM(answer))))
@@ -114,7 +114,7 @@ class LLMTest(unittest.TestCase):
         proc = FakeProc(json.dumps(GOOD))
         question = "--dangerously-skip-permissions"
         worker = self.worker_for(ClaudeCli(self.dev))
-        with mock.patch("fn.llm.Popen", proc):
+        with mock.patch("lionet.llm.Popen", proc):
             search = self.search_with(worker, question)
         self.assertEqual(search.status, "done")
         self.assertEqual(proc.stdin, f"<question>\n{question}\n</question>")
@@ -135,7 +135,7 @@ class LLMTest(unittest.TestCase):
             cli = ClaudeCli(self.dev.model_copy(update={"anthropic_api_key": key}))
             proc = FakeProc(json.dumps(GOOD))
             with self.subTest(billing=billing), mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "host-key"}), \
-                    mock.patch("fn.llm.Popen", proc), mock.patch("fn.llm.current_recorder"):
+                    mock.patch("lionet.llm.Popen", proc), mock.patch("lionet.llm.current_recorder"):
                 result = cli.structured("parse", {"question": "q"}, Chips)
                 self.assertEqual(proc.kwargs["env"].get("ANTHROPIC_API_KEY"), API_KEY if key else None)
                 self.assertEqual(result.billing, billing)
@@ -145,7 +145,7 @@ class LLMTest(unittest.TestCase):
         cli = ClaudeCli(self.dev.model_copy(update={"anthropic_api_key": SecretStr(API_KEY)}))
         proc = FakeProc(json.dumps({"is_error": True, "result": f"bad key {API_KEY}"}),
                         stderr="x" * 490 + API_KEY, returncode=1)
-        with mock.patch("fn.llm.Popen", proc), mock.patch("fn.llm.current_recorder") as recorder, \
+        with mock.patch("lionet.llm.Popen", proc), mock.patch("lionet.llm.current_recorder") as recorder, \
                 self.assertRaises(LLMCallError) as raised:
             cli.structured("parse", {"question": "q"}, Chips)
         recorded = recorder.return_value.record.call_args.kwargs["error"]
@@ -160,7 +160,7 @@ class LLMTest(unittest.TestCase):
         for value, expected in ((None, None), ("", None), (" \r\n", None), (f"{API_KEY}\r\n", API_KEY)):
             env = {} if value is None else {"ANTHROPIC_API_KEY": value}
             with self.subTest(value=value), mock.patch.dict("os.environ", env, clear=True), \
-                    mock.patch("fn.config.keychain", return_value="from-keychain"):
+                    mock.patch("lionet.config.keychain", return_value="from-keychain"):
                 settings = config.from_env()
                 key = settings.anthropic_api_key
                 self.assertEqual(key and key.get_secret_value(), expected)
@@ -170,7 +170,7 @@ class LLMTest(unittest.TestCase):
         """A result with is_error raises LLMCallError carrying the return code and stderr, stored on the step."""
         proc = FakeProc(json.dumps({"is_error": True, "result": "Not logged in"}), stderr="please run /login", returncode=0)
         worker = self.worker_for(ClaudeCli(self.dev))
-        with mock.patch("fn.llm.Popen", proc), self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch("lionet.llm.Popen", proc), self.assertLogs("lionet.worker", "ERROR"):
             search = self.search_with(worker)
         (step,) = self.store.list_steps(search.id)
         self.assertEqual((search.status, step.error_type), ("failed", "LLMCallError"))
@@ -184,8 +184,8 @@ class LLMTest(unittest.TestCase):
         """A call over the timeout gets SIGKILL on its whole process group and raises LLMCallError."""
         proc = FakeProc("", timeout=True)
         worker = self.worker_for(ClaudeCli(self.dev))
-        with mock.patch("fn.llm.Popen", proc), mock.patch("fn.llm.os.killpg") as killpg, \
-                self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch("lionet.llm.Popen", proc), mock.patch("lionet.llm.os.killpg") as killpg, \
+                self.assertLogs("lionet.worker", "ERROR"):
             search = self.search_with(worker)
         killpg.assert_called_once_with(4242, signal.SIGKILL)
         self.assertIn("timed out", self.store.list_steps(search.id)[0].error_message)
@@ -193,7 +193,7 @@ class LLMTest(unittest.TestCase):
     def test_missing_claude_binary_is_recorded_on_the_step(self):
         """A claude binary that cannot start fails the step with LLMCallError and records the call."""
         worker = self.worker_for(ClaudeCli(self.dev))
-        with mock.patch("fn.llm.Popen", side_effect=FileNotFoundError("claude")), self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch("lionet.llm.Popen", side_effect=FileNotFoundError("claude")), self.assertLogs("lionet.worker", "ERROR"):
             search = self.search_with(worker)
         (step,) = self.store.list_steps(search.id)
         self.assertEqual((search.status, step.error_type), ("failed", "LLMCallError"))
@@ -224,7 +224,7 @@ class LLMTest(unittest.TestCase):
 
         For a prompt with no fixture it returns the cli's answer and writes no file.
         """
-        directory = Path(tempfile.mkdtemp(prefix="fn-fix-"))
+        directory = Path(tempfile.mkdtemp(prefix="lionet-fix-"))
         self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
         answer = {"topics": [{"text": "wind", "span": {"start": 10, "end": 14}, "origin": "parsed"}]}
         self.search_with(self.worker_for(FixtureLLM(directory, "record", StubLLM(answer))))
@@ -249,13 +249,13 @@ class LLMTest(unittest.TestCase):
         self.assertIsNone(from_settings(self.dev.model_copy(update={"llm_mode": "replay"})).cli)
 
     def test_live_mode_records_its_answers_in_var_llm_and_other_modes_read_fixtures_dir(self):
-        """Live gives a recording FixtureLLM over the CLI in var_dir/llm; replay reads settings.fixtures_dir, from FN_FIXTURES too."""
+        """Live gives a recording FixtureLLM over the CLI in var_dir/llm; replay reads settings.fixtures_dir, from LIONET_FIXTURES too."""
         live = from_settings(self.dev.model_copy(update={"llm_mode": "live"}))
         self.assertEqual((live.mode, live.directory), ("record", self.dev.var_dir / "llm"))
         self.assertIsInstance(live.cli, ClaudeCli)
         other = self.dev.model_copy(update={"llm_mode": "replay", "fixtures_dir": Path("elsewhere")})
         self.assertEqual(from_settings(other).directory, Path("elsewhere"))
-        with mock.patch.dict("os.environ", {"FN_FIXTURES": "from-env"}), mock.patch("fn.config.keychain", return_value=None):
+        with mock.patch.dict("os.environ", {"LIONET_FIXTURES": "from-env"}), mock.patch("lionet.config.keychain", return_value=None):
             self.assertEqual(config.from_env().fixtures_dir, Path("from-env"))
 
     def test_each_task_waits_for_its_own_timeout_and_the_message_names_it(self):
@@ -263,11 +263,11 @@ class LLMTest(unittest.TestCase):
         self.assertEqual(TIMEOUTS, {"extract": 120, "extract_leads": 120, "scout": 150, "lookup": 150, "extract_person": 120})
         for table, expected in (({}, 60), ({"parse": 7}, 7)):
             proc = FakeProc(json.dumps(GOOD))
-            with mock.patch.dict(TIMEOUTS, table), mock.patch("fn.llm.Popen", proc):
+            with mock.patch.dict(TIMEOUTS, table), mock.patch("lionet.llm.Popen", proc):
                 search = self.search_with(self.worker_for(ClaudeCli(self.dev)), "--dangerously-skip-permissions")
             self.assertEqual((search.status, proc.waited), ("done", expected))
-        with mock.patch.dict(TIMEOUTS, {"parse": 7}), mock.patch("fn.llm.Popen", FakeProc("", timeout=True)), \
-                mock.patch("fn.llm.os.killpg"), self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch.dict(TIMEOUTS, {"parse": 7}), mock.patch("lionet.llm.Popen", FakeProc("", timeout=True)), \
+                mock.patch("lionet.llm.os.killpg"), self.assertLogs("lionet.worker", "ERROR"):
             search = self.search_with(self.worker_for(ClaudeCli(self.dev)))
         self.assertIn("timed out after 7s", self.store.list_steps(search.id)[0].error_message)
 
@@ -296,7 +296,7 @@ class LLMTest(unittest.TestCase):
     def test_at_most_llm_procs_model_processes_run_at_once(self):
         """With llm_procs 2, four calls fanned out on four threads in one step run two processes at a time and all answer.
 
-        FN_LLM_PROCS sets the limit; 0 and a non-number are refused.
+        LIONET_LLM_PROCS sets the limit; 0 and a non-number are refused.
         """
         release, lock = threading.Event(), threading.Lock()
         running, peak = [0], [0]
@@ -314,7 +314,7 @@ class LLMTest(unittest.TestCase):
         cli = ClaudeCli(self.dev.model_copy(update={"llm_procs": 2}))
         search = self.worker_for(StubLLM()).create_search("question")
         ctx = StepContext(search_id=search.id, store=self.store, llm=cli, http=None, now=lambda: search.created_at,
-                          new_id=lambda: str(uuid.uuid4()), log=logging.getLogger("fn.step"), settings=self.dev)
+                          new_id=lambda: str(uuid.uuid4()), log=logging.getLogger("lionet.step"), settings=self.dev)
         answers = []
 
         def ask(c: StepContext, inp: ParseIn) -> ParseOut:
@@ -322,7 +322,7 @@ class LLMTest(unittest.TestCase):
             answers.extend(results)
             return ParseOut(chips={})
 
-        with mock.patch("fn.llm.Popen", lambda argv, **kwargs: Blocking(json.dumps(GOOD))):
+        with mock.patch("lionet.llm.Popen", lambda argv, **kwargs: Blocking(json.dumps(GOOD))):
             thread = threading.Thread(target=run_step, args=(ctx, "parse", ask, ParseIn(question="q")))
             thread.start()
             deadline = time.monotonic() + 10
@@ -333,11 +333,11 @@ class LLMTest(unittest.TestCase):
             thread.join(10)
         self.assertEqual(peak[0], 2)
         self.assertEqual([type(a).__name__ for a in answers], ["LLMResult[Chips]"] * 4)
-        with mock.patch("fn.config.keychain", return_value=None):
-            with mock.patch.dict("os.environ", {"FN_LLM_PROCS": "3"}):
+        with mock.patch("lionet.config.keychain", return_value=None):
+            with mock.patch.dict("os.environ", {"LIONET_LLM_PROCS": "3"}):
                 self.assertEqual(config.from_env().llm_procs, 3)
             for bad in ("0", "x"):
-                with self.subTest(bad=bad), mock.patch.dict("os.environ", {"FN_LLM_PROCS": bad}), \
+                with self.subTest(bad=bad), mock.patch.dict("os.environ", {"LIONET_LLM_PROCS": bad}), \
                         self.assertRaises(ValidationError):
                     config.from_env()
 
@@ -353,7 +353,7 @@ class LLMTest(unittest.TestCase):
         self.assertNotIn("--allowedTools", parse)
         self.assertEqual(TOOLS, {"scout": "WebSearch", "lookup": "WebSearch"})
         proc = FakeProc(json.dumps(GOOD))
-        with mock.patch("fn.llm.Popen", proc):
+        with mock.patch("lionet.llm.Popen", proc):
             self.search_with(self.worker_for(ClaudeCli(self.dev)), "--dangerously-skip-permissions")
         self.assertIn("--tools=", proc.argv)
         self.assertNotIn("--allowedTools", proc.argv)

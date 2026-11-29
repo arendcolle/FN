@@ -6,13 +6,13 @@ Ask for a speaker on US export controls and the first heading, "Topic and a tie 
 
 ## What to build
 
-### `src/fn/evidence.py`
+### `src/lionet/evidence.py`
 
 - `JobFit = Literal["known", "employer", "none"]` in `contracts.py` next to `RoleFit`, and `Evidence` gains `job: JobFit = "none"`: what the card shows of the person's work today.
 - `job(claims: list[Claim], card: dict[str, frozenset[str]]) -> JobFit`: `known` when the card's claims hold a role and an employer, `employer` with an employer alone, else `none`. A role is a claim for which `usable_role(card, claim)` holds and whose `relation` is None (a role with a relation is a list entry such as a fellowship, not a job). An employer is a `works_at` claim of any year, or an `affiliated_with` claim that is undated or whose newest year lies within `RECENT_YEARS` of today (a host institution of a 2005 fellowship is not an employer today). `job` takes `today` for that, and `of` sets `job=job(own, card, today)`.
 - If the person page task (UI-6b) has moved the list-role names or `stated_role` into `evidence.py` by the time you start, use what is there and add no second definition.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `confirmed(found: Evidence, question: Question | None) -> bool`, the one place that says when a topic match counts. Without a question or with version-1 chips it is `has_topic(found, question)` alone, so stored searches keep today's tiers. With version-2 chips it is `has_topic` and one of: `found.role.fit == "met"` (the person holds the asked role, as a consul without a named employer does on a question about consuls); `found.job == "known"`; or `found.job == "employer"` on a card whose records all come from OpenAlex (`found.only_openalex`) when the question wants research (`parse.wants_research(question.chips)`: researchers asked for, or no role named), because a researcher's record states the employer and the role is the research itself.
 - `tier`: `confirmed(found, question)` replaces `has_topic(found, question)` in the first branch. A person who matched the topic without a known job then falls to the tie branch: tier 5 with a tie (their topic words stand), tier 6 without. Nothing else in `tier` changes, and nobody is cut by this task.
@@ -46,7 +46,7 @@ A fellow with a fellowship role (a role with a relation) and a host institution 
 
 ## Hand check
 
-`uv run python -m unittest` all green. Then on a throwaway copy of the owner's data (`mkvar.sh`), `FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` before and after the change: every stored search has version-1 chips, so the kept count and the order of each must be identical; print one line per search that differs (expect none).
+`uv run python -m unittest` all green. Then on a throwaway copy of the owner's data (`mkvar.sh`), `LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` before and after the change: every stored search has version-1 chips, so the kept count and the order of each must be identical; print one line per search that differs (expect none).
 
 ## Not doing
 

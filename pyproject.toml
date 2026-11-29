@@ -1,5 +1,5 @@
 [project]
-name = "fn"
+name = "lionet"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -11,14 +11,14 @@ dependencies = [
 ]
 
 [project.scripts]
-fn-serve = "fn.web.app:serve"
-fn-seed = "fn.seedload:main"
-fn-gold = "fn.gold:main"
-fn-score = "fn.score:main"
-fn-orgs = "fn.orgjob:main"
-fn-rerank = "fn.search:rerank_main"
-fn-enrich = "fn.enrich:main"
-fn-index = "fn.usindex:main"
+lionet-serve = "lionet.web.app:serve"
+lionet-seed = "lionet.seedload:main"
+lionet-gold = "lionet.gold:main"
+lionet-score = "lionet.score:main"
+lionet-orgs = "lionet.orgjob:main"
+lionet-rerank = "lionet.search:rerank_main"
+lionet-enrich = "lionet.enrich:main"
+lionet-index = "lionet.usindex:main"
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]

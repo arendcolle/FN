@@ -2,11 +2,11 @@
 
 ## Goal
 
-`fn-orgs --match` links an employer name to the organization ROR marks as chosen. A live run on a copy of the owner's data asked 1,897 names and got 683 chosen answers. A sample of every tenth answer showed about one wrong link in ten: a New York medical school linked to a medical school in Indiana, two business schools linked to a school in Ottawa, a peace organization linked to a technology institute in Vienna. A wrong link gives a person a wrong place, and the ranker then sets them aside or shows them for the wrong city. A simulated rule, "one of the organization's names stands in the employer text, or the other way round", keeps 483 of the 683 and none of the wrong ones in the sample. Most of the 200 it drops are right but abbreviated ("Stanford U. Graduate School of Business"); reading a lone "U" as "University" brings many of them back.
+`lionet-orgs --match` links an employer name to the organization ROR marks as chosen. A live run on a copy of the owner's data asked 1,897 names and got 683 chosen answers. A sample of every tenth answer showed about one wrong link in ten: a New York medical school linked to a medical school in Indiana, two business schools linked to a school in Ottawa, a peace organization linked to a technology institute in Vienna. A wrong link gives a person a wrong place, and the ranker then sets them aside or shows them for the wrong city. A simulated rule, "one of the organization's names stands in the employer text, or the other way round", keeps 483 of the 683 and none of the wrong ones in the sample. Most of the 200 it drops are right but abbreviated ("Stanford U. Graduate School of Business"); reading a lone "U" as "University" brings many of them back.
 
 ## What to build
 
-### `src/fn/orgs.py`
+### `src/lionet/orgs.py`
 
 - `ror_names(record: dict) -> list[str]`: every `value` of the record's `names`, of any type, leaving out an acronym shorter than 3 characters. A record without names gives an empty list.
 - `words(text: str) -> list[str]`: the words of `fold(text)`, with a lone `u` read as `university`. Punctuation separates words, so "U." and "U" both count.

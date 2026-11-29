@@ -21,7 +21,7 @@ CHAMBERS = [
      "url": "https://www.bacos.us/about.html", "filename": "bacos-about.html"},
     {"key": "belwest", "name": "Belwest", "url": "https://www.belwest.org/board", "filename": "belwest-board.html"},
 ]
-# People on the delegation's own side are FN's users, not people to find.
+# People on the delegation's own side are Lionet's users, not people to find.
 STAFF = ("consul", "ambassador", "embassy", "trade commissioner", "flanders investment", "awex", "hub.brussels",
          "delegation of flanders")
 SECTIONS = {"board of directors", "advisory board", "honorary members"}

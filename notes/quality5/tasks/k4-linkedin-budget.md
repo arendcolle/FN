@@ -6,19 +6,19 @@ Five of 20 benchmark questions have nobody invitable in the first ten. The Linke
 
 ## What to build
 
-### `src/fn/contracts.py` and `src/fn/net.py`
+### `src/lionet/contracts.py` and `src/lionet/net.py`
 
 `CacheMode` (contracts.py:48) gains `"none"`. `get` gains `cache: CacheMode = "refresh"` and `post` gains `before: Callable[[], None] | None = None`, in `HttpClient` (contracts.py:94-101) and `Client` (net.py:218, :248), passed to `_send` (net.py:154). There `"none"` in replay records "never cached" and raises `CacheMiss` unsent, else skips the cache read and write (also the redirect write, net.py:243). After `_sign`: `if before: before()`.
 
-### `src/fn/config.py` and `src/fn/web/app.py`
+### `src/lionet/config.py` and `src/lionet/web/app.py`
 
-`Settings.linkedin_auto: bool = False`. `from_env(server: bool = False)` sets it to `server and env.get("FN_LINKEDIN") != "0"`. Only `serve` (app.py:120) passes `server=True`; `gold.py:352-362` is untouched.
+`Settings.linkedin_auto: bool = False`. `from_env(server: bool = False)` sets it to `server and env.get("LIONET_LINKEDIN") != "0"`. Only `serve` (app.py:120) passes `server=True`; `gold.py:352-362` is untouched.
 
-### `src/fn/parse.py`
+### `src/lionet/parse.py`
 
 After `asks_researchers` (line 103), `researchers_only(chips) -> bool`: `bool(chips.roles) and all(r.research for r in chips.roles)`; null counts as false, as there.
 
-### `src/fn/lanes/linkedin.py`
+### `src/lionet/lanes/linkedin.py`
 
 ```python
 MAX_TITLES = 12
@@ -54,7 +54,7 @@ Changed:
 | Responsibility | Owner |
 | --- | --- |
 | Researchers only | `parse.researchers_only` |
-| Reading `FN_LINKEDIN`; which program is the server | `config.from_env` |
+| Reading `LIONET_LINKEDIN`; which program is the server | `config.from_env` |
 | Whether a run may go out | `linkedin.may_run_live` |
 | Plan and budget | the Apify account, read by `linkedin.check_account` |
 | Cache rules; a check only before a real call | `net.Client._send` |
@@ -64,11 +64,11 @@ Changed:
 
 ## Recorded answers, replay and stored searches (S6)
 
-No prompt changes. `fitcheck.line_of` now shows a LinkedIn person's role, so a fit batch holding one has new text; no recorded batch holds one. Version 1 keeps today's input, so the recorded GS-02 answer replays; in an `fn-score` rerun its 25 people gain a place and a role. Version-2 inputs have no recording. `fn-rerank` reads stored lane outputs, so version-1 searches keep their order exactly.
+No prompt changes. `fitcheck.line_of` now shows a LinkedIn person's role, so a fit batch holding one has new text; no recorded batch holds one. Version 1 keeps today's input, so the recorded GS-02 answer replays; in an `lionet-score` rerun its 25 people gain a place and a role. Version-2 inputs have no recording. `lionet-rerank` reads stored lane outputs, so version-1 searches keep their order exactly.
 
 ## Inputs a real run will meet
 
-Test 1: quotes, a chip of only "people", one title from two chips, 13 titles. Test 2: topics beside roles, version 1 with roles, Chicago, Houston. Test 3: research null, true, mixed. Test 4: no token, `FN_LINKEDIN=0`, version 1. Test 5: replay, a recorded answer, tier "free" (`FREE_PLAN`) or missing (`NO_ACCOUNT`), not JSON, HTTP 500, room equal to the cap, a cent short, a missing field. Test 6: no location, no `parsed.text`, an unplaceable place, two current jobs, a job without position or company, a person stored earlier. Test 7: a place outside the area.
+Test 1: quotes, a chip of only "people", one title from two chips, 13 titles. Test 2: topics beside roles, version 1 with roles, Chicago, Houston. Test 3: research null, true, mixed. Test 4: no token, `LIONET_LINKEDIN=0`, version 1. Test 5: replay, a recorded answer, tier "free" (`FREE_PLAN`) or missing (`NO_ACCOUNT`), not JSON, HTTP 500, room equal to the cap, a cent short, a missing field. Test 6: no location, no `parsed.text`, an unplaceable place, two current jobs, a job without position or company, a person stored earlier. Test 7: a place outside the area.
 
 ## Tests (each must fail without the change)
 
@@ -77,7 +77,7 @@ Made-up names. In `tests/test_linkedin.py`:
 1. `test_role_chips_become_singular_lower_case_job_titles`: roles "architects", "designers", Los Angeles: `currentJobTitles ["architect", "designer"]`, no `searchQuery`, `maxItems` 10, "Los Angeles Metropolitan Area". "business development people", "Economists", "secretaries", "business", '"Editors"', "people" give "business development", "economist", "secretary", "business", "editor", "".
 2. `test_titles_win_over_topics_and_version_1_sends_todays_input`.
 3. `test_a_question_for_researchers_only_gets_the_note_and_no_call`.
-4. `test_only_the_staff_server_runs_version_2_chips_without_fn_linkedin`: `serve` sets `linkedin_auto` (mock `uvicorn.run`); version 1 or no token gives `OFF`, no warning.
+4. `test_only_the_staff_server_runs_version_2_chips_without_lionet_linkedin`: `serve` sets `linkedin_auto` (mock `uvicorn.run`); version 1 or no token gives `OFF`, no warning.
 5. `test_the_account_decides_a_paid_run_and_its_answer_is_kept_nowhere`: each case its note; paid: GET me, GET limits, POST; "made.up@example.org" in no file under `var_dir`, DEBUG log record or call row.
 6. `test_a_profile_gives_a_located_place_and_a_role_per_current_job`: a current job with a position and no company gives no `role` claim.
 7. `test_a_linkedin_person_has_a_known_job_and_a_place_that_fits_the_area`: `evidence.of` job "known"; `rank.place_fit` "inside" for New York, "outside" for Los Angeles.
@@ -99,7 +99,7 @@ No other existing test may change; if one does, stop and report.
 
 ## Hand check
 
-`uv run python -m unittest` all green. A scratch script outside the repo, with `FN_VAR=$(mktemp -d) FN_HTTP=replay FN_LLM=replay`, copies the GeoNames file into that cache (`net.cache_file`), then runs `lane:linkedin` on version-2 chips twice: first with settings overridden to `http_mode="live"` and `linkedin_live=True` over an `httpx.MockTransport` serving GeoNames, a paid account holding "made.up@example.org" and the first 10 profiles of a saved answer, then with `http_mode="replay"`. For `x1/bq17-titles.json` (Los Angeles; architects, designers) and `x1/bq06-titles-salvaged.json` (New York; journalists, editors), the planner counted: 10 hits, 10 places within 100 km, 13 roles each; no file under `FN_VAR` holds the address. Print no names.
+`uv run python -m unittest` all green. A scratch script outside the repo, with `LIONET_VAR=$(mktemp -d) LIONET_HTTP=replay LIONET_LLM=replay`, copies the GeoNames file into that cache (`net.cache_file`), then runs `lane:linkedin` on version-2 chips twice: first with settings overridden to `http_mode="live"` and `linkedin_live=True` over an `httpx.MockTransport` serving GeoNames, a paid account holding "made.up@example.org" and the first 10 profiles of a saved answer, then with `http_mode="replay"`. For `x1/bq17-titles.json` (Los Angeles; architects, designers) and `x1/bq06-titles-salvaged.json` (New York; journalists, editors), the planner counted: 10 hits, 10 places within 100 km, 13 roles each; no file under `LIONET_VAR` holds the address. Print no names.
 
 ## Not doing
 

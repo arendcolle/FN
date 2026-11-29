@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 
-from fn.contracts import (
+from lionet.contracts import (
     Candidate,
     CardFit,
     Chips,
@@ -15,8 +15,8 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.web.app import create_app
-from fn.worker import now
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 STATIC = Path(create_app.__code__.co_filename).parent / "static"

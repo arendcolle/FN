@@ -10,8 +10,8 @@ from unittest import mock
 
 import httpx
 
-from fn import enrich, identity, net, present, resolve
-from fn.contracts import (
+from lionet import enrich, identity, net, present, resolve
+from lionet.contracts import (
     Candidate,
     ClaimDraft,
     EnrichIn,
@@ -22,8 +22,8 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.contracts import EnrichOut
-from fn.lanes import openalex
+from lionet.contracts import EnrichOut
+from lionet.lanes import openalex
 from tests.helpers import make_db, make_settings
 
 AT = datetime(2026, 11, 1, tzinfo=UTC)
@@ -151,7 +151,7 @@ class EnrichTest(unittest.TestCase):
                                          f"Holder {orcid[-1]}").id
 
     def enrich(self, handler: Recorded, kind: str, limit: int = 200) -> dict[str, tuple[str, str]]:
-        """Run the fn-enrich job; the verdict and detail of each lookup by record."""
+        """Run the lionet-enrich job; the verdict and detail of each lookup by record."""
         client = net.Client(self.settings, httpx.MockTransport(handler), sleep=lambda _: None)
         job = enrich.refresh(self.store, self.settings, client, EnrichIn(kinds=[kind], limit=limit))
         self.assertEqual(job.status, "done", job.error)
@@ -361,7 +361,7 @@ class EnrichTest(unittest.TestCase):
             self.assertEqual(len(again.paths("/authors")), 5)
             self.assertEqual((len(rows), out.stopped), (5, ""))
 
-    def test_fn_enrich_prints_why_it_stopped_and_exits_0(self):
+    def test_lionet_enrich_prints_why_it_stopped_and_exits_0(self):
         """The last line says why the author searches stopped and how many people still wait; the exit code is 0."""
         real = net.Client
         cases = [({3: "2990"}, r"done: 3 lookups; matched 0, ambiguous 0, no_match 3, error 0; "
@@ -375,12 +375,12 @@ class EnrichTest(unittest.TestCase):
                 self.seeds(8)
                 handler = Budget(answers=answers)
                 out = io.StringIO()
-                with mock.patch("fn.enrich.from_env", return_value=self.settings), \
-                        mock.patch("fn.net.Client", lambda s: real(s, httpx.MockTransport(handler), sleep=lambda _: None)), \
-                        mock.patch.object(sys, "argv", ["fn-enrich", "--kind", "openalex_author"]), \
+                with mock.patch("lionet.enrich.from_env", return_value=self.settings), \
+                        mock.patch("lionet.net.Client", lambda s: real(s, httpx.MockTransport(handler), sleep=lambda _: None)), \
+                        mock.patch.object(sys, "argv", ["lionet-enrich", "--kind", "openalex_author"]), \
                         contextlib.redirect_stdout(out):
                     self.assertEqual(enrich.main(), 0)
-                self.assertRegex(out.getvalue().splitlines()[-1], rf"^fn-enrich job \S+ {ending}")
+                self.assertRegex(out.getvalue().splitlines()[-1], rf"^lionet-enrich job \S+ {ending}")
 
     def test_an_answer_without_a_number_for_credits_does_not_stop(self):
         """No header, an empty, text or nan header, 9000 left, and 2990 on the institution answer alone stop nothing."""

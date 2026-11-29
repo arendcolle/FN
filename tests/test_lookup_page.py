@@ -7,11 +7,11 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn import deepen, network, present
-from fn.contracts import ClaimDraft, Identifier, Lookup, Search, Source
-from fn.present import ADDED, NOT_SURE, NOTHING, STOPPED
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import deepen, network, present
+from lionet.contracts import ClaimDraft, Identifier, Lookup, Search, Source
+from lionet.present import ADDED, NOT_SURE, NOTHING, STOPPED
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 AT = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
@@ -139,7 +139,7 @@ class LookupPageTest(unittest.TestCase):
         status line without a button, with a refresh and the script."""
         ada = self.person("Ada Voorbeeld", "ada")
         before = self.page(ada)
-        self.assertIn(f'<div class="fn-more text-meta" id="lookup" role="status" tabindex="-1"><form method="post" '
+        self.assertIn(f'<div class="lionet-more text-meta" id="lookup" role="status" tabindex="-1"><form method="post" '
                       f'action="/people/{ada}/lookup">', before)
         self.assertEqual(re.findall(r">(Look up [^<]*)</button>", self.box(before)), ["Look up more"])
         self.assertNotIn(LOOKUP_JS, before)
@@ -149,13 +149,13 @@ class LookupPageTest(unittest.TestCase):
         self.assertEqual(re.findall(r">(Look up [^<]*)</button>", after), ["Look up again"])
         self.row(ada, "failed")
         stopped = self.box(self.page(ada))
-        self.assertIn('class="fn-status-note" id="lookup"', stopped)
+        self.assertIn('class="lionet-status-note" id="lookup"', stopped)
         self.assertIn(f'<p class="text-strong">{STOPPED}</p>', stopped)
         self.assertIn(">Try again</button>", stopped)
         self.job(ada, "running")
         running = self.page(ada)
-        self.assertIn('<div class="fn-status text-strong" id="lookup" role="status" tabindex="-1"><span>Looking up more…'
-                      '</span><span class="fn-status__bar"></span></div>', running)
+        self.assertIn('<div class="lionet-status text-strong" id="lookup" role="status" tabindex="-1"><span>Looking up more…'
+                      '</span><span class="lionet-status__bar"></span></div>', running)
         self.assertEqual((REFRESH in running, LOOKUP_JS in running), (True, True))
         self.assertNotIn("Try again", running)
         self.assertEqual(re.findall(r"<form[^>]*lookup", running), [])
@@ -174,9 +174,9 @@ class LookupPageTest(unittest.TestCase):
         self.found(ada, "topic", "Tidal energy", at=now() - timedelta(hours=1))
         for _ in range(2):
             polled = self.client.get(f"/people/{ada}", headers={"X-Requested-With": "fetch"})
-            self.assertIn("fn-new", polled.text)
-        self.assertIn("fn-new", self.page(ada))
-        self.assertNotIn("fn-new", self.page(ada))
+            self.assertIn("lionet-new", polled.text)
+        self.assertIn("lionet-new", self.page(ada))
+        self.assertNotIn("lionet-new", self.page(ada))
 
     def test_a_post_starts_one_job_for_the_canonical_person_and_returns_to_the_line(self):
         """Two posts, one also by a merged id, start one job while it runs; a post after it ends starts another."""
@@ -190,7 +190,7 @@ class LookupPageTest(unittest.TestCase):
 
         jobs = lambda: self.store.conn.execute("SELECT status FROM searches WHERE kind = 'job' AND question = ?",
                                                (deepen.job_question(ada),)).fetchall()
-        with mock.patch("fn.deepen.run_job", hold):
+        with mock.patch("lionet.deepen.run_job", hold):
             first = self.client.post(f"/people/{ada}/lookup", data={"next": f"/people/{ada}?search=s1#lookup"})
             self.assertTrue(started.wait(10))
             second = self.client.post(f"/people/{twin}/lookup", data={})

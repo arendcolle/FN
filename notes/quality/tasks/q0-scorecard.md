@@ -2,11 +2,11 @@
 
 ## Goal
 
-`fn-score` scores the searches of a frozen snapshot with the code of the checkout it runs from. Two runs, one from main and one from a branch, are compared before the branch merges. Research and a working prototype: [research/scorecard.md](../research/scorecard.md) and the prototype named at its end (`scorecard.py`, `rerank.py`, `replay_all.py`). Start from the prototype.
+`lionet-score` scores the searches of a frozen snapshot with the code of the checkout it runs from. Two runs, one from main and one from a branch, are compared before the branch merges. Research and a working prototype: [research/scorecard.md](../research/scorecard.md) and the prototype named at its end (`scorecard.py`, `rerank.py`, `replay_all.py`). Start from the prototype.
 
 ## What to build
 
-One module `src/fn/score.py` with the entry `fn-score = "fn.score:main"` in `pyproject.toml`, next to `fn-gold`. It owns the metric definitions, the JSON, the comparison and the verdict. It calls other modules for everything else and rebuilds none of their logic:
+One module `src/lionet/score.py` with the entry `lionet-score = "lionet.score:main"` in `pyproject.toml`, next to `lionet-gold`. It owns the metric definitions, the JSON, the comparison and the verdict. It calls other modules for everything else and rebuilds none of their logic:
 
 | Need | Call |
 | --- | --- |
@@ -19,21 +19,21 @@ One module `src/fn/score.py` with the entry `fn-score = "fn.score:main"` in `pyp
 
 ### Commands
 
-- `fn-score snapshot DIR [--llm EXTRA_DIR ...]` writes `DIR/fn.sqlite3` (SQLite backup API from the settings database, source opened read-only), `DIR/cache/` (a copy of `var_dir/cache`) and `DIR/llm/` (every `*.json` of `settings.fixtures_dir`, of `var_dir/llm` and of each `--llm` directory). It refuses a `DIR` that exists and is not empty.
-- `fn-score run DIR --mode rescore|rerank|replay --out OUT_DIR` copies `DIR/fn.sqlite3` to a temporary folder, runs there, writes `OUT_DIR/scorecard.json` and `OUT_DIR/scorecard.md`, and deletes the temporary folder. It never writes into `DIR`.
+- `lionet-score snapshot DIR [--llm EXTRA_DIR ...]` writes `DIR/lionet.sqlite3` (SQLite backup API from the settings database, source opened read-only), `DIR/cache/` (a copy of `var_dir/cache`) and `DIR/llm/` (every `*.json` of `settings.fixtures_dir`, of `var_dir/llm` and of each `--llm` directory). It refuses a `DIR` that exists and is not empty.
+- `lionet-score run DIR --mode rescore|rerank|replay --out OUT_DIR` copies `DIR/lionet.sqlite3` to a temporary folder, runs there, writes `OUT_DIR/scorecard.json` and `OUT_DIR/scorecard.md`, and deletes the temporary folder. It never writes into `DIR`.
   - `rescore` scores the stored candidates as they are.
   - `rerank` runs `search.finish` for each finished search from the stored outputs of its lane steps (`step_payloads.output_json` where `step_runs.step` starts with `lane:`), with the stored chips. Scores the result.
   - `replay` starts a new search for each finished search with the stored question and the stored chips, with `llm_mode="replay"`, `http_mode="replay"`, `var_dir` the temporary folder (its `cache` is a copy or link of `DIR/cache`), `fixtures_dir=DIR/llm` and no API keys. Scores the new searches.
   - A replay or rerank is `degraded` when a step failed, a step log holds `FixtureMissing`, or a call has an error that names the response cache. The JSON lists the degraded searches under `meta`, their metrics are left out of the aggregate, and the command exits 2 unless `--allow-degraded` is given.
-- `fn-score compare A.json B.json` prints every aggregate metric that changed with both values and the delta, then the gold picks that moved (by pick id, old and new position). Exit 1 when a gate fails, else 0.
+- `lionet-score compare A.json B.json` prints every aggregate metric that changed with both values and the delta, then the gold picks that moved (by pick id, old and new position). Exit 1 when a gate fails, else 0.
 
 ### `search.finish`
 
-Move the three steps after the lane loop of `search.run` (resolve, rank, save) into `finish(ctx, outs, chips)` in `src/fn/search.py`, and call it from `run` and from `publish` where the code is the same. No behaviour change. Later tasks add steps there, and the scorecard follows without edits.
+Move the three steps after the lane loop of `search.run` (resolve, rank, save) into `finish(ctx, outs, chips)` in `src/lionet/search.py`, and call it from `run` and from `publish` where the code is the same. No behaviour change. Later tasks add steps there, and the scorecard follows without edits.
 
 ### Settings
 
-- `Settings.fixtures_dir: Path`, env `FN_FIXTURES`, default `root/tests/fixtures/llm`. `llm.from_settings` reads it instead of building the path.
+- `Settings.fixtures_dir: Path`, env `LIONET_FIXTURES`, default `root/tests/fixtures/llm`. `llm.from_settings` reads it instead of building the path.
 - Live mode keeps its answers: `from_settings` returns `FixtureLLM(settings.var_dir / "llm", "record", ClaudeCli(settings))` for `llm_mode == "live"`. A live search can then be replayed later. If an existing test asserts that live mode returns a bare `ClaudeCli`, change that assertion: this is an intended change.
 
 ### Metrics
@@ -80,11 +80,11 @@ Each needs a test or a stated behaviour: a search with no candidates (scored wit
 
 ## Hand check
 
-Make a snapshot from the throwaway var folder (`mkvar.sh q0` prints it; set `FN_VAR` to it), add the extract fixtures with `--llm .claude/worktrees/fn-scope-new/tests/fixtures/llm`, then run all three modes and paste the three aggregates. Expected from the research: `rescore` near gold 3 / 3 / 4 at 10 / 20 / 50, place 0.58, role 0.03, median kept 510, `doubles_top20` 0; `replay` finishes 28 searches in under 2 minutes with the newest live search listed as degraded.
+Make a snapshot from the throwaway var folder (`mkvar.sh q0` prints it; set `LIONET_VAR` to it), add the extract fixtures with `--llm .claude/worktrees/fn-scope-new/tests/fixtures/llm`, then run all three modes and paste the three aggregates. Expected from the research: `rescore` near gold 3 / 3 / 4 at 10 / 20 / 50, place 0.58, role 0.03, median kept 510, `doubles_top20` 0; `replay` finishes 28 searches in under 2 minutes with the newest live search listed as degraded.
 
 ## Not doing
 
 - No web page for the scorecard.
 - `scripts/gold/cut_gate.py` stays. Retiring it is a follow-up.
 - No labelled set of good and bad cards.
-- No change to `fn-gold`.
+- No change to `lionet-gold`.

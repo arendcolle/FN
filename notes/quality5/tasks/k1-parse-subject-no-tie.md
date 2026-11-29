@@ -6,7 +6,7 @@ The parse step sometimes read "Who in Chicago could talk about food and agricult
 
 ## What changed
 
-One line of `src/fn/prompts/parse.md`, the rule for the `tie` chip:
+One line of `src/lionet/prompts/parse.md`, the rule for the `tie` chip:
 
 - the tie is the words that say the people themselves have a connection to Flanders or Belgium;
 - a named university or company is an institution chip and no tie;

@@ -6,12 +6,12 @@ Two claims make one line only with one kind, relation and organization or value 
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `ClaimView.joined_claim_id` (line 503) becomes `fold_ids: list[str] = []`: the other claims Not correct hides.
 - New `TitlesView(Model)`: `what: str`, `source: str`, `facts: list[ClaimView]`. `FactGroup` (line 634) gains `titles: TitlesView | None = None`.
 
-### `src/fn/present.py`
+### `src/lionet/present.py`
 
 - `Line` (line 389) gains `roles: list[Claim] = field(default_factory=list)`, set by `line_of` (line 460) to `[joins[c.id] for c in found if c.id in joins]`.
 - `lines_of` (line 439): every key becomes `(bool(claim.rejected_at), *key)` in place of `(claim.id,)` for a rejected claim, so the claims one Not correct removed form one removed line.
@@ -27,10 +27,10 @@ Two claims make one line only with one kind, relation and organization or value 
 - `titles_of(views: list[ClaimView]) -> TitlesView`: `what` is `"Also described as " + " · ".join(kept)`, leaving out a wording whose `name_key` word set lies in another's or equals an earlier one's. `source` is the one `view.source`, else `f"{n} sources"`.
 - `profile` (lines 1269 to 1282): `fold_of` still reads `work_lines(...)`; Work shows `fold_lines([s for s in work if not s.folded], work=True)`. Two or more lines with `s.role is s.shown` and no `rejected_at` become `titles`, which also lists the Work section and counts as a fact for `found_as`.
 
-### `src/fn/web/parts.py`
+### `src/lionet/web/parts.py`
 
 - `post_form` (line 395): `**fields: str | list[str]`, one hidden input per value. `claim_line` (line 579) passes `also=view.fold_ids`.
-- `titles_line(titles: TitlesView, here: str) -> Safe`, the Profile part version 14 markup: `div.fn-claim#work-titles`, `<span class="fn-claim__what text-body">{what}</span>`, and a `details.fn-proof` with summary `{source}` and aria-label `Source for {what}: {source}`. Its body holds per title a `div.fn-claim__head` `id="claim-{id}"`: New, wording, years, Quote, `cite_line`, its own Not correct. The line has none.
+- `titles_line(titles: TitlesView, here: str) -> Safe`, the Profile part version 14 markup: `div.lionet-claim#work-titles`, `<span class="lionet-claim__what text-body">{what}</span>`, and a `details.lionet-proof` with summary `{source}` and aria-label `Source for {what}: {source}`. Its body holds per title a `div.lionet-claim__head` `id="claim-{id}"`: New, wording, years, Quote, `cite_line`, its own Not correct. The line has none.
 - `fact_groups` (line 623): items are claim lines, `titles_line`, `fold_line`; a group with titles is never left out as covered (line 632).
 
 Strings, from STRINGS.md version 14: "Also described as `{wording}` · `{wording}`", "`{n}` sources", "Source for Also described as `{wordings}`: `{source name}`", "Not correct", "· Removed", "Undo".
@@ -75,7 +75,7 @@ No prompt, model call or ranking input changes, so every recording replays and a
 
 ## Hand check
 
-`uv run python -m unittest` all green. With `FN_HTTP=replay FN_LLM=replay`, on copies from `mkvar.sh`, a scratch script outside the repo builds `present.profile(store, id, date(2026, 11, 24))` for every person with a claim (8 processes, about 35 minutes) and counts per section the lines (plus one for titles) and pages with two equal `what` after case and spaces; once from a worktree pinned to main, once here. Planner's measurement, 37,897 persons:
+`uv run python -m unittest` all green. With `LIONET_HTTP=replay LIONET_LLM=replay`, on copies from `mkvar.sh`, a scratch script outside the repo builds `present.profile(store, id, date(2026, 11, 24))` for every person with a claim (8 processes, about 35 minutes) and counts per section the lines (plus one for titles) and pages with two equal `what` after case and spaces; once from a worktree pinned to main, once here. Planner's measurement, 37,897 persons:
 
 | Section | Lines, main | after | Pages with a pair, main | after |
 | --- | --- | --- | --- | --- |

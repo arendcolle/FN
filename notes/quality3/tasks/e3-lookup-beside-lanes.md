@@ -6,17 +6,17 @@ Measured live on two questions with the lookup after the lanes: the lanes took a
 
 ## What to build
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 - `DeepenIn` (line 982) gains `skip: list[str] = []` and `used: int = 0`.
 - `DeepenOut` (line 986) gains `picked: list[str] = []` and `gaps: int = 0`.
 
-### `src/fn/deepen.py`
+### `src/lionet/deepen.py`
 
 - `picks(ctx, chips, skip: frozenset[str] = frozenset(), most: int = MAX_LOOKUPS)` (line 70): line 83 becomes `(since | skip) & set(records)`. Lines 85-91 become `gap = [...]` (the list at line 85), `missing = gap if missed < most else []`, `missed += bool(missing)`, and `contact = at < CONTACT_TOP and (missing or not gap) and not any(...)`: past the cap, a person with a gap gets no contact-only pick. With `most=20` e1's picks stay the same.
 - `run` (line 149): `picks(ctx, inp.chips, frozenset(inp.skip), MAX_LOOKUPS - inp.used)`. The returns at lines 166 and 192 set `picked` (each pick's `candidate.person_id`) and `gaps` (picks with `missing`). A `FixtureMissing` pick counts, so a replay never looks a person up twice.
 
-### `src/fn/search.py`
+### `src/lionet/search.py`
 
 - `look_up(ctx, inp: DeepenIn) -> DeepenOut`: lines 114-117 as a function; an exception gives `DeepenOut()` and stays on its row.
 - `first_pass(ctx, chips) -> DeepenOut`: `look_up(ctx, DeepenIn(chips=chips))`, `finally: ctx.store.close()` as `run_lane` (line 178).
@@ -48,8 +48,8 @@ The first pass runs on a lane-pool thread, which opens its own connection; `firs
 
 "a" in `tests/test_search.py`, "b" in `tests/test_deepen.py`, whose `deepen` helper gains `skip` and `used` arguments.
 
-- a1: seeds at once, web sleeps 1.0 s, a patched `fn.deepen.run` sleeps 1.0 s on its first call only (a call counter) and returns at once on the second: the first `deepen` row starts before `lane:web` ends; the search ends under 1.8 s.
-- a2 (3): V2, web sleeps 0.2 s; the first patched call sleeps 0.6 s, then writes a `works_at` claim for the seeds person and returns `picked=[id], gaps=1`. A wrapper on `fn.rank.run` records that person's claim ids: absent at the seeds publish, present at the first rank after the lanes. The second call gets `skip=[id], used=1`.
+- a1: seeds at once, web sleeps 1.0 s, a patched `lionet.deepen.run` sleeps 1.0 s on its first call only (a call counter) and returns at once on the second: the first `deepen` row starts before `lane:web` ends; the search ends under 1.8 s.
+- a2 (3): V2, web sleeps 0.2 s; the first patched call sleeps 0.6 s, then writes a `works_at` claim for the seeds person and returns `picked=[id], gaps=1`. A wrapper on `lionet.rank.run` records that person's claim ids: absent at the seeds publish, present at the first rank after the lanes. The second call gets `skip=[id], used=1`.
 - a3 (1): seeds without hits, web 0.3 s: the first pass notes "nobody to look up", the second gets `used=0`.
 - a4 (2): seeds alone: one `deepen` row.
 - a5 (11): the first call raises: search done, rows `("deepen", "error")` then `("deepen", "ok")`.
@@ -78,9 +78,9 @@ With `BASE`, `A`, `B`, `R` and `Q` set up as in s2's hand check:
 
 ```
 uv run python -m unittest
-(cd "$BASE/wt" && env $R FN_VAR="$A" uv run fn-rerank --all); env $R FN_VAR="$B" uv run fn-rerank --all
-diff <(sqlite3 -readonly "$A/fn.sqlite3" "$Q") <(sqlite3 -readonly "$B/fn.sqlite3" "$Q")
-env $R FN_VAR="$B" uv run python -m fn.search "Belgian scientists in the Washington D.C. area"
+(cd "$BASE/wt" && env $R LIONET_VAR="$A" uv run lionet-rerank --all); env $R LIONET_VAR="$B" uv run lionet-rerank --all
+diff <(sqlite3 -readonly "$A/lionet.sqlite3" "$Q") <(sqlite3 -readonly "$B/lionet.sqlite3" "$Q")
+env $R LIONET_VAR="$B" uv run python -m lionet.search "Belgian scientists in the Washington D.C. area"
 ```
 
 The diff prints nothing. The search lists two `deepen` rows, the first right after the seeds publish; their `gaps` add up to 20 or less and their `picked` lists share no id. In a live run of the two measured questions, the search's elapsed time is printed and compared with 228 s and 196 s.

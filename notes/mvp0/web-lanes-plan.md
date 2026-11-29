@@ -2,15 +2,15 @@
 
 2026-11-03 · build plan for two new lanes on top of PR1, after the owner's answers the same day and four independent plan reviews (code fit, ownership, inputs and tests, vendor facts and safety)
 
-**TL;DR.** Two lanes join seeds and OpenAlex. The web lane sends one Parallel Search call and one Parallel Extract call per search, stores each result page as vendor page text, and asks Haiku for every person each part of a page names, with quotes FN then finds in the stored text. The LinkedIn lane runs the Apify `harvestapi/linkedin-profile-search` actor with the topic, Belgian schools and the metro, and stores each profile as a vendor record with dated education and job claims. Lanes only provide input: they keep everyone they find, and the ranker owns ordering and any cut. net.py learns POST, per-host keys, a body-aware cache and cache-first reads, so LinkedIn spends Apify credit only when switched on and never twice for the same input. fn-gold labels a pick found only on the case's own event page and names the lanes behind every pick.
+**TL;DR.** Two lanes join seeds and OpenAlex. The web lane sends one Parallel Search call and one Parallel Extract call per search, stores each result page as vendor page text, and asks Haiku for every person each part of a page names, with quotes Lionet then finds in the stored text. The LinkedIn lane runs the Apify `harvestapi/linkedin-profile-search` actor with the topic, Belgian schools and the metro, and stores each profile as a vendor record with dated education and job claims. Lanes only provide input: they keep everyone they find, and the ranker owns ordering and any cut. net.py learns POST, per-host keys, a body-aware cache and cache-first reads, so LinkedIn spends Apify credit only when switched on and never twice for the same input. lionet-gold labels a pick found only on the case's own event page and names the lanes behind every pick.
 
 ## Owner decisions (2026-11-03)
 
-- **Quotes come from vendor text.** The web lane quotes Parallel Extract's full page content, and falls back to excerpts for a page Extract could not read. FN does not fetch pages itself in this slice. This reverses the reference doc's "FN fetches every page itself" and "a vendor snippet is stored only for a page FN cannot fetch".
-- **LinkedIn spends credit only on purpose.** One or two live runs prove the lane works. After that the lane is off unless `FN_LINKEDIN=1`, and it serves recorded runs for free. How the lane spends once FN goes live is open and not part of this plan. Apify stays on the Free plan.
+- **Quotes come from vendor text.** The web lane quotes Parallel Extract's full page content, and falls back to excerpts for a page Extract could not read. Lionet does not fetch pages itself in this slice. This reverses the reference doc's "Lionet fetches every page itself" and "a vendor snippet is stored only for a page Lionet cannot fetch".
+- **LinkedIn spends credit only on purpose.** One or two live runs prove the lane works. After that the lane is off unless `LIONET_LINKEDIN=1`, and it serves recorded runs for free. How the lane spends once Lionet goes live is open and not part of this plan. Apify stays on the Free plan.
 - **Lanes provide input; the ranker owns ranking and cutting.** The web lane keeps every person a page names, not only people the page ties to Belgium. The LinkedIn lane keeps every profile the actor returns. No lane caps how many people it reads from a page.
-- **fn-gold labels event-page finds.** A found pick whose evidence all sits on the case's own event page is reported as `event page`, not `found`.
-- **FN calls LinkedIn through Apify.** This reverses the reference doc's "FN itself never logs in to or scrapes LinkedIn" for this lane. FN still never logs in to LinkedIn.
+- **lionet-gold labels event-page finds.** A found pick whose evidence all sits on the case's own event page is reported as `event page`, not `found`.
+- **Lionet calls LinkedIn through Apify.** This reverses the reference doc's "Lionet itself never logs in to or scrapes LinkedIn" for this lane. Lionet still never logs in to LinkedIn.
 
 ## Test updates that need the owner's OK
 
@@ -54,11 +54,11 @@ Saved vendor docs, for the builders: `/private/tmp/claude-501/-Users-arend-Devel
 - **Retries.** GET keeps one retry on 429 or 503 with Retry-After up to 30 s. A POST retries only on 429, which the server sends before it starts any work. A 503 after an Apify run started would otherwise pay for a second run.
 - **Timeout.** `timeout_s` replaces the 30 s read timeout for that call. Connect stays 10 s.
 
-`HttpClient` in contracts.py gains the same `post`. Settings gains `parallel_api_key` and `apify_token` (SecretStr, from the env var of that name, else the Keychain) and `linkedin_live: bool` (`FN_LINKEDIN=1`). `secrets()` picks the new keys up because it reads every SecretStr field.
+`HttpClient` in contracts.py gains the same `post`. Settings gains `parallel_api_key` and `apify_token` (SecretStr, from the env var of that name, else the Keychain) and `linkedin_live: bool` (`LIONET_LINKEDIN=1`). `secrets()` picks the new keys up because it reads every SecretStr field.
 
 ### LLM modes
 
-`FN_LLM` gains `prefer`. FixtureLLM in `prefer` serves a fixture when one exists and calls ClaudeCli otherwise, and it never writes a fixture. The gold runs use it. Parse then comes from the 28 tracked parse fixtures, so the chips are the same on every run and on main, and so the LinkedIn input hashes the same. Extraction runs live on the subscription. `.gitignore` gains `tests/fixtures/llm/extract-*.json`, so a record run cannot commit real page text.
+`LIONET_LLM` gains `prefer`. FixtureLLM in `prefer` serves a fixture when one exists and calls ClaudeCli otherwise, and it never writes a fixture. The gold runs use it. Parse then comes from the 28 tracked parse fixtures, so the chips are the same on every run and on main, and so the LinkedIn input hashes the same. Extraction runs live on the subscription. `.gitignore` gains `tests/fixtures/llm/extract-*.json`, so a record run cannot commit real page text.
 
 `ClaudeCli` takes its timeout per task from `TIMEOUTS = {"extract": 120}`, with 60 s for any other task. `user_turn` raises `TagError`, a subclass of ValueError, for a value that holds its own closing tag.
 
@@ -98,7 +98,7 @@ The page reader will need the same thing later, so extraction is its own module,
     - `affiliation` for institution relations, with `org_id = orgs.org_id(org)`;
     - `location` for `born_in` and `lives_in`, with no coordinates.
   The map already skips location claims without coordinates.
-- **Dates.** A claim gets a date only when its quote states one. A year counts only when its four digits appear in the relation's quote. Then the claim gets `valid_from` and `valid_to`, `claim_date` is the later year, the precision is year and `date_method` is the new `stated_in_quote`. Otherwise `claim_date` stays empty, and the ranker counts it as one undated unit. The page's own date stays on the Source and shows on the card. FN never dates a claim by the day it read the page, because "studied at KU Leuven" on a page read in 2026 says nothing about 2026.
+- **Dates.** A claim gets a date only when its quote states one. A year counts only when its four digits appear in the relation's quote. Then the claim gets `valid_from` and `valid_to`, `claim_date` is the later year, the precision is year and `date_method` is the new `stated_in_quote`. Otherwise `claim_date` stays empty, and the ranker counts it as one undated unit. The page's own date stays on the Source and shows on the card. Lionet never dates a claim by the day it read the page, because "studied at KU Leuven" on a page read in 2026 says nothing about 2026.
 
 ### LinkedIn lane (`lanes/linkedin.py`)
 
@@ -110,11 +110,11 @@ The page reader will need the same thing later, so extraction is its own module,
    - Double quotes inside a chip are dropped before the chip is quoted.
    - The rest is `profileScraperMode: "Full"`, `takePages: 1`, `maxItems: 25`.
 3. The lane calls with `cache="prefer"` when `linkedin_live` is set and `cache="only"` when it is not:
-   - On `CacheMiss`, it notes "LinkedIn lane is off and has no recorded run for this input; FN_LINKEDIN=1 runs it live for about $0.20" and returns. On `MissingKey`, it notes the missing token and returns.
+   - On `CacheMiss`, it notes "LinkedIn lane is off and has no recorded run for this input; LIONET_LINKEDIN=1 runs it live for about $0.20" and returns. On `MissingKey`, it notes the missing token and returns.
    - The call sends `timeout=240` and `maxTotalChargeUsd=0.25` as query parameters with `timeout_s=290`. The actor should then stop inside the sync call's 300 s window and return what it has. The docs do not say so, and a 408 or other 4xx fails the step.
    - `keep` refuses an answer that is not a list holding at least one object with `linkedinUrl`, so an empty or failed run is never served from the cache. The lane notes "Apify returned no profiles; not cached".
    - The cost function estimates $0.10 a page plus $0.004 a profile, and the lane's log line calls it an estimate.
-4. `fn-gold` refuses `FN_LINKEDIN=1` unless it runs exactly one case, so one command cannot start 28 paid runs. The guard runs right after `config.from_env()`, before the Store or the Worker exists.
+4. `lionet-gold` refuses `LIONET_LINKEDIN=1` unless it runs exactly one case, so one command cannot start 28 paid runs. The guard runs right after `config.from_env()`, before the Store or the Worker exists.
 5. Each profile becomes a record Source through `record_source(..., kind="vendor_record")`:
    - The URL is `canonical(linkedinUrl)`: https, `www.linkedin.com`, no trailing slash.
    - It has one `path: value` line per field used:
@@ -134,7 +134,7 @@ The page reader will need the same thing later, so extraction is its own module,
 
 `store.match_claims(query, exclude="record")` would match the new vendor claims too. That would make seed ranks depend on past web and LinkedIn searches, which is why the seed lane excludes OpenAlex records today. `match_claims` takes `exclude: tuple[SourceKind, ...]`, implemented with `s.kind NOT IN (SELECT value FROM json_each(?))`. The seed lane passes `("record", "vendor_record", "vendor_page")`. Page sources stay searchable, so the seven tests that build seed fixtures on `page` sources pass unchanged.
 
-### fn-gold
+### lionet-gold
 
 - `GoldCase` gains `source_url` from the gold set's `source`.
 - **Event page.** `judge` gets the reason sources' kinds and URLs from `run_case`, as a new argument with an empty default, so the existing `judge` calls in the tests keep working. It labels a pick `event page` when the pick would be found, it has at least one reason source, and every reason source is of kind `vendor_page` or `page` at the event page's URL. URLs compare by host, with a leading `www.` removed, and path, with no query or fragment. A page elsewhere on the same news site, or a LinkedIn profile that the web lane or the LinkedIn lane stored, is other evidence, although 13 cases have a `linkedin.com/posts` source. gold.py reads source kinds and URLs, and never a lane's URL format. The dev measure counts `event page` as not found, and the summary table gains an "Event page" column.
@@ -170,7 +170,7 @@ The page reader will need the same thing later, so extraction is its own module,
 | Outbound GET and POST, the key header per host, missing keys, the cache key, cache modes, retries, error text, timeouts | `net.py` |
 | Prices for vendors that report no cost, passed to net.py as a cost function; net.py reads OpenAlex's own `meta.cost_usd` | the lane that calls the vendor |
 | Whether an answer is worth caching, passed to net.py as `keep` | the lane that calls the vendor |
-| When the LinkedIn lane may spend | `Settings.linkedin_live`, read by `lanes/linkedin.py`; `fn-gold` refuses it for more than one case |
+| When the LinkedIn lane may spend | `Settings.linkedin_live`, read by `lanes/linkedin.py`; `lionet-gold` refuses it for more than one case |
 | Parallel requests, and result pages as `vendor_page` Sources | `lanes/web.py` |
 | Vendor markdown to plain page text | `contracts.page_source` |
 | Page text to named people, located quotes, mention identity and claim drafts | `extract.py` with `prompts/extract.md` |
@@ -178,7 +178,7 @@ The page reader will need the same thing later, so extraction is its own module,
 | Titles and credentials off a person's name | `contracts.clean_name` |
 | Actor input from chips, and profiles to Sources, people and claims | `lanes/linkedin.py` |
 | Place chip to a city | `geo.py` (unchanged); `lanes/linkedin.py` maps the city to LinkedIn's names |
-| Fixture or live per LLM call | `llm.py`, by `FN_LLM` |
+| Fixture or live per LLM call | `llm.py`, by `LIONET_LLM` |
 | Spelling to institution id, for schools and employers too | `orgs.py` with `data/org_aliases.csv` |
 | Ordering entries and any cut | `rank.py` (unchanged) |
 | Which sources the seed lane searches | `lanes/seeds.py`, through `store.match_claims(exclude=)` |
@@ -188,16 +188,16 @@ The page reader will need the same thing later, so extraction is its own module,
 
 | File | Change |
 | --- | --- |
-| `src/fn/net.py` | `post`, one send path, the host key table, `MissingKey`, `CacheMiss`, cache modes, `keep`, cost only on live calls, the recorded body, the error body, POST retries, `timeout_s` |
-| `src/fn/config.py` | `parallel_api_key`, `apify_token`, `linkedin_live`; `from_env` reads them |
-| `src/fn/llm.py` | `prefer` mode, `TIMEOUTS`, `TagError` |
-| `src/fn/contracts.py` | `HttpClient.post`, `CacheMode`; `LLMMode` adds prefer; `LaneName` adds web and linkedin; `SourceKind` adds vendor_page; `IdentifierScheme` adds mention; `DateMethod` adds stated_in_quote; `PickVerdict` adds event page; `page_source`; `record_source(kind=)`; `clean_name`; `PagePeople`, `PageMention`, `PageRelation`, `Located`; `GoldCase.source_url`, `PickResult.lanes`, `CaseResult.cost_usd` |
-| `src/fn/lanes/web.py` | new |
-| `src/fn/extract.py`, `src/fn/prompts/extract.md` | new |
-| `src/fn/lanes/linkedin.py` | new |
-| `src/fn/lanes/__init__.py` | `LANES = [seeds, openalex, web, linkedin]` |
-| `src/fn/lanes/seeds.py`, `src/fn/store.py` | `match_claims(query, exclude=tuple)` |
-| `src/fn/gold.py` | the event-page label, lanes per pick, cost per search, unreachable reasons, the `FN_LINKEDIN` guard |
+| `src/lionet/net.py` | `post`, one send path, the host key table, `MissingKey`, `CacheMiss`, cache modes, `keep`, cost only on live calls, the recorded body, the error body, POST retries, `timeout_s` |
+| `src/lionet/config.py` | `parallel_api_key`, `apify_token`, `linkedin_live`; `from_env` reads them |
+| `src/lionet/llm.py` | `prefer` mode, `TIMEOUTS`, `TagError` |
+| `src/lionet/contracts.py` | `HttpClient.post`, `CacheMode`; `LLMMode` adds prefer; `LaneName` adds web and linkedin; `SourceKind` adds vendor_page; `IdentifierScheme` adds mention; `DateMethod` adds stated_in_quote; `PickVerdict` adds event page; `page_source`; `record_source(kind=)`; `clean_name`; `PagePeople`, `PageMention`, `PageRelation`, `Located`; `GoldCase.source_url`, `PickResult.lanes`, `CaseResult.cost_usd` |
+| `src/lionet/lanes/web.py` | new |
+| `src/lionet/extract.py`, `src/lionet/prompts/extract.md` | new |
+| `src/lionet/lanes/linkedin.py` | new |
+| `src/lionet/lanes/__init__.py` | `LANES = [seeds, openalex, web, linkedin]` |
+| `src/lionet/lanes/seeds.py`, `src/lionet/store.py` | `match_claims(query, exclude=tuple)` |
+| `src/lionet/gold.py` | the event-page label, lanes per pick, cost per search, unreachable reasons, the `LIONET_LINKEDIN` guard |
 | `data/org_aliases.csv`, `data/org_aliases_unmapped.txt`, `tests/fixtures/http/ror/` | the Belgian school spellings above; a ROR fixture for each new id |
 | `tests/helpers.py` | `StubHttp.post`, which records the call, raises `net.CacheMiss` for `cache="only"`, and otherwise answers `{"results": []}`. `make_settings` stays without Parallel and Apify keys |
 | `tests/test_net.py`, `tests/test_llm.py`, `tests/test_web_lane.py`, `tests/test_extract.py`, `tests/test_linkedin.py`, `tests/test_gold.py`, `tests/test_seeds_lane.py` | new tests |
@@ -258,7 +258,7 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
   - a 12,000-character `full_content` gets the truncation note;
   - no key in live mode gives a note and no transport call;
   - the cost function prices the fixture's `usage`, and an unknown SKU gives None and a warning.
-- **Hand check:** run the GS-02 question live with `FN_LLM=prefer uv run python -m fn.search "<GS-02 question>"`. Then open `/debug/searches/<id>`: `lane:web` shows two calls with their bodies and costs, and `/sources/<id>` shows a page's plain text. Fill the SKU price table from the Search SKUs of the task 1 hand check and the Extract SKUs of this call, then rerun so both calls show a cost. This costs about $0.022.
+- **Hand check:** run the GS-02 question live with `LIONET_LLM=prefer uv run python -m lionet.search "<GS-02 question>"`. Then open `/debug/searches/<id>`: `lane:web` shows two calls with their bodies and costs, and `/sources/<id>` shows a page's plain text. Fill the SKU price table from the Search SKUs of the task 1 hand check and the Extract SKUs of this call, then rerun so both calls show a cost. This costs about $0.022.
 
 ### 3. People extraction and web hits
 
@@ -287,11 +287,11 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
   - "Prof. Dr. Jan Peeters, PhD" becomes "Jan Peeters";
   - a one-word name is dropped;
   - a vendor_page or vendor_record claim matching a seed query is not a seed hit, and a page-source claim still is.
-- **Hand check:** the GS-02 search with `FN_LLM=prefer`. Open the trace for "Sweldens" and "Baeyens" and the cards of the web hits. Report the time `lane:web` took and how many mentions and relations `considered` dropped, by reason. Haiku runs on the subscription, and Parallel costs about $0.011.
+- **Hand check:** the GS-02 search with `LIONET_LLM=prefer`. Open the trace for "Sweldens" and "Baeyens" and the cards of the web hits. Report the time `lane:web` took and how many mentions and relations `considered` dropped, by reason. Haiku runs on the subscription, and Parallel costs about $0.011.
 
 ### 4. LinkedIn lane
 
-- **Files:** `lanes/linkedin.py`, `lanes/__init__.py`, `contracts.py` (`LaneName` linkedin, `record_source(kind=)`), `gold.py` (the `FN_LINKEDIN` guard), `data/org_aliases.csv`, `data/org_aliases_unmapped.txt`, `tests/fixtures/http/ror/`, `tests/test_linkedin.py`, `tests/fixtures/http/linkedin/`, `tests/test_web.py` and `tests/test_gold.py:157` (owner-approved updates for `lane:linkedin`).
+- **Files:** `lanes/linkedin.py`, `lanes/__init__.py`, `contracts.py` (`LaneName` linkedin, `record_source(kind=)`), `gold.py` (the `LIONET_LINKEDIN` guard), `data/org_aliases.csv`, `data/org_aliases_unmapped.txt`, `tests/fixtures/http/ror/`, `tests/test_linkedin.py`, `tests/fixtures/http/linkedin/`, `tests/test_web.py` and `tests/test_gold.py:157` (owner-approved updates for `lane:linkedin`).
 - **Uses:** `post`, `keep`, `CacheMiss`, `MissingKey`, `linkedin_live`, `record_source`, `clean_name` and `geo.locate`.
 - **Provides:**
   - `linkedin.actor_input(chips, area) -> dict`;
@@ -310,18 +310,18 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
   - a rerun with the same chips makes no second transport call;
   - "linkedin.com/in/x/" and "https://www.linkedin.com/in/x" are one person;
   - `record_source` without `kind` keeps today's ids;
-  - `fn-gold` with `FN_LINKEDIN=1` and two cases exits before any search. The test sets `FN_VAR` to a temp dir and `FN_HTTP` and `FN_LLM` to replay, and patches `run_case` to raise, so a broken guard cannot spend.
+  - `lionet-gold` with `LIONET_LINKEDIN=1` and two cases exits before any search. The test sets `LIONET_VAR` to a temp dir and `LIONET_HTTP` and `LIONET_LLM` to replay, and patches `run_case` to raise, so a broken guard cannot spend.
 - **Alias file:**
   - Add the missing Belgian school spellings above. Spellings of KU Leuven map to `ror:05f950310`.
-  - Look up the ROR ids for Vlerick, HoGent and EHSAL's successor on the ROR API. Add each new id's ROR record to `tests/fixtures/http/ror/`, because the seeded test database runs fn-orgs over the alias file.
+  - Look up the ROR ids for Vlerick, HoGent and EHSAL's successor on the ROR API. Add each new id's ROR record to `tests/fixtures/http/ror/`, because the seeded test database runs lionet-orgs over the alias file.
   - List the secondary school in `org_aliases_unmapped.txt`.
 - **Hand check (live, about $0.20, run by the lead, not a builder):**
   1. Print `actor_input` for the GS-02 chips and check it.
-  2. Run `FN_LLM=prefer FN_LINKEDIN=1 uv run fn-gold GS-02` once. The cards should show Sweldens and Baeyens with dated KU Leuven claims. The 2026-11-02 run had them, but this input differs, so it is not a given.
-  3. Run `FN_LLM=prefer uv run fn-gold GS-02` with the lane off. It serves the same run from the cache, with no transport call and $0 on the call.
+  2. Run `LIONET_LLM=prefer LIONET_LINKEDIN=1 uv run lionet-gold GS-02` once. The cards should show Sweldens and Baeyens with dated KU Leuven claims. The 2026-11-02 run had them, but this input differs, so it is not a given.
+  3. Run `LIONET_LLM=prefer uv run lionet-gold GS-02` with the lane off. It serves the same run from the cache, with no transport call and $0 on the call.
   If Apify refuses the run, the LinkedIn result is reported as not run.
 
-### 5. fn-gold: event page, lanes, cost and unreachable reasons
+### 5. lionet-gold: event page, lanes, cost and unreachable reasons
 
 - **Files:** `gold.py`, `contracts.py` (`PickVerdict`, `GoldCase.source_url`, `PickResult.lanes`, `CaseResult.cost_usd`), `tests/test_gold.py` (new tests and the `:86-88` update).
 - **Tests:**
@@ -335,7 +335,7 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
   - the dev measure does not count `event page`, and the summary has the column;
   - the report names the lanes behind a found pick and gives the cost of each search;
   - an unreachable missed pick keeps the trace's step and reason, followed by reach.json's evidence.
-- **Hand check:** rerun `FN_LLM=prefer uv run fn-gold GS-02` (LinkedIn served from the cache) and read the report.
+- **Hand check:** rerun `LIONET_LLM=prefer uv run lionet-gold GS-02` (LinkedIn served from the cache) and read the report.
 
 ### 6. Docs and the gold comparison
 
@@ -379,13 +379,13 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
 | An empty Apify answer | not cached; noted | 1, 4 |
 | An Apify refusal (Free run cap, credit gone) | the step fails with the body's message | 4 |
 | The same LinkedIn input twice | served from the cache the second time | 4 |
-| `FN_LINKEDIN=1` with a 28-case fn-gold | refused before any search | 4 |
+| `LIONET_LINKEDIN=1` with a 28-case lionet-gold | refused before any search | 4 |
 | A case without a `source` | no event-page check | 5 |
 | A LinkedIn profile on a case whose source is a LinkedIn post | not an event page | 5 |
 
 ## Not doing
 
-- FN's own page reader, Parallel Decisions, Task and FindAll.
+- Lionet's own page reader, Parallel Decisions, Task and FindAll.
 - Dutch query rows and `source_policy` domain lists.
 - Calling Parallel, Extract or Haiku concurrently. A search can make 30 Haiku calls in a row. Task 3's hand check measures how long that takes.
 - LinkedIn company filters, which need LinkedIn company URLs, and institution chips as filters. A second run filtered by past Belgian employers (imec, Nokia Antwerp) would reach people with a Belgian job and no Belgian degree, and is the follow-up once Apify has budget.
@@ -394,19 +394,19 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
 - Moving the OpenAlex lane's Belgian-affiliation filter into the ranker. The owner raised it as a maybe. It changes GS-10 ranks, so it gets its own change with a gold comparison.
 - A cut in rank.py. No requirement asks for one yet.
 - Catching other pages about the same event. The event-page rule compares the page's URL.
-- Updating reach.json, a local file recorded for seeds and OpenAlex. fn-gold prints the trace's reason next to it instead.
+- Updating reach.json, a local file recorded for seeds and OpenAlex. lionet-gold prints the trace's reason next to it instead.
 - A spend limit across searches for Parallel. A gold run of 28 cases costs about $0.31.
 - Turning a vendor refusal (a 402, a 422, an Apify refusal) into a note. It fails the step and the search, as an OpenAlex error does today.
 
 ## Done check
 
 1. `uv run python -m unittest` passes, with every failure named if not.
-2. **Setup.** The main side uses `/Users/arend/Developer/FN/.claude/worktrees/fn-main-baseline`, detached at main's sha. The branch side is a new worktree detached at the branch's final sha. Each has its own copy of `data/gold/`, `data/seeds/*.jsonl`, `data/seeds/raw/` and `tests/fixtures/http/openalex/`, and its own `var/` with fn-seed and fn-orgs run. If task 4's live run happened, the branch side's `var/cache` also gets its Apify file, copied in.
-3. **The runs.** `FN_LLM=replay uv run fn-gold` on main and `FN_LLM=prefer uv run fn-gold` on the branch, all 28 cases, LinkedIn off. Parse comes from the same tracked fixtures on both sides, so the chips match. The comparison shows, per case:
+2. **Setup.** The main side uses `/Users/arend/Developer/FN/.claude/worktrees/fn-main-baseline`, detached at main's sha. The branch side is a new worktree detached at the branch's final sha. Each has its own copy of `data/gold/`, `data/seeds/*.jsonl`, `data/seeds/raw/` and `tests/fixtures/http/openalex/`, and its own `var/` with lionet-seed and lionet-orgs run. If task 4's live run happened, the branch side's `var/cache` also gets its Apify file, copied in.
+3. **The runs.** `LIONET_LLM=replay uv run lionet-gold` on main and `LIONET_LLM=prefer uv run lionet-gold` on the branch, all 28 cases, LinkedIn off. Parse comes from the same tracked fixtures on both sides, so the chips match. The comparison shows, per case:
    - picks found, missed and labelled `event page`;
    - which lane found each pick;
    - cost per search.
-   Main's gold report has no lanes or cost, so those numbers come from `lane_ranks` in main's candidates and the step costs in main's `var/fn.sqlite3`.
+   Main's gold report has no lanes or cost, so those numbers come from `lane_ranks` in main's candidates and the step costs in main's `var/lionet.sqlite3`.
 4. **The target.** At least 2 of the 4 GS-02 picks `found` in the top 10, against 0 on main. Picks labelled `event page` do not count toward it, and the report gives both numbers. A miss is reported, not tuned for.
 5. **No regression.** The dev success measure stays at 3 or more of the 4 reachable dev picks, as on main, and no pick main finds is missed on the branch. The web lane adds many people to section `new`, so this checks that they do not push known picks out of the top 10.
 6. **Screenshot.** The GS-02 results page shows a web card with its quote marked on the source page, and a LinkedIn card with dated KU Leuven claims. If the live run was refused, the LinkedIn part is reported as not run.
@@ -415,22 +415,22 @@ Each task is one commit. The tests run with `uv run python -m unittest`, and a t
 ## Build decisions
 
 - **Task 1.** The POST cache key holds the full request URL with its query parameters, so a later change to Apify's `timeout` or `maxTotalChargeUsd` makes a new cache entry. A call that a caller's `keep` or `cost` function breaks is still recorded, with the error, and leaves no cache file. Cache files are written to a temporary file and renamed into place.
-- **Task 2.** A replay run with no recorded Parallel answer fails `lane:web` with `CacheMiss`, as a replay miss fails the OpenAlex lane. A quiet note would let a replayed gold run pass with no web results. A gold run that should include the web lane runs with `FN_HTTP` live.
+- **Task 2.** A replay run with no recorded Parallel answer fails `lane:web` with `CacheMiss`, as a replay miss fails the OpenAlex lane. A quiet note would let a replayed gold run pass with no web results. A gold run that should include the web lane runs with `LIONET_HTTP` live.
 - **Task 2.** Parallel bills Extract per URL as `sku_extract_excerpts`, also when it returns full content (live call, 2026-11-03), so `PRICES` holds `sku_search` and `sku_extract_excerpts` at $0.001 each. One web lane run costs $0.011.
 - **Task 2.** Institution queries carry no place text; the place is in the objective. A page whose markdown has no plain text, such as an image-only page, falls to the next text candidate. `page_source` puts a vendor title on one line.
 - **Task 3.** Two relations of one mention that would make the same claim (same kind, org and quote start, so the same claim id in `store.upsert_claim`) keep the first; the second is dropped with "same claim as". The claim id stays as it is, so stored claims keep their ids. A relation quote must lie in the mention's own chunk as well as within 1,500 characters of its start.
 - **Task 3.** The web lane fails without an LLM, as the parse step does; every caller passes one. `clean_name` strips Prof., Dr., ir., Mr. and Ms., with or without a space after the dot, because Belgian pages write "Prof. dr. ir.".
-- **Task 3.** GS-02 live (FN_LLM=prefer, 2026-11-04): lane:web took 190 s for 14 Haiku calls over 10 pages. It kept 69 people and dropped 5 quotes (1 name not in quote, 4 relation quotes not near the mention). Peter Vetter is a web hit from a KDDI press release that names him President of Nokia Bell Labs. That page states no Belgian tie, so he ranks 221 of 485; the best web-only candidate ranks 73.
+- **Task 3.** GS-02 live (LIONET_LLM=prefer, 2026-11-04): lane:web took 190 s for 14 Haiku calls over 10 pages. It kept 69 people and dropped 5 quotes (1 name not in quote, 4 relation quotes not near the mention). Peter Vetter is a web hit from a KDDI press release that names him President of Nokia Bell Labs. That page states no Belgian tie, so he ranks 221 of 485; the best web-only candidate ranks 73.
 - **Task 4.** `searchQuery` keeps whole chips while it stays within the actor's 300-character limit, and notes the chips it leaves out. `canonical` folds every `*.linkedin.com` host into `www.linkedin.com`. Only "New York City Metropolitan Area" and "New Jersey" in `LOCATIONS` are confirmed by a live run; the other metro labels are LinkedIn's usual names and untested.
-- **Task 4, live run (2026-11-04, $0.20, the only Apify run of the build).** `FN_LLM=prefer FN_LINKEDIN=1 fn-gold GS-02` sent `telecom OR "6G research"`, the 9 schools and the two New York locations. LinkedIn matched 43 profiles; the lane read 25 in 178 s, each with dated education and job claims. Sweldens and Baeyens were not in those 25. The 2026-11-02 run that found them searched `wireless OR 6G OR telecom` with 2 schools, so either "wireless" matched them or they sit in profiles 26 to 43; a second paid run would tell, and was not made. With the switch off, the same input is served from the cache: 25 hits, $0.
+- **Task 4, live run (2026-11-04, $0.20, the only Apify run of the build).** `LIONET_LLM=prefer LIONET_LINKEDIN=1 lionet-gold GS-02` sent `telecom OR "6G research"`, the 9 schools and the two New York locations. LinkedIn matched 43 profiles; the lane read 25 in 178 s, each with dated education and job claims. Sweldens and Baeyens were not in those 25. The 2026-11-02 run that found them searched `wireless OR 6G OR telecom` with 2 schools, so either "wireless" matched them or they sit in profiles 26 to 43; a second paid run would tell, and was not made. With the switch off, the same input is served from the cache: 25 hits, $0.
 - **Task 4.** Parallel fast mode returned different pages for the same Search body an hour apart: Nokia people pages at 23:39, New York telecom business directories at 00:00. Vetter's web hit came from the first set, so it is not repeatable.
 - **Task 5.** `page_key` also decodes percent escapes and drops a trailing slash from the path, so one page spelled either way is the event page. Parallel returns both spellings of the Nokia Bell Labs Murray Hill page (with and without the slash), GS-33's source ends in a slash and GS-29's path holds `%20`. This widens the rule in the task text above and needs the owner's OK.
-- **Task 5, hand check (live, 2026-11-04).** `FN_LLM=prefer fn-gold GS-02` with LinkedIn served from the cache: the report shows the Lanes and Event page columns and a search cost of $0.0459 (Parallel $0.011, LinkedIn $0, the rest is the Haiku cost the CLI reports on the subscription). Vetter is `missed` at new #113 (web #5); Sweldens, Baeyens and Klein are `no lane in slice` with each lane's trace reason. No GS-02 pick was found, so no `event page` label was seen on real data.
+- **Task 5, hand check (live, 2026-11-04).** `LIONET_LLM=prefer lionet-gold GS-02` with LinkedIn served from the cache: the report shows the Lanes and Event page columns and a search cost of $0.0459 (Parallel $0.011, LinkedIn $0, the rest is the Haiku cost the CLI reports on the subscription). Vetter is `missed` at new #113 (web #5); Sweldens, Baeyens and Klein are `no lane in slice` with each lane's trace reason. No GS-02 pick was found, so no `event page` label was seen on real data.
 
 ## Done check result (2026-11-04)
 
 - The whole suite passes: 263 tests.
-- fn-gold over all 28 cases finds 3 of 99 picks on main and on the branch, the same three GS-10 picks. The dev measure stays at 3 of 4, and no pick main finds is lost, so the no-regression gate holds.
+- lionet-gold over all 28 cases finds 3 of 99 picks on main and on the branch, the same three GS-10 picks. The dev measure stays at 3 of 4, and no pick main finds is lost, so the no-regression gate holds.
 - The GS-02 target is not met: 0 of 4 picks found. Vetter is a web hit at new #132 from a page with no Belgian tie, and the one LinkedIn run read 25 of 43 matches, none of them a GS-02 pick.
 - The web lane reached 6 picks no lane reached on main. None ranks in the top 10, because none of their pages states a Belgian tie the ranker can score. 4 of 28 questions give no topic or institution chip, so both new lanes skip them.
 - Spend for the build: Parallel about $0.39 (the gold run $0.338), Apify $0.20 in one run. lane:web takes a median 186 s per search.

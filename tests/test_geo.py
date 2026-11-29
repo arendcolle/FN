@@ -4,8 +4,8 @@ import unittest
 
 import httpx
 
-from fn import geo
-from fn.contracts import Place
+from lionet import geo
+from lionet.contracts import Place
 from tests.helpers import FIXTURES, cities_zip
 
 CITIES = geo.index((FIXTURES / "geo" / "cities15000-extract.txt").read_text(encoding="utf-8"))

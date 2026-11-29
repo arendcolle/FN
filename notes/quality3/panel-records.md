@@ -50,7 +50,7 @@ Winner: option d, by majority.
 - **search-engineer**, option d: Keep, with less at stake than last round. N3 b moves people abroad into their own group, so most of the 238 D.C. "Other people found" (201 abroad) leave it, and the cap of 50 binds only on vague queries. The match headings stay uncapped, and midterms positions 51 to 86 are all tier 6 or 7 (diag-rank 7d). The organizer's worry about A2 people does not apply under my A2 vote, which keeps them in their tier.
 - **data-steward**, option d: I keep d. The organizer is right that a cap drops people for good, but it only touches the remainder that has no confirmed topic or role: D.C. held 238 people there, 201 of them abroad, and midterms positions 51 to 86 are all tier 6 or 7 (diag-rank 7(d)). From my lens, holding hundreds of weakly evidenced rows about real people has its own cost, and storing the cut reason over_cap keeps the cut auditable.
 
-## N7. Showing how FN read the question
+## N7. Showing how Lionet read the question
 
 Winner: option a, by majority.
 

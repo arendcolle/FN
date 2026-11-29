@@ -8,7 +8,7 @@ Options: (A1) nothing by default, as before; (A2) every search with a query, whi
 
 Winner: A3, 2 to 1 in both rounds.
 
-- **Spec and precedent**, A3: it mirrors the rule that skips the OpenAlex lane when no research is asked, and the budget check copies the credit reserve of `fn-index`. A button would spend money in a place the owner has not seen.
+- **Spec and precedent**, A3: it mirrors the rule that skips the OpenAlex lane when no research is asked, and the budget check copies the credit reserve of `lionet-index`. A button would spend money in a place the owner has not seen.
 - **Risk**, A3: paying on every search uses a month of about 24 runs in about ten days, after which LinkedIn people stop appearing without a word. When the budget cannot be read, the lane must serve recorded answers only.
 - **Size**, A2 in both rounds: one budget check plus the cache delivers the request, and a gate on the kind of person is a rule the owner did not ask for.
 

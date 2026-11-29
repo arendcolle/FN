@@ -11,8 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from fn import geo, gold, score, search, websearch
-from fn.contracts import (
+from lionet import geo, gold, score, search, websearch
+from lionet.contracts import (
     Candidate,
     Chips,
     ClaimDraft,
@@ -28,9 +28,9 @@ from fn.contracts import (
     StepCall,
     StepRun,
 )
-from fn.lanes import linkedin
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet.lanes import linkedin
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import cities_zip, make_db, make_settings
 
 CREATED = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)
@@ -138,7 +138,7 @@ class ScoreTest(unittest.TestCase):
         patch = mock.patch.object(gold, "load_cases", return_value=[self.case])
         patch.start()
         self.addCleanup(patch.stop)
-        self.work = Path(tempfile.mkdtemp(prefix="fn-score-test-"))
+        self.work = Path(tempfile.mkdtemp(prefix="lionet-score-test-"))
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
         self.snap = self.work / "snap"
         score.snapshot(self.settings, self.snap, [])
@@ -210,13 +210,13 @@ class ScoreTest(unittest.TestCase):
         shutil.rmtree(self.snap)
         score.snapshot(self.settings, self.snap, [])
         shutil.rmtree(self.snap / "llm")
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             code, result = self.run_score("replay", "strict")
         self.assertEqual(code, 2)
         self.assertIn("ffffffff", result["meta"]["degraded"])
         self.assertNotIn("cccccccc", result["meta"]["degraded"])
         self.assertEqual(result["aggregate"]["searches"], 4 - len(result["meta"]["degraded"]))
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             self.assertEqual(self.run_score("replay", "lenient", "--allow-degraded")[0], 0)
 
     def test_a_replay_of_version_2_chips_with_no_recorded_research_is_not_degraded(self):
@@ -330,7 +330,7 @@ class ScoreTest(unittest.TestCase):
         fresh = self.work / "fresh"
         score.snapshot(self.settings, fresh, [extra])
         self.assertTrue({"extract-x.json", "parse-y.json"} <= {p.name for p in (fresh / "llm").iterdir()})
-        self.assertTrue((fresh / "fn.sqlite3").stat().st_size > 0 and any((fresh / "cache").iterdir()))
+        self.assertTrue((fresh / "lionet.sqlite3").stat().st_size > 0 and any((fresh / "cache").iterdir()))
         with self.assertRaises(FileExistsError):
             score.snapshot(self.settings, fresh, [])
 
@@ -340,7 +340,7 @@ class ScoreTest(unittest.TestCase):
         path = self.work / "not-a-dir.json"
         path.write_text("{}")
         err = io.StringIO()
-        with contextlib.redirect_stderr(err), mock.patch("fn.score.config.from_env", return_value=self.settings):
+        with contextlib.redirect_stderr(err), mock.patch("lionet.score.config.from_env", return_value=self.settings):
             code = score.main(["snapshot", str(self.work / "out"), "--llm", str(path)])
         self.assertEqual(code, 2)
         self.assertIn(str(path), err.getvalue())
@@ -425,7 +425,7 @@ class PairsTest(unittest.TestCase):
 
     def test_load_pairs_reads_an_empty_file_as_no_pairs_and_names_the_bad_line(self):
         """An absent file is None, an empty one is an empty list, and a line with no label or no JSON raises with its number."""
-        path = Path(tempfile.mkdtemp(prefix="fn-pairs-")) / "pairs.jsonl"
+        path = Path(tempfile.mkdtemp(prefix="lionet-pairs-")) / "pairs.jsonl"
         self.addCleanup(shutil.rmtree, path.parent, ignore_errors=True)
         self.assertIsNone(score.load_pairs(path))
         path.write_text("")
@@ -546,7 +546,7 @@ class DoublesTest(unittest.TestCase):
 
 class CompareTest(unittest.TestCase):
     def setUp(self):
-        self.work = Path(tempfile.mkdtemp(prefix="fn-score-compare-"))
+        self.work = Path(tempfile.mkdtemp(prefix="lionet-score-compare-"))
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
 
     def compare(self, old: dict, new: dict, old_pos: int = 5, new_pos: int = 5) -> tuple[int, str]:

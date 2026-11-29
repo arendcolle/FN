@@ -1,8 +1,8 @@
 # Task T14b: bring the architecture document up to the code
 
-Branch `docs/architecture-v4`. `notes/mvp0/architecture.md` describes FN at version 3.2: search only. The code now has a network, merges, staff decisions as events, an import, an export, a ranker cut, publish steps and owner pages. After this task the document describes the code on `main` again, as version 4.0.
+Branch `docs/architecture-v4`. `notes/mvp0/architecture.md` describes Lionet at version 3.2: search only. The code now has a network, merges, staff decisions as events, an import, an export, a ranker cut, publish steps and owner pages. After this task the document describes the code on `main` again, as version 4.0.
 
-Read first: `notes/mvp0/architecture.md` in full; `notes/e2e/design.md` (the design the new code follows); `notes/e2e/plan.md`; `notes/design/story-map.md`; then the code: `src/fn/contracts.py`, `store.py`, `network.py`, `importer.py`, `exporter.py`, `present.py`, `resolve.py`, `rank.py`, `search.py`, `stats.py`, `geo.py`, `web/app.py`, `web/staff.py`, `web/debug.py`, `web/parts.py`, `web/static/results.js` and `map.js`, and `src/fn/migrations/006_network.sql` and `007_cut_reason.sql`.
+Read first: `notes/mvp0/architecture.md` in full; `notes/e2e/design.md` (the design the new code follows); `notes/e2e/plan.md`; `notes/design/story-map.md`; then the code: `src/lionet/contracts.py`, `store.py`, `network.py`, `importer.py`, `exporter.py`, `present.py`, `resolve.py`, `rank.py`, `search.py`, `stats.py`, `geo.py`, `web/app.py`, `web/staff.py`, `web/debug.py`, `web/parts.py`, `web/static/results.js` and `map.js`, and `src/lionet/migrations/006_network.sql` and `007_cut_reason.sql`.
 
 ## What to change
 

@@ -2,7 +2,7 @@
 
 Branch `feat/person-page`. After this task `/people/{id}` shows one person with every fact and its source, lets staff edit the contact details, remove a wrong fact, separate a wrong record, decide a possible match, and add or remove the person, each with Undo.
 
-Read first: [design.md](../design.md) "What staff decisions do", "Claims" and "Events"; [panel-records.md](../panel-records.md) records D5 and D7; the plan's ["T8 provides"](../plan.md#t8-provides); the design system parts Profile, Claim, Field, Banner, ShowMore and Button; the mockups `page-person.html` and `page-person-candidate.html`; the Person strings in `notes/e2e/design-system/STRINGS.md`; and `src/fn/network.py`, `src/fn/present.py`, `src/fn/web/staff.py` and `src/fn/web/parts.py` as they are now.
+Read first: [design.md](../design.md) "What staff decisions do", "Claims" and "Events"; [panel-records.md](../panel-records.md) records D5 and D7; the plan's ["T8 provides"](../plan.md#t8-provides); the design system parts Profile, Claim, Field, Banner, ShowMore and Button; the mockups `page-person.html` and `page-person-candidate.html`; the Person strings in `notes/e2e/design-system/STRINGS.md`; and `src/lionet/network.py`, `src/lionet/present.py`, `src/lionet/web/staff.py` and `src/lionet/web/parts.py` as they are now.
 
 ## What changes
 
@@ -55,7 +55,7 @@ New `tests/test_person_page.py`, with made-up people:
 3. A new fact is marked "New" on the first visit and not on the second, and the person's `seen_at` moved. A candidate's page moves nothing.
 4. Unknown id: 404. A merged record's id: 303 to its person.
 5. Each POST route: add, skip, remove, contact, merge, not-same, reject, undo. After each, the page shows the done line with Undo, and Undo restores the earlier page.
-6. Contact: an email without `@`, an empty value, 300 characters and an email another person holds each give 400 with the sentence under the field. A valid one is saved and shown with "Entered in FN".
+6. Contact: an email without `@`, an empty value, 300 characters and an email another person holds each give 400 with the sentence under the field. A valid one is saved and shown with "Entered in Lionet".
 7. An undo after a later decision redirects with the refusal Banner.
 8. `next` with another site's URL (`//evil.example`, `https://evil.example`) is ignored.
 9. A person with 40 facts in a group shows 10 and "Show 30 more"; `?all=1` shows all.

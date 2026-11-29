@@ -29,7 +29,7 @@ How often seed people reach the top 20, measured with `q1db.py` on the read-only
 - 129 of 500 top-20 slots hold a seed person: 79 found by the seeds lane alone, 50 merged with OpenAlex. OpenAlex alone holds 341 slots, the web lane 8 alone and 17 merged with OpenAlex, LinkedIn 5.
 - Every one of the 25 searches has at least one seed person in its top 20.
 - Top-20 slots by list (a person in two lists counts twice): BAEF 86, Climate 66, KVAB 38, Francqui 25, Fayat 1, consuls 0. Across all shown people, consuls appear 3 times in 29 searches.
-- Cause for the consuls: `fts_query` in `src/fn/lanes/seeds.py:27-34` ORs only topic and institution chip tokens. A place chip never queries seed claims, and the consul rows carry no topic text.
+- Cause for the consuls: `fts_query` in `src/lionet/lanes/seeds.py:27-34` ORs only topic and institution chip tokens. A place chip never queries seed claims, and the consul rows carry no topic text.
 - 28 of the 29 stored searches ran in replay mode on older recorded calls; only `e4caaf4e` ran live on current code.
 
 ### 2. Candidate sources, checked with public fetches
@@ -80,13 +80,13 @@ Name matching on fetched text, `q3_matrix.txt`. 99 picks in 28 cases. A pick can
 | No fetched source | 36 | GS-13 (5), 14 (1), 15 (1), 16 (4), 18 (3), 21 (5), 22 (3), 24 (6), 27 (5), 28 (1), 33 (2) |
 
 - The cases with no fetched source are the ones built from LinkedIn posts: GS-13, 14, 21, 24, 27 have 0 picks in any public source.
-- What FN showed for the same 28 questions (stored searches): 11 gold picks shown in total, 3 in a top 20. All 3 were seed people merged with OpenAlex. OpenAlex alone showed 1 pick, never in a top 20; the web lane showed 5, none in a top 20.
+- What Lionet showed for the same 28 questions (stored searches): 11 gold picks shown in total, 3 in a top 20. All 3 were seed people merged with OpenAlex. OpenAlex alone showed 1 pick, never in a top 20; the web lane showed 5, none in a top 20.
 - `data/gold/reach.json` covers 9 academic picks: OpenAlex reaches 5, seeds 3.
 
 ### 4. Where OpenAlex stands
 
 - In the live search `e4caaf4e`, 349 of 510 shown people came from OpenAlex alone. By location claim: 183 in Belgium, 16 in the US, 126 elsewhere, 24 with none.
-- The lane asks for works with any Belgian institution (`src/fn/lanes/openalex.py:96-97`) and authors with a Belgian affiliation at a chip institution (`:83`). Nothing asks for a US base.
+- The lane asks for works with any Belgian institution (`src/lionet/lanes/openalex.py:96-97`) and authors with a Belgian affiliation at a chip institution (`:83`). Nothing asks for a US base.
 - Narrowing works in the API: works on "artificial intelligence health" with a Belgian institution give 11,734; with a Belgian and a US institution, 2,751. "climate" gives 62,445 against 10,658.
 - Location gaps in `e4caaf4e` are not an OpenAlex problem: 160 shown people lack a location claim, split as seeds 85, web 51, OpenAlex 24. Only 16 of the 160 carry an ORCID. Merging records across sources fills more locations than any ORCID lookup.
 
@@ -98,9 +98,9 @@ Ordered by gold picks gained per hour of work.
 2. Delegation event pages, a seed list. Crawl `flandersintheusa.org/event/*` and the news pages with the 10 s crawl delay; find old URLs through the Wayback CDX API when it answers. Helps cultural, place and business questions. Holds 11 picks in 5 cases. Owner: `scripts/seeds/fitusa.py`.
 3. Chamber pages, a seed list. BELWEST mission, board and event pages, BACoS board, BelCham event highlights. Helps place and business questions. Holds 10 picks in 4 cases, 7 of 8 for GS-31 and GS-32. Owner: `scripts/seeds/chambers.py`.
 4. Wikidata, a seed list refreshed monthly and a lookup. 949 people with a tie and a US employer or residence, with ORCID on 73% and an employer city on 688. Helps academic questions most. Holds 8 picks in 6 cases. Owner: `scripts/seeds/wikidata.py`, run against the QLever mirror or WDQS when it is not rate-limited.
-5. Let the seeds lane query place chips. Without it the consuls and every place-rich list from steps 1 to 3 stay invisible to place questions. Owner: `src/fn/lanes/seeds.py`.
+5. Let the seeds lane query place chips. Without it the consuls and every place-rich list from steps 1 to 3 stay invisible to place questions. Owner: `src/lionet/lanes/seeds.py`.
 
-OpenAlex: narrow it and make it a lookup. As a people source, keep it only for academic questions, and filter on a US last known institution plus a Belgian affiliation (authors) or a Belgian plus a US institution (works). As a lookup, use it to fill affiliation history and location for academics that seeds, missions or Wikidata found. Owner: `src/fn/lanes/openalex.py`.
+OpenAlex: narrow it and make it a lookup. As a people source, keep it only for academic questions, and filter on a US last known institution plus a Belgian affiliation (authors) or a Belgian plus a US institution (works). As a lookup, use it to fill affiliation history and location for academics that seeds, missions or Wikidata found. Owner: `src/lionet/lanes/openalex.py`.
 
 ORCID: a lookup only, after the merge step works. It fills a current US city and role for 17 of 20 sampled records, but only 16 of the 160 unlocated people in `e4caaf4e` carry an ORCID.
 
@@ -109,7 +109,7 @@ Not worth building from the owner's document:
 - Instagram: newest posts only, and no scorable gold case came from it (owner's document).
 - LinkedIn by scraping: robots disallows every path for every agent and it needs a login. The 36 picks only found there stay out of reach for public scraping.
 - KU Leuven and other alumni member lists: chapter pages name the US but member lists are not public.
-- FIT and consulate staff pages: the staff are FN's users and the gold set removes them. Use them at most as an exclusion list.
+- FIT and consulate staff pages: the staff are Lionet's users and the gold set removes them. Use them at most as an exclusion list.
 - The delegation events calendar and `belgianeconomicmission.be`: empty or a placeholder page.
 - Wikipedia categories: about 360 pages, dead people included; Wikidata covers the living ones with fields.
 - Flemish press as a list of people: paywalls and no list form. Leave it to the web lane as a fact lookup.

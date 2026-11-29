@@ -5,11 +5,11 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn import config
-from fn.contracts import ClaimDraft, Identifier, Org, Source
-from fn.present import passage
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import config
+from lionet.contracts import ClaimDraft, Identifier, Org, Source
+from lionet.present import passage
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 LEUVEN = Org(id="ror:05f950310", name="KU Leuven", country_code="BE", source_id="org-src", fetched_at=now())
@@ -58,16 +58,16 @@ class SourcePageTest(unittest.TestCase):
         source_id, claim_id = self.add("page", text, quote, claim_kind="affiliation", relation="works_at", value="Example Labs",
                                        years=[2019, 2020, 2021, 2022, 2023, 2024])
         html = self.open(source_id, claim_id)
-        self.assertIn('<h1 class="fn-source__title text-title">Ada Example</h1>', html)
-        self.assertIn('<p class="fn-source__lead text-body">The page says: Works at Example Labs, 2019–2024.</p>', html)
-        before, marked, after = re.search(r'<p class="fn-source__passage text-body">(.*?)<mark id="quote">(.*?)</mark>(.*?)</p>',
+        self.assertIn('<h1 class="lionet-source__title text-title">Ada Example</h1>', html)
+        self.assertIn('<p class="lionet-source__lead text-body">The page says: Works at Example Labs, 2019–2024.</p>', html)
+        before, marked, after = re.search(r'<p class="lionet-source__passage text-body">(.*?)<mark id="quote">(.*?)</mark>(.*?)</p>',
                                           html, re.S).groups()
         self.assertEqual(marked, quote)
         self.assertLessEqual(len(before.replace("…", "").split()), 60)
         self.assertLessEqual(len(after.replace("…", "").split()), 60)
         self.assertTrue(before.startswith("…") and after.endswith("…"))
-        stored = re.search(r'<details class="fn-source__stored"><summary class="text-meta">Show the stored record</summary>'
-                           r'<pre class="fn-source__text text-body">(.*?)</pre></details>', html, re.S)
+        stored = re.search(r'<details class="lionet-source__stored"><summary class="text-meta">Show the stored record</summary>'
+                           r'<pre class="lionet-source__text text-body">(.*?)</pre></details>', html, re.S)
         self.assertIn(text.split(quote)[0], stored.group(1))
         self.assertEqual(html.count('id="quote"'), 1)
 
@@ -79,26 +79,26 @@ class SourcePageTest(unittest.TestCase):
                                        years=[2012, 2013, 2014, 2015, 2016, 2017])
         html = self.open(source_id, claim_id)
         self.assertIn("The record lists: Studied at KU Leuven, 2012–2017.", html)
-        self.assertNotIn("fn-source__passage", html)
-        self.assertRegex(html, r'<p id="quote" class="fn-source__lead text-body">')
+        self.assertNotIn("lionet-source__passage", html)
+        self.assertRegex(html, r'<p id="quote" class="lionet-source__lead text-body">')
         self.assertEqual(html.count('id="quote"'), 1)
 
-    def test_the_original_page_link_is_left_out_for_an_fn_url(self):
+    def test_the_original_page_link_is_left_out_for_an_lionet_url(self):
         """Import and staff sources have an fn: url and no original page; a page source links to its own."""
         source_id, claim_id = self.add("import", "name: Ada Example", "name: Ada Example", url="fn:import:1", title="x.csv, row 2")
         self.assertNotIn("Open the original page", self.open(source_id, claim_id))
         page_id, page_claim = self.add("page", "Ada Example is an engineer", "Ada Example is an engineer", claim_kind="role",
                                        value="Engineer")
-        self.assertIn('<p class="fn-source__url text-small"><a href="https://example.org/lab">Open the original page</a></p>',
+        self.assertIn('<p class="lionet-source__url text-small"><a href="https://example.org/lab">Open the original page</a></p>',
                       self.open(page_id, page_claim))
 
     def test_without_a_claim_the_title_is_the_source_label_and_there_is_no_sentence(self):
         """Opened without a fact the page names the source and says nothing about a fact."""
         source_id, _ = self.add("record", "name: Ada Example", "Ada Example", title="Lab people")
         html = self.open(source_id)
-        self.assertIn('<h1 class="fn-source__title text-title">OpenAlex record</h1>', html)
-        self.assertNotIn("fn-source__lead", html)
-        self.assertNotIn("fn-source__passage", html)
+        self.assertIn('<h1 class="lionet-source__title text-title">OpenAlex record</h1>', html)
+        self.assertNotIn("lionet-source__lead", html)
+        self.assertNotIn("lionet-source__passage", html)
 
     def test_a_very_long_source_shows_at_most_200_words_outside_the_stored_record(self):
         """Seventeen thousand words of text put the passage and the record behind a window of the text."""
@@ -153,22 +153,22 @@ class SourcePageTest(unittest.TestCase):
                 return response.text
             html = get(source_id, claim_id)
             on = self.open(source_id, claim_id)
-            for part in ("fn-source__lead", "fn-source__cite", "fn-source__passage"):
+            for part in ("lionet-source__lead", "lionet-source__cite", "lionet-source__passage"):
                 self.assertEqual(re.search(rf'<p[^>]*class="{part}.*?</p>', html, re.S).group(),
                                  re.search(rf'<p[^>]*class="{part}.*?</p>', on, re.S).group())
             self.assertEqual(html.count('id="quote"'), 1)
             for text in (html, get(source_id), get(record_id, record_claim), get(script_id, script_claim)):
-                self.assertNotIn("fn-source__stored", text)
+                self.assertNotIn("lionet-source__stored", text)
                 self.assertNotIn("Show the stored record", text)
             self.assertNotIn("x&lt;/script&gt;", get(script_id, script_claim))
             self.assertNotIn("x</script>", get(script_id, script_claim))
 
-    def test_fn_stored_record_turns_the_setting_on_only_for_1(self):
+    def test_lionet_stored_record_turns_the_setting_on_only_for_1(self):
         """Only the exact text 1 turns the stored record on; the default settings leave it off."""
         for value, expected in ((None, False), ("0", False), ("true", False), ("", False), ("1", True)):
             with self.subTest(value=value):
-                env = {} if value is None else {"FN_STORED_RECORD": value}
-                with mock.patch.dict("os.environ", env, clear=True), mock.patch("fn.config.keychain", return_value=None):
+                env = {} if value is None else {"LIONET_STORED_RECORD": value}
+                with mock.patch.dict("os.environ", env, clear=True), mock.patch("lionet.config.keychain", return_value=None):
                     self.assertEqual(config.from_env().stored_record, expected)
         self.assertFalse(make_settings(self).stored_record)
 

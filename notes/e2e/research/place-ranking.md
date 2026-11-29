@@ -4,7 +4,7 @@ No variant passes the bar in task T15, so the ranker stays as it is and no code 
 
 ## How the numbers were made
 
-A throwaway script replayed `rank.run` from the stored `RankIn` of each search's latest ok rank step, on a migrated copy of the owner's database with `FN_HTTP=replay`. It located each question's place chip with `geo.area`. For each candidate it took `present.place_of` over the claims of the candidate's hit persons and called the place inside when that claim has coordinates within the 100 km radius, outside when it has coordinates beyond it, and unknown otherwise.
+A throwaway script replayed `rank.run` from the stored `RankIn` of each search's latest ok rank step, on a migrated copy of the owner's database with `LIONET_HTTP=replay`. It located each question's place chip with `geo.area`. For each candidate it took `present.place_of` over the claims of the candidate's hit persons and called the place inside when that claim has coordinates within the 100 km radius, outside when it has coordinates beyond it, and unknown otherwise.
 
 The variants were applied on top of today's replayed candidates:
 

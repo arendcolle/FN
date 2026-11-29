@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 from pydantic import ValidationError
 
-from fn import network
-from fn.contracts import Claim, ClaimDraft, Identifier, Source, SourceKind
+from lionet import network
+from lionet.contracts import Claim, ClaimDraft, Identifier, Source, SourceKind
 from tests.helpers import make_db
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -304,7 +304,7 @@ class ClaimsTest(NetworkTest):
 
 class SourceUrlTest(unittest.TestCase):
     def test_fn_urls_are_valid_for_import_sources_only(self):
-        """FN writes fn: URLs for the sources it makes itself; a source from the web still needs http or https."""
+        """Lionet writes fn: URLs for the sources it makes itself; a source from the web still needs http or https."""
         Source(id="s", kind="import", url="fn:staff/e1", text="email: a@b", content_hash="h")
         for kind in ("page", "staff"):
             with self.subTest(kind=kind), self.assertRaises(ValidationError):

@@ -6,8 +6,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from fn import network, orgs
-from fn.contracts import (
+from lionet import network, orgs
+from lionet.contracts import (
     Candidate,
     ClaimDraft,
     Identifier,
@@ -16,13 +16,13 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.web.app import create_app
-from fn.worker import now
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 ROOT = Path(__file__).resolve().parent.parent
-# sha256 of components/bundle.css in version 14 of the design system.
-BUNDLE_SHA = "68de862633fe6390a070ad159d16a540988bd37c47969c5b8c90fcc84a4870a3"
+# sha256 of components/bundle.css in version 15 of the design system.
+BUNDLE_SHA = "6c6d1d25f65f6083e8f429d9abc0adfb28fc77b37f50e233b53a2421d08abd6a"
 YEAR = str(now().year)
 
 
@@ -80,11 +80,11 @@ class ResultsPageTest(ResultsPageCase):
         people = [self.person(f"Person {n:02}") for n in range(21)]
         self.search([([p], []) for p in people])
         first = self.page()
-        self.assertEqual(first.count('class="fn-card"'), 20)
-        self.assertIn(f'<span>20 of 21 shown</span><a class="fn-btn fn-btn--quiet text-control" '
+        self.assertEqual(first.count('class="lionet-card"'), 20)
+        self.assertIn(f'<span>20 of 21 shown</span><a class="lionet-btn lionet-btn--quiet text-control" '
                       f'href="/searches/s1?shown=40#card-{people[20]}">Show 1 more</a>', first)
         everyone = self.page(shown="40")
-        self.assertEqual(everyone.count('class="fn-card"'), 21)
+        self.assertEqual(everyone.count('class="lionet-card"'), 21)
         self.assertNotIn("Show 1 more", everyone)
 
     def test_a_card_without_a_place_ends_after_the_employer(self):
@@ -92,7 +92,7 @@ class ResultsPageTest(ResultsPageCase):
         ada = self.person("Ada Fictief")
         self.claim(ada, "affiliation", "Example Labs", relation="works_at", claim_date="2015")
         self.search([([ada], [])])
-        self.assertIn('<p class="fn-card__role text-body">Example Labs</p>', self.card(self.page(), ada))
+        self.assertIn('<p class="lionet-card__role text-body">Example Labs</p>', self.card(self.page(), ada))
         found = [p for p in (ROOT / "src").rglob("*") if p.is_file() and b"location not found" in p.read_bytes()]
         self.assertEqual(found, [])
 
@@ -108,10 +108,10 @@ class ResultsPageTest(ResultsPageCase):
                           claim_date="2023", date_precision="year")
         self.search([([ada], [ScorePart(feature="topic", rank=1, points=0.1, claim_ids=[work], detail="tidal")])])
         card = self.card(self.page(), ada)
-        reason = re.search(r'<p class="fn-card__reason text-body">.*?</p>', card).group(0)
-        self.assertTrue(reason.startswith('<p class="fn-card__reason text-body">Paper: Tidal energy and coastal grids'))
+        reason = re.search(r'<p class="lionet-card__reason text-body">.*?</p>', card).group(0)
+        self.assertTrue(reason.startswith('<p class="lionet-card__reason text-body">Paper: Tidal energy and coastal grids'))
         self.assertIn('grids…, 2023 · <a href="/sources/', reason)
-        self.assertIn('class="fn-card__source">OpenAlex work</a></p>', reason)
+        self.assertIn('class="lionet-card__source">OpenAlex work</a></p>', reason)
         self.assertNotIn("Worked at Fictional Hogeschool", reason)
         self.assertIn(f"Paper: {title.strip()}", self.page(f"/people/{ada}"))
 
@@ -124,7 +124,7 @@ class ResultsPageTest(ResultsPageCase):
         network.merge(self.store, [merged], cas, now=now())
         self.search([([ada, twin], []), ([bea], []), ([cas, merged], [])])
         html = self.page()
-        self.assertIn(f'<p class="fn-card__combined text-small"><a href="/people/{ada}?search=s1&card={ada}&from=card#sources">'
+        self.assertIn(f'<p class="lionet-card__combined text-small"><a href="/people/{ada}?search=s1&card={ada}&from=card#sources">'
                       'Combined from 2 records'
                       '</a></p>', self.card(html, ada))
         self.assertNotIn("Combined from", self.card(html, bea))
@@ -143,8 +143,8 @@ class ResultsPageTest(ResultsPageCase):
         self.assertIn('data-geo="/api/searches/s1/geo?shown=40"', self.page(shown="40"))
 
     def test_the_stylesheet_is_the_design_system_bundle(self):
-        """fn.css is a byte copy of the design system's bundle.css."""
-        css = (ROOT / "src" / "fn" / "web" / "static" / "fn.css").read_bytes()
+        """lionet.css is a byte copy of the design system's bundle.css."""
+        css = (ROOT / "src" / "lionet" / "web" / "static" / "lionet.css").read_bytes()
         self.assertEqual(hashlib.sha256(css).hexdigest(), BUNDLE_SHA)
 
 

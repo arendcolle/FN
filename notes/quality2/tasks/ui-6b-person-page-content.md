@@ -6,7 +6,7 @@ The rebuilt pages look right and say wrong things ([research/ux2-walk-new.md](..
 
 ## Before you start
 
-UI-5 is merged and UI-6a is done; the lead gives you its folder `ds/` and the sha256 it reported. This task is the only one that copies design-system version 12: copy `ds/project/components/bundle.css` over `src/fn/web/static/fn.css`, `ds/STRINGS.md` and `ds/DESIGN-NOTES.md` over `notes/e2e/design-system/`, and set `BUNDLE_SHA` in `tests/test_results_page.py:25` to that sha. Copy markup and strings from `ds/project/components/{Claim,Profile,SummaryList,Quote,SourceText}/README.md` and `ds/preview/page-person-v12.html`, `page-source-v12.html`. If you need a class or string they lack, stop and report it.
+UI-5 is merged and UI-6a is done; the lead gives you its folder `ds/` and the sha256 it reported. This task is the only one that copies design-system version 12: copy `ds/project/components/bundle.css` over `src/lionet/web/static/lionet.css`, `ds/STRINGS.md` and `ds/DESIGN-NOTES.md` over `notes/e2e/design-system/`, and set `BUNDLE_SHA` in `tests/test_results_page.py:25` to that sha. Copy markup and strings from `ds/project/components/{Claim,Profile,SummaryList,Quote,SourceText}/README.md` and `ds/preview/page-person-v12.html`, `page-source-v12.html`. If you need a class or string they lack, stop and report it.
 
 ## How a claim is dated, on main
 
@@ -23,13 +23,13 @@ One owner per rule. A module calls the owner's function and never copies its rul
 | A fact's own years, the Work order, the head line, wording, sections, Sources rows, debris | `present.py` |
 | Markup | `web/parts.py`; routes and the stored fit: `web/staff.py` |
 
-## `src/fn/evidence.py`
+## `src/lionet/evidence.py`
 
 1. `stated_role(claim: Claim, source: Source) -> bool`: `claim.kind == "role"`, `claim.relation is None`, and the value is not `source.title`, the url's host or the url (`extract.py:195` stores those when a page gives no role). `present.is_job` goes; its callers use this. `usable_role` stays for the ranker.
 2. `TIE_RELATIONS = ("studied_at", "born_in", "origin", "lives_in", "fellow_of", "member_of", "consul_for")`. `shows_tie(claim: Claim, facts: dict[str, Org]) -> bool`: the claim's org is in `facts` with `country_code == "BE"`, or its relation is in `TIE_RELATIONS` and `BELGIAN_TEXT` finds `name_key(claim.value)`. A bare role or a topic never shows a tie.
 3. `FLEMISH_TEXT`, a regex folded like `BELGIAN_TEXT`: flemish, flanders, vlaams\w*, vlaanderen, antwerp\w*, ghent, gent, leuven, hasselt, mechelen, bruges, brugge, kortrijk, aalst, genk, oostende, ostend. `in_flanders(claim: Claim, org: Org | None) -> bool`: `org.region == "VLG"` when the org has a region; else `FLEMISH_TEXT` on `org.city` and `org.name`; without an org, on `claim.value`. `Org.region` is ROR's `country_subdivision_code` (`orgs.py:130`): on the copy 22 of 542 Belgian orgs have one (`VLG` 10, `BRU` 8, `WAL` 4). Wikidata and OpenAlex orgs never do. Brussels (`BRU`) is not Flanders.
 
-## `src/fn/present.py`
+## `src/lionet/present.py`
 
 4. `prose(source: Source) -> bool`: kind in `PROSE` and the host is not `linkedin.com` or a subdomain of it (V9). Every `source.kind in PROSE` in `present.py` and `staff.py:270` calls it. `label_of` gives "LinkedIn record" for such a page.
 5. `own_years(claim: Claim, source: Source) -> frozenset[int]`: `rank.units(claim)` without `claim_date`'s year when `claim_date` is the record's date: `date_method` in `("page_date", "sitemap", "wayback_first_seen", "document_heading", "read_date", "sheet_date", "staff_edit")`, or `claim_date == source.source_date`. The years list and the `valid_*` range are always own. `span_words(years) -> str`: "2009–2026", "2015" or "". `claim_view` sets `years` to `span_words(own_years(...))`, and the new `ClaimView.all_years: str = ""` to `rank.years_text` of them when they have a gap (V2). The ranker keeps `rank.units`.
@@ -46,11 +46,11 @@ One owner per rule. A module calls the owner's function and never copies its rul
 16. `source_sentence(claim, source, org, name: str)`: "The page names `{name}`." when not `is_fact`. `source_cite(claim, source, org) -> str`: the proof's "`{label}`, `{date}`", the date left out when unknown.
 17. `profile(store, person_id, today, card=None, words=(), tie_ids: Sequence[str] | None = None)`: `tie_ids` None means `evidence_tie`.
 
-## `src/fn/web/parts.py` and `staff.py`
+## `src/lionet/web/parts.py` and `staff.py`
 
-18. `claim_line` adds the "Years:" `fn-cite` before the cite when `all_years`; `fact_groups` ends Work with the fold line markup from the Claim README, inside the three-line cut; `head_place` compares "Lives in `{place}`".
+18. `claim_line` adds the "Years:" `lionet-cite` before the cite when `all_years`; `fact_groups` ends Work with the fold line markup from the Claim README, inside the three-line cut; `head_place` compares "Lives in `{place}`".
 19. V11: `possible_line` and the matches done line post `next` `{here}#matches`, and the name links `with_back(..., f"{here}#matches")`; `found_as_block`'s Not this person and its done line use `{here}#sources`.
-20. `staff.person_page` passes `tie_ids=fit_tie(candidate.fit)` when it found a candidate. `source_page` uses `prose`, passes the person's name, and puts `<p class="fn-source__cite text-small">` under the lead when there is a claim.
+20. `staff.person_page` passes `tie_ids=fit_tie(candidate.fit)` when it found a candidate. `source_page` uses `prose`, passes the person's name, and puts `<p class="lionet-source__cite text-small">` under the lead when there is a claim.
 
 ## Worked examples, each a test (made-up people)
 
@@ -78,7 +78,7 @@ A person whose one fact is a page title; 76 affiliations; no dated fact at all (
 
 ## Tests
 
-New file `tests/test_person_content.py`, one test per row above plus the inputs, each seen failing without its change. The word budget (V12): on the five pages of `test_the_first_screen_and_the_whole_page_stay_within_the_word_budget` plus Elke Voorbeeld with 76 affiliations, the words in `div.fn-profile__head`, `section.fn-why` and `dl.fn-summary-list`, forms left out, are at most 90. Names in tests avoid the plural of "tie".
+New file `tests/test_person_content.py`, one test per row above plus the inputs, each seen failing without its change. The word budget (V12): on the five pages of `test_the_first_screen_and_the_whole_page_stay_within_the_word_budget` plus Elke Voorbeeld with 76 affiliations, the words in `div.lionet-profile__head`, `section.lionet-why` and `dl.lionet-summary-list`, forms left out, are at most 90. Names in tests avoid the plural of "tie".
 
 ## Existing tests that change, approved
 
@@ -93,7 +93,7 @@ No other existing test may change. Run `uv run python -m unittest`.
 
 ## Hand check
 
-Throwaway var folder (`mkvar.sh ui6`), `FN_VAR` set to it, `FN_HTTP=replay FN_LLM=replay`, `uv run fn-rerank --all`, `uv run fn-serve` on a port of your own. Headless Playwright at 1280 px and 390 px on search `186cbce6`: person pages of cards 2, 3, 6, 13, 14, 18 and 78, a Wikidata person, a thin web person, and the source pages of card 2's web fact, the mission PDF and the consul list. Log per page: the head line, the first three Work lines, every year next to a Wikidata fact, the tie row, the words of head, why and summary, `scrollWidth > innerWidth`. Screenshot each first screen and card 2 with Show more. Give the paths, without names.
+Throwaway var folder (`mkvar.sh ui6`), `LIONET_VAR` set to it, `LIONET_HTTP=replay LIONET_LLM=replay`, `uv run lionet-rerank --all`, `uv run lionet-serve` on a port of your own. Headless Playwright at 1280 px and 390 px on search `186cbce6`: person pages of cards 2, 3, 6, 13, 14, 18 and 78, a Wikidata person, a thin web person, and the source pages of card 2's web fact, the mission PDF and the consul list. Log per page: the head line, the first three Work lines, every year next to a Wikidata fact, the tie row, the words of head, why and summary, `scrollWidth > innerWidth`. Screenshot each first screen and card 2 with Show more. Give the paths, without names.
 
 ## Not doing
 

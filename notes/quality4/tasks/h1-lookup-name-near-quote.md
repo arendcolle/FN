@@ -8,13 +8,13 @@
 
 Two commits: first the structural split (no behaviour change), then the fallback.
 
-### `src/fn/extract.py`, commit 1: split `check` (line 120)
+### `src/lionet/extract.py`, commit 1: split `check` (line 120)
 
 - New `_drop(source: Source, mention: PageMention, stage: str, reason: str) -> Considered`: the body of today's inner `drop`, with `name = clean_name(mention.name)` and `person_key=identifier(source.url, name).value`.
 - New `_attached(source: Source, end: int, span: tuple[int, int], mention: PageMention) -> tuple[Located, list[Considered]]`: lines 140 to 167 of today's `check` moved unchanged (relations, topics, the `Located`), calling `_drop`.
 - `check` keeps its signature, its three mention drops and their rows, and ends with `return _attached(source, end, span, mention)`. Its behaviour does not change; every existing test passes unchanged.
 
-### `src/fn/extract.py`, commit 2: the fallback
+### `src/lionet/extract.py`, commit 2: the fallback
 
 Add `from collections.abc import Callable`, and next to `NAME_REACH`:
 
@@ -66,7 +66,7 @@ This is the research script's token rule, except that a token matches on its las
 
 `anchored` runs only after `check` drops a mention and repeats its two-word and quote-found tests, so it keeps only "name not in quote" drops. Docstring sentence: "With same, a mention dropped because its quote lacks its name is kept when `anchored` accepts it." `read_all` and `check` are untouched.
 
-### `src/fn/deepen.py`
+### `src/lionet/deepen.py`
 
 Line 205 passes the name rule: `extract.read_person(ctx, [...], same=named_as)`. `named_as` (line 128) does not change and stays the one name rule. Nothing else changes: `attach`, `same_one` and the detail words stay.
 
@@ -82,7 +82,7 @@ Line 205 passes the name rule: `extract.read_person(ctx, [...], same=named_as)`.
 
 ## Recorded answers, replay and stored searches (S6)
 
-No prompt or task changes, so all 77 `extract_person` recordings and every other recording replay; the fallback reads answers after they come back. A replayed lookup can now confirm a page it marked `not_sure`, store its claims, and change that person's place in the second ranking. Searches with version-1 chips run no lookup (`deepen.py:169`), and `fn-rerank` runs none, so stored searches keep their order exactly.
+No prompt or task changes, so all 77 `extract_person` recordings and every other recording replay; the fallback reads answers after they come back. A replayed lookup can now confirm a page it marked `not_sure`, store its claims, and change that person's place in the second ranking. Searches with version-1 chips run no lookup (`deepen.py:169`), and `lionet-rerank` runs none, so stored searches keep their order exactly.
 
 ## Inputs a real run will meet
 
@@ -117,7 +117,7 @@ cp $R/classify.py $R/copy.sqlite3 $H/
 In `$H/classify.py`, after `located, dropped = extract.check(src, 0, len(page), mn)` add `located = located or (extract.anchored(src, 0, len(page), mn, person, named_as) or (None, []))[0]`. From this worktree:
 
 ```sh
-FN_LLM=replay FN_HTTP=replay uv run python $H/classify.py
+LIONET_LLM=replay LIONET_HTTP=replay uv run python $H/classify.py
 uv run python -c "import json,sys; a={r['file']:r['class'] for r in json.load(open(sys.argv[1]))}; b={r['file']:r['class'] for r in json.load(open(sys.argv[2]))}; print(sorted((f[:8],a[f],b[f]) for f in a if a[f]!=b[f]))" $R/rows.json $H/rows.json
 ```
 

@@ -10,20 +10,20 @@ Winner: option b. Round one 2 to 1, round two unanimous.
 
 - **Spec and precedent**, round one, option c: the owner asked for one behaviour across the three, and the edit path for email already exists.
 - **Risk**, option b: a LinkedIn address typed with a typo becomes an identifier that blocks the true record from merging, and nobody would see why. Nobody has typed a contact detail so far, and the CSV round trip brings details in.
-- **Size**, option b: contact values drive neither search nor ranking, and read-only rows keep FN on searching.
+- **Size**, option b: contact values drive neither search nor ranking, and read-only rows keep Lionet on searching.
 - **Spec and precedent**, round two, option b: a LinkedIn Edit could only add a second address beside the one a record holds, so option c only looks like one behaviour. Read-only rows with "Not correct" behave the same for all facts.
 
 Fact added for round two: a found email or phone had no "Not correct", so Edit was the only way to remove a wrong one. Under option b both rows get "Not correct".
 
 ## D2. When an import row updates a person without a question
 
-Options: (a) every name match asks; (b) read the `profile` column of an FN export; (c) b plus a name with matching details; (d) c plus a name alone.
+Options: (a) every name match asks; (b) read the `profile` column of a Lionet export; (c) b plus a name with matching details; (d) c plus a name alone.
 
 Winner: option b, unanimous in round one.
 
-- **Spec and precedent**: a name is never an identifier in FN. The `profile` column holds FN's own id for the person, so it is one.
+- **Spec and precedent**: a name is never an identifier in Lionet. The `profile` column holds Lionet's own id for the person, so it is one.
 - **Risk**: option b removes all eight questions of the owner's import with no chance of a wrong match. Matching on a name plus one detail merges namesakes at a large employer, and an import cannot be undone as a whole.
-- **Size**: it reuses an identity FN already wrote, with no new comparison rule.
+- **Size**: it reuses an identity Lionet already wrote, with no new comparison rule.
 
 ## D3. When a person page asks about namesakes
 

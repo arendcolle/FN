@@ -6,7 +6,7 @@ The ranker sums lane positions and Belgian years and never reads the question. 4
 
 ## What to build
 
-### 1. `src/fn/evidence.py`, pure functions
+### 1. `src/lionet/evidence.py`, pure functions
 
 `evidence.places(claims, orgs, today) -> list[Place]`: the places of a person.
 
@@ -27,11 +27,11 @@ The ranker sums lane positions and Belgian years and never reads the question. 4
 | `sources` | the number of distinct sources |
 | `only_openalex` | every record on the card has no identifier besides `openalex` and `orcid` |
 
-### 2. `src/fn/geo.py`
+### 2. `src/lionet/geo.py`
 
 `geo.country_at(names, lat, lon) -> str | None`: the country code of the nearest city in the cities file, within 100 km. And the question's country: the country of the area's city; `US` for a place of kind `anywhere_us`; none for a question without a place and for a place of kind `abroad`.
 
-### 3. `src/fn/rank.py`
+### 3. `src/lionet/rank.py`
 
 - Evidence and Belgian years are computed over the records on the card (`card_person_ids`; for an entry without them, the hit records). A record that is only a possible match never counts. `tests/test_rank.py`'s test that a record joined only by name never scores stays green unchanged.
 - Score parts, each worth 1 / (60 + its rank on its own list) and each carrying the claim ids that earned it: the lanes and `belgian_years` as today; `topic`, ranked by the number of content words found, with the found words in its `detail`, comma separated, so the page can print them; `place`, for people inside, ranked by distance, with the place's basis (`stated` or `employer`) and its text in its `detail`; `seed_list`, a fixed 1 / 61 for a card with a seed-list record.
@@ -44,11 +44,11 @@ The ranker sums lane positions and Belgian years and never reads the question. 4
   - `outside_country`: the question has a country, the person has at least one country, none of them is the question's, and there is no institution match
 - `Candidate` gains `group: int`. `CutReason` gains the three new values. Migration `010_candidate_group.sql` adds the column. Tests that pin the list of applied migrations gain 10; the lookup task, built at the same time, adds 11 to the same lists and the manager joins the two at merge.
 
-### 4. `fn-rerank` (`src/fn/search.py`)
+### 4. `lionet-rerank` (`src/lionet/search.py`)
 
-`fn-rerank SEARCH_ID...` or `fn-rerank --all` runs `search.refinish` on stored searches in the settings' database and prints, per search, the people kept before and after. It is the only way stored results change.
+`lionet-rerank SEARCH_ID...` or `lionet-rerank --all` runs `search.refinish` on stored searches in the settings' database and prints, per search, the people kept before and after. It is the only way stored results change.
 
-### 5. The scorecard (`src/fn/score.py`)
+### 5. The scorecard (`src/lionet/score.py`)
 
 `place_inside`, `place_outside` and `place_unknown` come from `evidence.of`, so the employer's city counts. New: `cut_seed_top20`, the first-20 cards of the base run that the head run cut although they hold a seed-list record (computed in `compare`), and `group0_top20`, the share of first-20 cards in group 0.
 
@@ -66,7 +66,7 @@ With made-up names, in `tests/test_evidence.py` and the rank tests:
 - place: inside, outside, unknown; the countries of a person with two places
 - order: the five bands in order; an unknown place does not move anyone down; groups are monotone (no group 1 person above a group 0 person in the same band class)
 - each cut with one case that is cut and its nearest case that is kept, among them: an `anywhere_us` question, a person with a Belgian and a US place, a person with no place, an institution match, a person in the network section, a person on a seed list
-- `fn-rerank` changes a stored search's candidates and leaves another search alone
+- `lionet-rerank` changes a stored search's candidates and leaves another search alone
 - the scorecard's place metrics count an employer's city
 
 Each new test must be seen failing without the change it covers.
@@ -77,13 +77,13 @@ Tests that pin the exact order or the exact score parts of ranked candidates fol
 
 ## Hand check and gates
 
-From this worktree and from the main checkout (read only): `fn-score run var/score/2026-11-12 --mode replay --out <scratch> --allow-degraded`, then `fn-score compare main.json branch.json` and `fn-score diff main.json branch.json --names var/score/2026-11-12` for three searches. Paste the aggregates and say in plain words what the diff shows for those three searches, without names. The gates, branch against main:
+From this worktree and from the main checkout (read only): `lionet-score run var/score/2026-11-12 --mode replay --out <scratch> --allow-degraded`, then `lionet-score compare main.json branch.json` and `lionet-score diff main.json branch.json --names var/score/2026-11-12` for three searches. Paste the aggregates and say in plain words what the diff shows for those three searches, without names. The gates, branch against main:
 
 - no gold pick that reaches the ranker on main is cut, and `gold_free_at_10`, `_20` and `_50` do not fall
 - `seed_noise_top20` falls and `cut_seed_top20` is 0. The count cannot reach 0: the text index stems words and the scorecard counts exact word starts
 - `place_outside` is at most 0.15
 - the median of people kept is at most 250. The panel's replay gave 156 before OpenAlex people carried topic claims. They do now, so fewer of them are cut for having no claim, and the first run of this task measured 228 and 246
-- the `complete` gate of `fn-score compare` may fail on the second snapshot: the new order puts seed people first, who have no place until the lookup batch and the page task fill it. The final check has its own pass lines for place and role
+- the `complete` gate of `lionet-score compare` may fail on the second snapshot: the new order puts seed people first, who have no place until the lookup batch and the page task fill it. The final check has its own pass lines for place and role
 - `pairs_wrong` is 0
 
 If a gate fails, do not tune a rule to pass it. Report the numbers and which rule moves them.

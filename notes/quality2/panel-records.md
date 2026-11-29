@@ -22,7 +22,7 @@ Amendments proposed:
 ### R2: option b, unanimous
 
 - **organizer** (b): I keep b. 9 of 19 held picks fail on vocabulary alone, and hand-picked words bring 11 or 12 into the first 300 (held-not-returned.md). b reuses the parse call and ranks expansions below the question's own words. I accept the skeptic's point that named list entries like Fayat come from the gold questions, so I drop that part and keep the per-chip cap after GENERIC_WORDS and tuning on dev questions only.
-- **engineer** (b): I keep b. Hand-picked words put 11 or 12 of the 19 held picks in the first 300 (held-not-returned.md), and b reuses the parse call FN already makes. The recorded chips replay offline through seeds.fts_query. I agree with the skeptic that the tuning must use dev questions only and be judged against the 11 upper bound on held-out I10.
+- **engineer** (b): I keep b. Hand-picked words put 11 or 12 of the 19 held picks in the first 300 (held-not-returned.md), and b reuses the parse call Lionet already makes. The recorded chips replay offline through seeds.fts_query. I agree with the skeptic that the tuning must use dev questions only and be judged against the 11 upper bound on held-out I10.
 - **skeptic** (b): I keep b. Hand-picked words put 11 of 19 held picks in the first 300 (held-not-returned.md), but those words were chosen after reading the records, so 11 is an upper bound. Recorded parse calls make b replayable through seeds.fts_query. I still leave out list names such as Fayat, because they come from the gold questions and would fit the expansion to the benchmark.
 
 Amendments proposed:
@@ -35,8 +35,8 @@ Amendments proposed:
 ### R3: option c, unanimous
 
 - **organizer** (c): I keep c with both amendments. The skeptic's 5-of-8 figure is the accuracy for business cards, but the demotion only fires on an academic reading, which the spot check got right 8 of 8 (gold-reality.md:105). A thin business record is never demoted under the R3/organizer rule. Under b, 'business leaders' left 1,000 of 1,002 people in the lowest tier (tiers.md:41), so professors with the topic still sit above every founder on Paul's first screen.
-- **engineer** (c): I keep c. With 'business leaders', 1,000 of 1,002 people sat in the lowest tier (tiers.md), so under b a professor with the topic still outranks every founder. The two amendments answer the skeptic's 5-of-8 concern. Demotion fires only on an academic research role or a bibliographic-only record, and only when every role chip is non-research, so the 35% with no role claim and thin business records stay where they are. fn-score rerank replays this on stored searches before it ships.
-- **skeptic** (c): I move from b to c. My objection rested on the business read (5 of 8), but the organizer's amendment demotes only on an academic research role or bibliographic-only sources, and academic was read right 8 of 8 (gold-reality.md:105). With 1,000 of 1,002 people in the lowest tier for 'business leaders' under b (tiers.md:41), b leaves the owner's complaint as it is, and fn-score rerank can replay c on stored searches.
+- **engineer** (c): I keep c. With 'business leaders', 1,000 of 1,002 people sat in the lowest tier (tiers.md), so under b a professor with the topic still outranks every founder. The two amendments answer the skeptic's 5-of-8 concern. Demotion fires only on an academic research role or a bibliographic-only record, and only when every role chip is non-research, so the 35% with no role claim and thin business records stay where they are. lionet-score rerank replays this on stored searches before it ships.
+- **skeptic** (c): I move from b to c. My objection rested on the business read (5 of 8), but the organizer's amendment demotes only on an academic research role or bibliographic-only sources, and academic was read right 8 of 8 (gold-reality.md:105). With 1,000 of 1,002 people in the lowest tier for 'business leaders' under b (tiers.md:41), b leaves the owner's complaint as it is, and lionet-score rerank can replay c on stored searches.
 
 Amendments proposed:
 
@@ -61,7 +61,7 @@ Amendments proposed:
 ### R5: option d, unanimous
 
 - **organizer** (d): I keep d. Belgian text alone is the only tie for 309 kept people and lifts 81 into tier 2, often from a city word in a paper title (tiers.md), so it cannot sit under a heading Paul trusts as a tie. The Wikidata employer-country branch ties 785 of 1,737 people, including a US airline CEO (people-sources.md:38), so it counts as medium, not strong.
-- **engineer** (d): I keep d. Dropping institution as a tie costs nothing, because 0 kept people have it as their only kind. Belgian text alone lifts 81 people into tier 2 (tiers.md), so the 'Topic and a tie' heading would claim a tie FN cannot show. The Wikidata employer-country branch gives the only tie for 785 of 1,737 rows and includes false ties (people-sources.md:38), so it counts as medium.
+- **engineer** (d): I keep d. Dropping institution as a tie costs nothing, because 0 kept people have it as their only kind. Belgian text alone lifts 81 people into tier 2 (tiers.md), so the 'Topic and a tie' heading would claim a tie Lionet cannot show. The Wikidata employer-country branch gives the only tie for 785 of 1,737 rows and includes false ties (people-sources.md:38), so it counts as medium.
 - **skeptic** (d): I keep d. Belgian text alone is the only tie for 309 kept people and lifts 81 into tier 2, and the rubric scores that tie as 1 (tiers.md). 785 of 1,737 Wikidata people are tied only through a Belgian employer country, which made a US airline CEO look tied (people-sources.md:38).
 
 Amendments proposed:
@@ -89,23 +89,23 @@ Amendments proposed:
 ### R7: option b, unanimous
 
 - **organizer** (b): I keep b with my skip amendment. The skip covers c's budget saving where parse returns only non-research role chips. The cap also guards the case c leaves open: parse missed a role chip for 3 held picks, and then c runs the lane uncapped into a first 20 that is already 44% OpenAlex-only with no gold pick (gold-reality.md:9). The engineer's metric belongs here too, so the share and the researcher picks (GS-10, 15, 29) stay checked.
-- **engineer** (b): I move from c to b with the organizer's amendment. The skip still applies where the signal is clear: no OpenAlex calls when every role chip is non-research. My earlier argument missed the questions with no role chip. There R3 c demotes nobody and the lane runs, so only a cap stops the 44% OpenAlex-only share of the first 20 (gold-reality.md). The cap is a single number that fn-score rerank can test on stored searches, and the share metric plus a replay of GS-10, 15 and 29 confirm the researcher picks keep their place.
-- **skeptic** (b): I keep b, but drop one argument: the 5-of-8 figure measures card classification, not how parse reads the question, so it does not count against a skip. The cap still matters for questions with no role chip, where c runs the lane uncapped and the 44% OpenAlex-only, zero-gold first 20 (gold-reality.md) stays. A cap of 5 can be tested with fn-score rerank on stored searches, and the organizer's skip adds c's budget saving where parse returns only non-research chips.
+- **engineer** (b): I move from c to b with the organizer's amendment. The skip still applies where the signal is clear: no OpenAlex calls when every role chip is non-research. My earlier argument missed the questions with no role chip. There R3 c demotes nobody and the lane runs, so only a cap stops the 44% OpenAlex-only share of the first 20 (gold-reality.md). The cap is a single number that lionet-score rerank can test on stored searches, and the share metric plus a replay of GS-10, 15 and 29 confirm the researcher picks keep their place.
+- **skeptic** (b): I keep b, but drop one argument: the 5-of-8 figure measures card classification, not how parse reads the question, so it does not count against a skip. The cap still matters for questions with no role chip, where c runs the lane uncapped and the 44% OpenAlex-only, zero-gold first 20 (gold-reality.md) stays. A cap of 5 can be tested with lionet-score rerank on stored searches, and the organizer's skip adds c's budget saving where parse returns only non-research chips.
 
 Amendments proposed:
 
-- skeptic, round 1: Count the 5 mixed research and business questions as asking for researchers. Report the OpenAlex-only share of the first 20 as an fn-score metric so the cap stays visible.
+- skeptic, round 1: Count the 5 mixed research and business questions as asking for researchers. Report the OpenAlex-only share of the first 20 as an lionet-score metric so the cap stays visible.
 - organizer, round 1: Skip the lane entirely when parse returns only non-research role chips (founders, journalists, executives), to save the daily OpenAlex budget for the questions that use it.
 - engineer, round 1: Use the same parse role signal as R1 and R3. Replay the gold searches with the OpenAlex lane removed for business questions, and check that the researcher picks (GS-10, 15, 29) keep their place.
-- engineer, round 2: Report the OpenAlex-only share of the first 20 as an fn-score metric, and replay the gold searches to confirm the researcher picks (GS-10, 15, 29) keep their place.
-- skeptic, round 3: Skip the lane when every role chip is non-research, cap OpenAlex-only people at 5 of the first 20 otherwise unless the question asks for researchers, and report the OpenAlex-only share as an fn-score metric with GS-10, 15 and 29 replayed.
+- engineer, round 2: Report the OpenAlex-only share of the first 20 as an lionet-score metric, and replay the gold searches to confirm the researcher picks (GS-10, 15, 29) keep their place.
+- skeptic, round 3: Skip the lane when every role chip is non-research, cap OpenAlex-only people at 5 of the first 20 otherwise unless the question asks for researchers, and report the OpenAlex-only share as an lionet-score metric with GS-10, 15 and 29 replayed.
 - organizer, round 3: Skip the lane when parse returns only non-research role chips. Otherwise run it and cap OpenAlex-only people at 5 of the first 20 unless the question asks for researchers.
 
 ### R8: option c, unanimous
 
-- **organizer** (c): I keep c. evidence.topic (src/fn/evidence.py:95-103) gives a full match for 'health' in an institute's name. Thin business records carry an employer in 64% of cases but a topic claim in only 22% (held-not-returned.md), so b would erase their only sector signal.
-- **engineer** (c): I keep c. A business record has an employer in 64% of cases but a topic claim in only 22% (held-not-returned.md), so b would remove the only sector signal those records carry. The change stays inside evidence.topic (src/fn/evidence.py:95-103), and rerank can measure it.
-- **skeptic** (c): I keep c. evidence.topic (src/fn/evidence.py:95-103) matches chip words in organization names, giving 'health' in an institute name a full match. Business records hold an employer in 64% of cases but a topic claim in 22% (held-not-returned.md), so b would remove their only sector signal.
+- **organizer** (c): I keep c. evidence.topic (src/lionet/evidence.py:95-103) gives a full match for 'health' in an institute's name. Thin business records carry an employer in 64% of cases but a topic claim in only 22% (held-not-returned.md), so b would erase their only sector signal.
+- **engineer** (c): I keep c. A business record has an employer in 64% of cases but a topic claim in only 22% (held-not-returned.md), so b would remove the only sector signal those records carry. The change stays inside evidence.topic (src/lionet/evidence.py:95-103), and rerank can measure it.
+- **skeptic** (c): I keep c. evidence.topic (src/lionet/evidence.py:95-103) matches chip words in organization names, giving 'health' in an institute name a full match. Business records hold an employer in 64% of cases but a topic claim in 22% (held-not-returned.md), so b would remove their only sector signal.
 
 Amendments proposed:
 
@@ -116,15 +116,15 @@ Amendments proposed:
 
 ### R9: option b, unanimous
 
-- **organizer** (b): I keep b. Business records hold a median of 2 claims and a place in 19% of cases (held-not-returned.md), so even a correct founder pick rarely looks invitable to Paul. A batch over about 460 records fits the Parallel limits and keeps FN_LLM=record replay working. A lookup during the search would add time to a 68 s search.
-- **engineer** (b): I keep b. A lookup during the search (c) adds live calls to a 68 s search and breaks FN_LLM=record replay. An offline batch over about 460 business records is one new lookup kind in fn-enrich, so it keeps one owner. GS-03#1 and GS-22#1 have OpenAlex namesakes (held-not-returned.md), so the anchor rule and an audit of 20 records come before the full run.
-- **skeptic** (b): I keep b. Business records have a median of 2 claims and a place in 19% (held-not-returned.md), and the batch can be scored on the benchmark before and after. c adds live calls to a 68 s search and breaks FN_LLM=record replay.
+- **organizer** (b): I keep b. Business records hold a median of 2 claims and a place in 19% of cases (held-not-returned.md), so even a correct founder pick rarely looks invitable to Paul. A batch over about 460 records fits the Parallel limits and keeps LIONET_LLM=record replay working. A lookup during the search would add time to a 68 s search.
+- **engineer** (b): I keep b. A lookup during the search (c) adds live calls to a 68 s search and breaks LIONET_LLM=record replay. An offline batch over about 460 business records is one new lookup kind in lionet-enrich, so it keeps one owner. GS-03#1 and GS-22#1 have OpenAlex namesakes (held-not-returned.md), so the anchor rule and an audit of 20 records come before the full run.
+- **skeptic** (b): I keep b. Business records have a median of 2 claims and a place in 19% (held-not-returned.md), and the batch can be scored on the benchmark before and after. c adds live calls to a 68 s search and breaks LIONET_LLM=record replay.
 
 Amendments proposed:
 
 - skeptic, round 1: Look up only seed and web-mention records that have a school or employer anchor. Store a fact only when the fetched page names that anchor next to the person, keep it under its own source kind, and audit a sample of 20 for namesakes before the rest of the batch runs.
 - organizer, round 1: Limit the batch to non-OpenAlex records with a role or seed-list entry and fewer than 3 claims or no place. Store only claims with a quoted source excerpt, so a namesake page cannot add a false role.
-- engineer, round 1: Add a web lookup kind to fn-enrich, limited to seed and mention records that have a role but no place or employer. Store a claim only when the page also names the person's known school or employer, which guards against namesakes (GS-03#1 and 22#1 have one). Spread the runs over several days to stay inside the Parallel limit.
+- engineer, round 1: Add a web lookup kind to lionet-enrich, limited to seed and mention records that have a role but no place or employer. Store a claim only when the page also names the person's known school or employer, which guards against namesakes (GS-03#1 and 22#1 have one). Spread the runs over several days to stay inside the Parallel limit.
 - skeptic, round 3: Anchor each lookup on a known school or employer, store only claims with a quoted excerpt that names the anchor next to the person under their own source kind, and audit 20 records for namesakes (GS-03#1, 18#4, 28#4 rest on name and school) before the full batch runs.
 - engineer, round 3: Anchor each lookup on a known school or employer. Store only claims with a quoted excerpt, under their own source kind. Audit 20 records for namesakes before the full batch runs.
 - organizer, round 3: Anchor each lookup on a known school or employer, store a fact only when the page names the anchor next to the person and quotes the excerpt, and audit 20 records for namesakes (GS-03#1, 18#4, 28#4) before the full batch runs.
@@ -143,12 +143,12 @@ Amendments proposed:
 
 - organizer, round 1: Previous and Next carry the same search, shown and card parameters, so the Back link after walking returns to the card last viewed, not the one first opened.
 - designer, round 1: Previous/Next and '4 of 40' go into the Profile part as one line under the back link, shown only when the page was opened with a search. The back link always carries shown and #card-<key>, because the anchor is the guarantee and bfcache was not checked.
-- engineer, round 1: Show Previous and Next only when the URL carries search and card, and carry search, shown and card on every link. To restore the inner list scroll on browser Back at 900 px and wider, results.js saves .fn-results__list scrollTop in sessionStorage on pagehide and restores it on pageshow, and falls back to the #card anchor.
+- engineer, round 1: Show Previous and Next only when the URL carries search and card, and carry search, shown and card on every link. To restore the inner list scroll on browser Back at 900 px and wider, results.js saves .lionet-results__list scrollTop in sessionStorage on pagehide and restores it on pageshow, and falls back to the #card anchor.
 
 ### U2: option b, unanimous
 
 - **organizer** (b): I keep b. Five screens have no way back except the browser button (ux-walk-walk-new.md section 3), and a person page opened from a search marks Network (f3-01-person-full.png). On a 390 px screen a breadcrumb adds a row of words for a path that is at most three levels deep. The engineer's rule to show no back link when the origin is unknown is better than a guessed one.
-- **designer** (b): I keep b. All three judges count the same dead ends: source, possible match, map popup, Network list, and the page after Remove, Undo or Same person. The person page reached from a search wrongly marks Network. FN is at most three levels deep, so a breadcrumb would only repeat the back link. The engineer's rule to show no back link when the origin is unknown is better than guessing one.
+- **designer** (b): I keep b. All three judges count the same dead ends: source, possible match, map popup, Network list, and the page after Remove, Undo or Same person. The person page reached from a search wrongly marks Network. Lionet is at most three levels deep, so a breadcrumb would only repeat the back link. The engineer's rule to show no back link when the origin is unknown is better than guessing one.
 - **engineer** (b): I keep b. The five dead ends have one cause: a link or redirect drops where the page was opened from. back_to in staff.py already follows a next path, so b is about a day of work, with one test per route. A breadcrumb would be a second way back that can disagree with the first.
 
 Amendments proposed:
@@ -237,7 +237,7 @@ Amendments proposed:
 - designer, round 1: MapMarker gains tabindex, a label such as '4 people near Boston', Enter or Space to open the popup, and Esc to close it and return focus to the marker. The opening view fits the shown people with a maximum zoom so one person does not open at street level.
 - engineer, round 1: Fix overlap with MapLibre's built-in GeoJSON clustering on the existing source instead of custom spiderfy code. Count markers become <button> elements that open the same popup on Enter.
 
-## Panel 2: how FN searches the web, reads pages and grows its lists
+## Panel 2: how Lionet searches the web, reads pages and grows its lists
 
 Judges: the organizer's advocate, the staff engineer and the steward of terms and limits. Brief: [panels/p2-web-and-sources.md](panels/p2-web-and-sources.md). Rounds: 1. All 4 unanimous in round one.
 
@@ -267,9 +267,9 @@ Amendments proposed:
 
 ### W3: option b, unanimous
 
-- **organizer** (b): The standard-library parser read 7 of 10 pages, kept the line naming both analysts on the CNN page where trafilatura failed, and took 131 ms for nine pages. That means FN stops paying Parallel per page for most pages and needs no new dependency. The three failures were a 403, a JavaScript-only page and a PDF. pdftotext turned the PDF into text in 0.18 s, and conference speaker pages like the 403 one are exactly where Paul's speakers are listed, so keeping Parallel Extract as a fallback for failed pages (b, not c) protects recall.
+- **organizer** (b): The standard-library parser read 7 of 10 pages, kept the line naming both analysts on the CNN page where trafilatura failed, and took 131 ms for nine pages. That means Lionet stops paying Parallel per page for most pages and needs no new dependency. The three failures were a 403, a JavaScript-only page and a PDF. pdftotext turned the PDF into text in 0.18 s, and conference speaker pages like the 403 one are exactly where Paul's speakers are listed, so keeping Parallel Extract as a fallback for failed pages (b, not c) protects recall.
 - **engineer** (b): The stdlib parser preferring main or article read 7 of 10 pages in 131 ms in total for nine HTML pages, with no new dependency, and pdftotext read the PDF in 0.18 s (local-search.md). The three failures (a 403, a JavaScript-only page, a PDF) are the cases where an optional Extract fallback costs $0.001 a page, so dropping it (c) loses pages for nothing. Fetching through net.Client keeps recording and caching in one place.
-- **steward** (b): The stdlib parser preferring main or article read 7 of 10 pages, kept the article first on both newspaper pages, and took 131 ms for nine pages against 418 ms for trafilatura, with no new dependency; pdftotext read the PDF in 0.18 s. The three failures (a 403, a JavaScript-only page, a PDF) need a fallback, and the brief requires the owner can switch back to Parallel with one setting, which c removes. net.py on main has no robots.txt check, and once FN fetches arbitrary pages itself that becomes FN's responsibility.
+- **steward** (b): The stdlib parser preferring main or article read 7 of 10 pages, kept the article first on both newspaper pages, and took 131 ms for nine pages against 418 ms for trafilatura, with no new dependency; pdftotext read the PDF in 0.18 s. The three failures (a 403, a JavaScript-only page, a PDF) need a fallback, and the brief requires the owner can switch back to Parallel with one setting, which c removes. net.py on main has no robots.txt check, and once Lionet fetches arbitrary pages itself that becomes Lionet's responsibility.
 
 Amendments proposed:
 

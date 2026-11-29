@@ -6,11 +6,11 @@ from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 
-from fn import importer
-from fn.contracts import IMPORT_COLUMNS
-from fn.exporter import place_parts
-from fn.web.app import create_app
-from fn.worker import now
+from lionet import importer
+from lionet.contracts import IMPORT_COLUMNS
+from lionet.exporter import place_parts
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_seeded_db, make_settings
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -51,7 +51,7 @@ class ExporterTest(unittest.TestCase):
         response = self.client.get("/people/export.csv")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["content-disposition"],
-                         f'attachment; filename="fn-network-{now().astimezone().date().isoformat()}.csv"')
+                         f'attachment; filename="lionet-network-{now().astimezone().date().isoformat()}.csv"')
 
     def test_the_header_starts_with_the_import_columns_and_a_row_holds_the_person(self):
         """Columns are the import columns, then the Belgian organizations, added and profile; cells come from the person."""
@@ -82,7 +82,7 @@ class ExporterTest(unittest.TestCase):
         self.imported()
         for params in ({}, {"q": "ma"}, {"q": "cambridge"}):
             with self.subTest(params=params):
-                count = re.search(r'<p class="fn-count text-meta"><span>(\d+) (?:person|people)',
+                count = re.search(r'<p class="lionet-count text-meta"><span>(\d+) (?:person|people)',
                                   self.client.get("/people", params=params).text).group(1)
                 self.assertEqual(len(self.export(**params)[1]), int(count))
         self.assertEqual(len(self.export(q="cambridge")[1]), 1)
@@ -94,7 +94,7 @@ class ExporterTest(unittest.TestCase):
         self.imported()
         before = self.network_size()
         text, _ = self.export()
-        import_id = self.imported(text, "fn-network.csv", merge_all=True)
+        import_id = self.imported(text, "lionet-network.csv", merge_all=True)
         self.assertEqual(importer.get(self.store, import_id).counts["skipped"], 0)
         self.assertEqual(self.network_size(), before)
         values = [v for (v,) in self.store.conn.execute("SELECT value FROM claims")]
@@ -110,7 +110,7 @@ class ExporterTest(unittest.TestCase):
         self.imported()
         text, _ = self.export()
         before = self.tally()
-        import_id = self.imported(text, "fn-network.csv")
+        import_id = self.imported(text, "lionet-network.csv")
         counts = importer.get(self.store, import_id).counts
         self.assertEqual(counts, {"new": 0, "update": 3, "name_match": 0, "skipped": 0})
         self.assertEqual(self.tally(), before)
@@ -125,7 +125,7 @@ class ExporterTest(unittest.TestCase):
         out = io.StringIO()
         csv.writer(out, lineterminator="\n").writerow(cells)
         before = self.tally()
-        import_id = self.imported("\n".join([lines[0], out.getvalue().rstrip("\n"), *lines[2:]]), "fn-network.csv")
+        import_id = self.imported("\n".join([lines[0], out.getvalue().rstrip("\n"), *lines[2:]]), "lionet-network.csv")
         self.assertEqual(importer.get(self.store, import_id).counts["update"], 3)
         persons, merged, claims = self.tally()
         self.assertEqual((persons, merged, claims), (before[0], before[1], before[2] + 1))

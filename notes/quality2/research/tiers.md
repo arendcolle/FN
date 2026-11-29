@@ -4,13 +4,13 @@
 
 ## TL;DR
 
-- FN can measure three of the owner's wishes today: topic, tie to Belgium and place. Kind of person, seniority and speaker-readiness have no evidence field. Recency has dates but no rule.
+- Lionet can measure three of the owner's wishes today: topic, tie to Belgium and place. Kind of person, seniority and speaker-readiness have no evidence field. Recency has dates but no rule.
 - I replayed `evidence.of` over every stored candidate (27 searches, 27,003 candidates, 5,614 kept) and sorted them into tiers. The strict top tier (topic, a medium or strong tie, the right place) holds fewer than 5 people in 23 of 27 searches. It is empty in 17.
 - The lower tiers barely exist, because every lane asks for Belgian people. Only 1 cut candidate has a full topic match, a place inside the asked area and no tie. 487 cut candidates have a full topic match and no tie, all OpenAlex co-authors of Belgian works, and 352 of those live outside the US.
 - Recommendation: a six-tier ladder that reorders the kept list, puts topic before tie, and lets topic experts without a tie back in from the `no_belgian_evidence` cut. It keeps the median list at 149 people, adds 135 people across 10 searches and leaves gold picks in the first 20 at 5. To fill the tiers without a tie, the web lane needs one extra search without "Belgium" in it, and parse has to say which wishes are hard.
 - Show tiers as at most three section headings, named by the wishes they meet. This overrides the "no divider" part of D15.
 
-## How FN orders today
+## How Lionet orders today
 
 - `rank.group`: group 0 is a topic match plus any Belgian tie kind (or a tie alone when the question has no topic words). Group 1 is everyone else.
 - `rank.band`: five bands. Group 0 inside or unknown place, group 0 outside, group 1 inside or unknown, group 1 outside, then people placed only outside the question's country. Inside a band, more topic words come first, then the score.
@@ -39,7 +39,7 @@ Numbers on the 5,614 kept people:
 Two facts from the 27 stored questions:
 
 - 16 name a kind of person ("business leaders", "founders", "faculty", "designers", "advisers"), counted with a word list. In 2 searches nearly nobody can match the topic: 1,000 of 1,002 kept people sit in the lowest tier for "business leaders ... on small tech versus big tech", and 149 of 149 for "Flemish founders who have already expanded to the US". The topic chips there ("small tech versus big tech", "expanded to the US") are not fields of expertise. The real wish is the kind of person.
-- 22 name a tie word in the ask itself. 2 more mention "Flanders House" only as the venue, and 3 have no tie word. So in 5 of 27 questions FN demands a tie that the question never asked for. None uses "ideally" or "preferably", so the soft case the owner describes is not in the stored set yet.
+- 22 name a tie word in the ask itself. 2 more mention "Flanders House" only as the venue, and 3 have no tie word. So in 5 of 27 questions Lionet demands a tie that the question never asked for. None uses "ideally" or "preferably", so the soft case the owner describes is not in the stored set yet.
 
 ## 2. Three tier schemes, counted
 
@@ -87,7 +87,7 @@ The extra OpenAlex calls come from the same daily budget that ran out today. US 
 
 ## 4. Grading tie strength
 
-The kinds evidence already names, plus two claims FN stores but does not read as a tie:
+The kinds evidence already names, plus two claims Lionet stores but does not read as a tie:
 
 | Grade | Rule | Kept people with it as their best grade |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ How the ranker uses them: a `must` wish that a person does not meet puts them ou
 
 ## Recommended scheme: the wish ladder
 
-It is scheme A with two corrections from the counts. A tie and topic person who lives abroad drops to tier 4 instead of tier 2, as D12 already puts them last. And tiers only reorder the people FN keeps today, except for the topic experts the `no_belgian_evidence` cut lets back in. Inside a tier, today's order holds: band, topic words, score.
+It is scheme A with two corrections from the counts. A tie and topic person who lives abroad drops to tier 4 instead of tier 2, as D12 already puts them last. And tiers only reorder the people Lionet keeps today, except for the topic experts the `no_belgian_evidence` cut lets back in. Inside a tier, today's order holds: band, topic words, score.
 
 | Tier | Rule | Heading | Kept and added people, sum of 27 searches | Searches with 0 |
 | --- | --- | --- | --- | --- |
@@ -168,9 +168,9 @@ Judgement call, in dev-days:
 - `parse`: `need`, the tie chip and role chips in the prompt and contracts, with fixtures. 1.
 - Web lane: the second objective and the gate on tiers 1 and 2. 1. OpenAlex country works search: 0.5.
 - Page: up to three headings with counts in `present.py` and the design system. 0.5 to 1.
-- `fn-score`: tier sizes per search and "searches with fewer than 5 in tiers 1 and 2" as reported metrics. 0.5.
+- `lionet-score`: tier sizes per search and "searches with fewer than 5 in tiers 1 and 2" as reported metrics. 0.5.
 
-Total about 5 to 5.5 days. The cheap first step is the ranker and the evidence alone (1.5 days): it uses only stored data and can be checked with `fn-score rerank`. It changes little until the lanes find people without a tie.
+Total about 5 to 5.5 days. The cheap first step is the ranker and the evidence alone (1.5 days): it uses only stored data and can be checked with `lionet-score rerank`. It changes little until the lanes find people without a tie.
 
 ## Risks
 

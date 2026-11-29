@@ -7,8 +7,8 @@ Read first: [design.md](../design.md) ("Design rules" 3, "Candidates and the cut
 ## Why
 
 - A card for an OpenAlex or LinkedIn person quotes a raw record line, such as `affiliations.19.institution.display_name: …` with fifteen years listed. The to-do list asks for one fixed display format for claims, defined in the contracts.
-- A card pools the claims of every same-name record, also records no lane found (`src/fn/web/staff.py` `person_cards`). The design says a card shows its hit records only.
-- The rules for how a person reads sit in functions that take raw claims (`src/fn/present.py`). The card, the row, the profile, the popup and the export need the same answers.
+- A card pools the claims of every same-name record, also records no lane found (`src/lionet/web/staff.py` `person_cards`). The design says a card shows its hit records only.
+- The rules for how a person reads sit in functions that take raw claims (`src/lionet/present.py`). The card, the row, the profile, the popup and the export need the same answers.
 - `web/parts.py` `notice` reads the store. Parts turn view models into HTML and read nothing.
 
 ## What changes
@@ -95,14 +95,14 @@ On a throwaway copy of the owner's database, fetch the results page of search `f
 ## Notes from the network core review
 
 - `store.claims_of` now returns each claim under its canonical person id. A stored search can hold the id of a record that was merged later, so map every candidate person id through `store.canonical_ids` before you group claims, or a merged person's card shows no claims.
-- The site's `fn.css` now holds the design system's classes for a statement without a quote: `fn-fact` for the line and `fn-cite` for its citation. Use them as the PersonCard preview does.
+- The site's `lionet.css` now holds the design system's classes for a statement without a quote: `lionet-fact` for the line and `lionet-cite` for its citation. Use them as the PersonCard preview does.
 - The exact words for every string are in `notes/e2e/design-system/STRINGS.md`.
 
 ## Decided while building
 
 - The view model for an organization with its years is `OrgView`, with `orgs` and `more_orgs` on `PersonView`. The done check bans the old label's name in code, so the plan's `TieView` could not be used.
 - `tests/test_map.py` changes on purpose: the geo JSON gives one point per card from its hit records, an undated place with coordinates counts when there is no dated one, and the properties are `id`, `name`, `employer`, `place` and `section`. The quote, the claim date and the source link are gone from it, because no page shows them.
-- Citation labels follow STRINGS.md: "OpenAlex record", "LinkedIn record", "Import <file>, row <n>" and "Entered in FN".
+- Citation labels follow STRINGS.md: "OpenAlex record", "LinkedIn record", "Import <file>, row <n>" and "Entered in Lionet".
 
 ## Not in this task
 

@@ -8,7 +8,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn.contracts import (
+from lionet.contracts import (
     Candidate,
     Chip,
     Chips,
@@ -19,9 +19,9 @@ from fn.contracts import (
     Search,
     StepRun,
 )
-from fn.steps import StepContext
-from fn.web.app import create_app
-from fn.worker import now
+from lionet.steps import StepContext
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 CHIPS = Chips(topics=[Chip(text="wind", origin="edited")])
@@ -78,11 +78,11 @@ class LiveResultsTest(unittest.TestCase):
         people = [self.person(f"Person {n} Example") for n in range(3)]
         self.search("s1", "done", people)
         fragment = self.text("/searches/s1/cards?shown=2")
-        self.assertTrue(fragment.startswith('<div class="fn-results__list"'))
+        self.assertTrue(fragment.startswith('<div class="lionet-results__list"'))
         self.assertIn(fragment, self.text("/searches/s1?shown=2"))
         self.assertEqual(re.findall(r'id="card-([^"]+)"', fragment), people[:2])
         self.assertIn("Show 1 more", fragment)
-        for absent in ("<html", "fn-header", "<head"):
+        for absent in ("<html", "lionet-header", "<head"):
             self.assertNotIn(absent, fragment)
 
     def test_a_running_page_shows_the_count_and_polls_with_the_refresh_only_without_javascript(self):
@@ -98,7 +98,7 @@ class LiveResultsTest(unittest.TestCase):
         self.assertIn('data-status="/searches/s1/status" data-progress="running 1" data-cards="/searches/s1/cards"', page)
         self.assertIn('<noscript><meta http-equiv="refresh" content="2"></noscript>', page)
         self.assertEqual(page.count('http-equiv="refresh"'), 1)
-        self.assertNotIn("fn-count", page)
+        self.assertNotIn("lionet-count", page)
         self.search("s2", "running", [self.person(f"P{n} Example") for n in range(12)])
         self.assertIn("Searching… 12 people so far", self.text("/searches/s2/map"))
         self.assertIn('data-cards="/searches/s2/cards?view=map"', self.text("/searches/s2/map"))
@@ -109,14 +109,14 @@ class LiveResultsTest(unittest.TestCase):
         self.search("s1", "done", [ann], [("lane:seeds", "ok"), ("lane:openalex", "error"), ("save", "ok")])
         page = self.text("/searches/s1")
         note = page.index("Some sources could not be read, so this list may be incomplete.")
-        self.assertLess(page.index('<div class="fn-status-note">'), note)
+        self.assertLess(page.index('<div class="lionet-status-note">'), note)
         self.assertLess(note, page.index(">Search again</button>"))
         self.assertLess(page.index(">Search again</button>"), page.index(f'id="card-{ann}"'))
         self.assertIn('<input type="hidden" name="question" value="Who knows wind?">', page)
         for absent in ("data-status", "refresh", "Searching…"):
             self.assertNotIn(absent, page)
         self.search("s2", "done", [ann], [("lane:seeds", "ok"), ("save", "ok")])
-        self.assertNotIn("fn-status-note", self.text("/searches/s2"))
+        self.assertNotIn("lionet-status-note", self.text("/searches/s2"))
 
     def test_a_stopped_search_shows_the_people_it_found_or_the_notice(self):
         """A failed or interrupted search with people shows them under the stopped note with Run again; one with
@@ -128,14 +128,14 @@ class LiveResultsTest(unittest.TestCase):
                 page = self.text(f"/searches/{status}-1")
                 self.assertLess(page.index("This search stopped before it finished."), page.index(">Run again</button>"))
                 self.assertLess(page.index(">Run again</button>"), page.index(f'id="card-{ann}"'))
-                self.assertNotIn("fn-notice", page)
+                self.assertNotIn("lionet-notice", page)
                 self.search(f"{status}-0", status, [])
                 nobody = self.text(f"/searches/{status}-0")
-                self.assertIn('<h2 class="fn-notice__title text-title">This search stopped</h2>', nobody)
-                self.assertIn("FN ran into a problem before it found anyone. Your question is kept, so Try again runs "
+                self.assertIn('<h2 class="lionet-notice__title text-title">This search stopped</h2>', nobody)
+                self.assertIn("Lionet ran into a problem before it found anyone. Your question is kept, so Try again runs "
                               "it once more.", nobody)
                 self.assertIn(">Try again</button>", nobody)
-                self.assertIn("fn-results--no-map", nobody)
+                self.assertIn("lionet-results--no-map", nobody)
 
     def test_a_running_search_s_first_lane_people_are_served_before_the_next_lane_returns(self):
         """While the second lane blocks, the status route says running at version 1 and the fragment holds the first
@@ -155,7 +155,7 @@ class LiveResultsTest(unittest.TestCase):
             return SimpleNamespace(name=name, run=run)
 
         worker = self.client.app.state.worker
-        with mock.patch("fn.search.LANES", [lane("seeds", ann), lane("web", pat, release)]):
+        with mock.patch("lionet.search.LANES", [lane("seeds", ann), lane("web", pat, release)]):
             search_id = worker.pool.submit(worker.create_search, "Who knows wind?", CHIPS, "edited").result(10).id
             future = worker.submit(search_id)
             deadline = time.monotonic() + 10
@@ -175,7 +175,7 @@ class LiveResultsTest(unittest.TestCase):
     def test_the_status_route_logs_version_and_people(self):
         """The request log line of a status request carries the version and the people count."""
         self.search("s1", "running", [self.person("Ann Example")], [("publish", "ok")])
-        with self.assertLogs("fn.request", "INFO") as logs:
+        with self.assertLogs("lionet.request", "INFO") as logs:
             self.client.get("/searches/s1/status")
         self.assertRegex(logs.output[-1], r"GET /searches/s1/status 200 \d+ms version=1 people=1$")
 

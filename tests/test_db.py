@@ -7,10 +7,10 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
-from fn import db, evidence
-from fn.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Org, Question, Search, Source
-from fn.store import Store
-from fn.worker import now
+from lionet import db, evidence
+from lionet.contracts import Candidate, CardFit, Chips, ClaimDraft, Identifier, Org, Question, Search, Source
+from lionet.store import Store
+from lionet.worker import now
 from tests.helpers import make_db, make_settings
 
 
@@ -75,7 +75,7 @@ class NetworkMigrationTest(unittest.TestCase):
             conn.execute("INSERT INTO candidates (search_id, person_id, person_ids_json, section, rank, score, "
                          "lane_ranks_json, reason_claim_ids_json, score_parts_json) "
                          "VALUES ('s1', ?, '[]', 'new', 1, 0.1, '{}', '[]', '[]')", (p,))
-        self.assertEqual(store.migrate(), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+        self.assertEqual(store.migrate(), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
         found = dict(conn.execute("SELECT person_id, hit_person_ids_json FROM candidates").fetchall())
         self.assertEqual({p: json.loads(v) for p, v in found.items()}, {"p1": ["p1", "p2"], "p3": [], "p4": []})
         self.assertEqual([c.hit_person_ids for c in store.list_candidates("s1")], [["p1", "p2"], [], []])
@@ -101,7 +101,7 @@ class NetworkMigrationTest(unittest.TestCase):
             store.conn.execute("INSERT INTO candidates (search_id, person_id, person_ids_json, section, rank, score, "
                                "lane_ranks_json, reason_claim_ids_json, score_parts_json) "
                                "VALUES ('s1', ?, '[]', ?, ?, 0.1, ?, '[]', ?)", (p, section, i, lanes, parts))
-        self.assertEqual(store.migrate(), [7, 8, 9, 10, 11, 12, 13, 14, 15])
+        self.assertEqual(store.migrate(), [7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
         found = {c.person_id: (c.rank, c.cut_reason) for c in store.list_candidates("s1")}
         self.assertEqual(found, {"cut": (1, "no_belgian_evidence"), "years": (2, None), "two": (3, None),
                                  "net": (4, None)})
@@ -171,7 +171,7 @@ class OrgMatchesTest(unittest.TestCase):
         with mock.patch.object(db, "MIGRATIONS", old):
             store.migrate()
         self.assertEqual(store.conn.execute("SELECT name FROM sqlite_master WHERE name = 'org_matches'").fetchall(), [])
-        self.assertEqual(store.migrate(), [14, 15])
+        self.assertEqual(store.migrate(), [14, 15, 16])
         store.save_org_answer("example institute", "Example Institute", None, now())
         self.assertEqual(store.org_answers(), {"example institute": None})
 
@@ -210,7 +210,7 @@ class DiedCutTest(unittest.TestCase):
                 "SELECT search_id, person_id, section, rank, cut_reason, aside FROM candidates ORDER BY search_id, person_id")]
 
         unchanged = [r for r in stored() if r[1] not in ("dead1", "dead2", "dead3", "odd")]
-        self.assertEqual(store.migrate(), [15])
+        self.assertEqual(store.migrate(), [15, 16])
         after = {r[1]: r for r in stored()}
         self.assertEqual([after[p] for p in ("dead1", "dead2", "dead3", "odd")],
                          [("s1", "dead1", "new", 3, "died", None), ("s1", "dead2", "new", 4, "died", None),
@@ -218,6 +218,28 @@ class DiedCutTest(unittest.TestCase):
         self.assertEqual([r for r in stored() if r[1] not in ("dead1", "dead2", "dead3", "odd")], unchanged)
         self.assertEqual((before, store.search_progress("s1").people), (6, 4))
         self.assertEqual(store.migrate(), [])
+
+
+class LionetJobsTest(unittest.TestCase):
+    def test_016_renames_fn_jobs_to_lionet_and_leaves_searches_and_other_jobs_alone(self):
+        """A job named fn-<name> becomes lionet-<name>; a search question and any other job keep their text."""
+        store = Store(make_settings(self).db_path)
+        self.addCleanup(store.close)
+        old = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, old)
+        for path in db.MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"):
+            if int(path.name[:3]) <= 15:
+                shutil.copy(path, old / path.name)
+        with mock.patch.object(db, "MIGRATIONS", old):
+            store.migrate()
+        rows = [("j1", "fn-lookup p1", "job"), ("j2", "fn-orgs --places", "job"), ("j3", "lionet-seed", "job"),
+                ("j4", "FN-orgs", "job"), ("s1", "fn-orgs", "search")]
+        for search_id, question, kind in rows:
+            store.create_search(Search(id=search_id, question=question, status="done", created_at=now(), code_sha=None,
+                                       dirty=False, llm_mode="replay", settings_json="{}", boot_id="b", kind=kind))
+        self.assertEqual(store.migrate(), [16])
+        self.assertEqual([store.get_search(r[0]).question for r in rows],
+                         ["lionet-lookup p1", "lionet-orgs --places", "lionet-seed", "FN-orgs", "fn-orgs"])
 
 
 class ClaimsFtsTest(unittest.TestCase):

@@ -6,11 +6,11 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from fn import network
-from fn.contracts import IMPORT_COLUMNS, ClaimDraft, Identifier, Source
-from fn.web.app import create_app
-from fn.web.staff import UPLOAD_CAP
-from fn.worker import now
+from lionet import network
+from lionet.contracts import IMPORT_COLUMNS, ClaimDraft, Identifier, Source
+from lionet.web.app import create_app
+from lionet.web.staff import UPLOAD_CAP
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 START = now() - timedelta(days=30)
@@ -61,7 +61,7 @@ class ImportPagesTest(unittest.TestCase):
                                            quote_end=len(text), source=source, **fields), START)
 
     def tables(self, html: str) -> list[str]:
-        return re.findall(r'<table class="fn-compare">.*?</table>', html, re.DOTALL)
+        return re.findall(r'<table class="lionet-compare">.*?</table>', html, re.DOTALL)
 
     def post_file(self, filename: str, text: str | bytes):
         body, headers = multipart(filename, text if isinstance(text, bytes) else text.encode())
@@ -76,22 +76,22 @@ class ImportPagesTest(unittest.TestCase):
         return sum(len(ids) for ids in self.store.network_by_group_key().values())
 
     def names(self, html: str) -> list[str]:
-        return re.findall(r'<h3 class="fn-row__name text-name"><a href="/people/[^"]+">([^<]+)</a>', html)
+        return re.findall(r'<h3 class="lionet-row__name text-name"><a href="/people/[^"]+">([^<]+)</a>', html)
 
 
 class UploadTest(ImportPagesTest):
     def test_the_upload_page_lists_every_import_column(self):
-        """The upload page has the file field and one table row per column FN reads, name the only required one."""
+        """The upload page has the file field and one table row per column Lionet reads, name the only required one."""
         html = self.client.get("/imports/new").text
-        self.assertIn('<input class="fn-input text-body" id="file" name="file" type="file"', html)
+        self.assertIn('<input class="lionet-input text-body" id="file" name="file" type="file"', html)
         self.assertIn('enctype="multipart/form-data"', html)
         rows = re.findall(r'<tr><td class="text-meta">(\w+)</td><td class="text-meta">(Yes|No)</td>', html)
         self.assertEqual(rows, [(c, "Yes" if c == "name" else "No") for c in (*IMPORT_COLUMNS, "profile")])
 
     def test_the_upload_page_explains_the_profile_column(self):
-        """The upload page says what the profile column is and that FN recognizes the person by it."""
+        """The upload page says what the profile column is and that Lionet recognizes the person by it."""
         html = self.client.get("/imports/new").text
-        self.assertIn("The address of the person&#x27;s page in FN, as an FN export writes it. FN recognizes the person by it.",
+        self.assertIn("The address of the person&#x27;s page in Lionet, as a Lionet export writes it. Lionet recognizes the person by it.",
                       html)
 
     def test_a_posted_csv_redirects_to_a_preview_with_counts_matches_and_rows(self):
@@ -100,22 +100,22 @@ class UploadTest(ImportPagesTest):
         cy = self.member("Cy Samename")
         import_id = self.upload(CONTACTS)
         html = self.client.get(f"/imports/{import_id}").text
-        self.assertIn('<h1 class="fn-page__title text-title">Check contacts.csv</h1>', html)
+        self.assertIn('<h1 class="lionet-page__title text-title">Check contacts.csv</h1>', html)
         self.assertIn("Nothing is imported until you press Import 4 people.", html)
-        self.assertIn('<ul class="fn-summary__counts text-body"><li>2 new people</li><li>1 already in your network</li>'
+        self.assertIn('<ul class="lionet-summary__counts text-body"><li>2 new people</li><li>1 already in your network</li>'
                       "<li>1 with the same name as someone in your network</li><li>1 row skipped</li></ul>", html)
-        self.assertIn("FN adds what is new in the 1 row already in your network to their profiles. "
-                      "Row 5 has no name, so FN skips it. FN ignores 1 column: notes.", html)
+        self.assertIn("Lionet adds what is new in the 1 row already in your network to their profiles. "
+                      "Row 5 has no name, so Lionet skips it. Lionet ignores 1 column: notes.", html)
         self.assertIn('<input type="checkbox" id="m4" name="merge" value="4">'
                       f'<label class="text-body" for="m4">Row 4. Same as <a href="/people/{cy}">Cy Samename</a>?</label>',
                       html)
         self.assertIn("<caption>Row 4 of contacts.csv and Cy Samename in your network</caption>", html)
-        self.assertIn('<tr><th scope="row">Employer</th><td>Other Labs</td><td class="fn-compare__none">Not known</td></tr>', html)
+        self.assertIn('<tr><th scope="row">Employer</th><td>Other Labs</td><td class="lionet-compare__none">Not known</td></tr>', html)
         self.assertIn('<input type="checkbox" id="all" name="same_all" value="1">', html)
-        self.assertIn('<button class="fn-btn fn-btn--dark text-control">Import 4 people</button>', html)
+        self.assertIn('<button class="lionet-btn lionet-btn--dark text-control">Import 4 people</button>', html)
         self.assertEqual(re.findall(r'<tr><td class="text-meta">(\d+)</td><td class="([^"]+)">([^<]+)</td>', html), [
             ("2", "text-meta", "New"), ("3", "text-meta", "In your network"), ("4", "text-meta", "Same name"),
-            ("5", "text-meta fn-table__failed", "Skipped: no name"), ("6", "text-meta", "New")])
+            ("5", "text-meta lionet-table__failed", "Skipped: no name"), ("6", "text-meta", "New")])
 
     def test_no_file_an_xlsx_no_name_column_and_an_oversized_file_give_400_under_the_field(self):
         """Each refusal re-renders the upload page with status 400 and its one sentence under the field."""
@@ -133,7 +133,7 @@ class UploadTest(ImportPagesTest):
                 response = self.post_file(filename, raw)
                 self.assertEqual(response.status_code, 400)
                 self.assertIn('aria-describedby="file-hint file-error" aria-invalid="true"', response.text)
-                self.assertIn(f'<p class="fn-error text-small" id="file-error">{sentence}</p>', response.text)
+                self.assertIn(f'<p class="lionet-error text-small" id="file-error">{sentence}</p>', response.text)
         self.assertEqual(self.store.conn.execute("SELECT COUNT(*) FROM imports").fetchone()[0], 0)
 
     def test_an_oversized_body_is_not_read_past_the_cap(self):
@@ -171,11 +171,11 @@ class UploadTest(ImportPagesTest):
         html = self.client.get(f"/imports/{self.upload(NAMESAKES)}").text
         rows = self.tables(html)
         self.assertEqual(len(rows), 3)
-        marked = [re.findall(r'<th scope="row">(\w+) <span class="fn-compare__differs text-label">Differs</span>', t) for t in rows]
+        marked = [re.findall(r'<th scope="row">(\w+) <span class="lionet-compare__differs text-label">Differs</span>', t) for t in rows]
         self.assertEqual(marked, [[], ["Employer", "Place"], []])
         self.assertIn('<tr><th scope="row">Email</th><td><a href="mailto:cy@example.org">cy@example.org</a></td>'
-                      '<td class="fn-compare__none">Not known</td></tr>', rows[1])
-        self.assertIn('<tr><th scope="row">Job</th><td class="fn-compare__none">Not in the file</td><td>Lecturer</td></tr>', rows[2])
+                      '<td class="lionet-compare__none">Not known</td></tr>', rows[1])
+        self.assertIn('<tr><th scope="row">Job</th><td class="lionet-compare__none">Not in the file</td><td>Lecturer</td></tr>', rows[2])
         self.assertEqual({re.search(r'<td><a href="/people/([^"]+)">', t).group(1) for t in rows}, {first})
         self.assertNotIn(other, html)
 
@@ -219,7 +219,7 @@ class ConfirmTest(ImportPagesTest):
         response = self.client.post(f"/imports/{import_id}/confirm", data={"merge": "4"}, follow_redirects=False)
         self.assertEqual((response.status_code, response.headers["location"]), (303, f"/people?imported={import_id}"))
         html = self.client.get(response.headers["location"]).text
-        self.assertIn('<p class="fn-banner text-body" role="status"><span>4 people imported from contacts.csv.</span>'
+        self.assertIn('<p class="lionet-banner text-body" role="status"><span>4 people imported from contacts.csv.</span>'
                       f'<a href="/people?import={import_id}">Show them</a></p>', html)
         self.assertEqual(self.network_size(), 5)
         shown = self.client.get("/people", params={"import": import_id}).text
@@ -236,7 +236,7 @@ class ConfirmTest(ImportPagesTest):
         response = self.client.post(f"/imports/{import_id}/discard", follow_redirects=False)
         self.assertEqual((response.status_code, response.headers["location"]), (303, f"/people?discarded={import_id}"))
         html = self.client.get(response.headers["location"]).text
-        self.assertIn('<p class="fn-banner text-body" role="status"><span>contacts.csv discarded. Nothing was imported.'
+        self.assertIn('<p class="lionet-banner text-body" role="status"><span>contacts.csv discarded. Nothing was imported.'
                       "</span></p>", html)
         self.assertEqual(self.network_size(), 0)
         self.assertEqual(self.client.post(f"/imports/{import_id}/confirm", follow_redirects=False).headers["location"],
@@ -271,15 +271,15 @@ class ConfirmTest(ImportPagesTest):
 
 class NetworkLinksTest(ImportPagesTest):
     def count_line(self, html: str) -> str:
-        return re.search(r'<p class="fn-count text-meta">(.*?)</p>', html).group(1)
+        return re.search(r'<p class="lionet-count text-meta">(.*?)</p>', html).group(1)
 
     def test_the_heading_notice_and_count_line_link_import_export_and_new_facts(self):
         """Import sits on the heading and in the empty notice; the count line links new facts and the export."""
         for url in ("/", "/people"):
             with self.subTest(url=url):
                 html = self.client.get(url).text
-                self.assertIn('<p class="fn-sectionbar__acts text-meta"><a href="/imports/new">Import</a></p>', html)
-                self.assertIn('<div class="fn-notice__acts"><a class="fn-btn fn-btn--quiet text-control" '
+                self.assertIn('<p class="lionet-sectionbar__acts text-meta"><a href="/imports/new">Import</a></p>', html)
+                self.assertIn('<div class="lionet-notice__acts"><a class="lionet-btn lionet-btn--quiet text-control" '
                               'href="/imports/new">Import</a></div>', html)
         ann = self.member("Ann Example")
         self.member("Bo Example")

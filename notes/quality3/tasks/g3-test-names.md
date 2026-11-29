@@ -10,7 +10,7 @@ Only the two test files change. No code under `src/` changes.
 
 ### `tests/test_resolve.py`
 
-`test_two_seed_rows_with_one_name_stay_two_persons_in_one_flagged_entry` keeps its name and its assertions. Its setup changes: a fresh database (`make_db`), then two seed rows of one list with one made-up name ("Ada Example") and two years, written to a temporary seeds folder and loaded with the loader's entry point `seedload.load(store, seeds=folder)` (`src/fn/seedload.py:125`). Read `seedload.load` and a row of `tests/test_seedload.py` to see the row shape; use the list `baef` so the row keys keep their form (`baef|ada-example|2019|`, `baef|ada-example|2018|`). The docstring names no person: "Two seed rows with one name stay separate persons; a hit on one gives one entry holding both, flagged."
+`test_two_seed_rows_with_one_name_stay_two_persons_in_one_flagged_entry` keeps its name and its assertions. Its setup changes: a fresh database (`make_db`), then two seed rows of one list with one made-up name ("Ada Example") and two years, written to a temporary seeds folder and loaded with the loader's entry point `seedload.load(store, seeds=folder)` (`src/lionet/seedload.py:125`). Read `seedload.load` and a row of `tests/test_seedload.py` to see the row shape; use the list `baef` so the row keys keep their form (`baef|ada-example|2019|`, `baef|ada-example|2018|`). The docstring names no person: "Two seed rows with one name stay separate persons; a hit on one gives one entry holding both, flagged."
 
 ### `tests/test_rank.py`
 

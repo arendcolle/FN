@@ -3,9 +3,9 @@ import sqlite3
 import unittest
 from unittest import mock
 
-from fn.contracts import Chip, Chips, StepRun
-from fn.store import Store
-from fn.worker import Worker
+from lionet.contracts import Chip, Chips, StepRun
+from lionet.store import Store
+from lionet.worker import Worker
 from tests.helpers import SECRET, StubHttp, StubLLM, make_db, make_settings
 
 
@@ -61,7 +61,7 @@ class WorkerTest(unittest.TestCase):
         """An exception raised by the workflow itself, before any step, still marks the search failed."""
         worker = self.worker()
         search_id = worker.create_search("question").id
-        with mock.patch("fn.search.run", side_effect=KeyError("workflow broke")), self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch("lionet.search.run", side_effect=KeyError("workflow broke")), self.assertLogs("lionet.worker", "ERROR"):
             search = worker.execute(search_id)
         self.assertEqual(search.status, "failed")
         self.assertIn("KeyError: 'workflow broke'", search.error)
@@ -71,8 +71,8 @@ class WorkerTest(unittest.TestCase):
         """The failure log line and the search's error hold the traceback with every secret replaced."""
         worker = self.worker()
         search_id = worker.create_search("question").id
-        with mock.patch("fn.search.run", side_effect=ValueError(f"bad {SECRET}")), \
-                self.assertLogs("fn.worker", "ERROR") as logs:
+        with mock.patch("lionet.search.run", side_effect=ValueError(f"bad {SECRET}")), \
+                self.assertLogs("lionet.worker", "ERROR") as logs:
             search = worker.execute(search_id)
         for text in [*logs.output, search.error]:
             self.assertNotIn(SECRET, text)
@@ -100,7 +100,7 @@ class WorkerTest(unittest.TestCase):
         search_id = worker.create_search("question").id
         error = sqlite3.OperationalError(f"disk full {SECRET}")
         with mock.patch.object(Store, "set_search_status", side_effect=error), \
-                self.assertLogs("fn.worker", "ERROR") as logs:
+                self.assertLogs("lionet.worker", "ERROR") as logs:
             self.assertRaises(sqlite3.OperationalError, worker.submit(search_id).result, 10)
             worker.pool.submit(int).result(timeout=10)
         text = "\n".join(logs.output)
@@ -119,9 +119,9 @@ class WorkerTest(unittest.TestCase):
         """submit() with a workflow runs that workflow on the search and ends it done."""
         worker = self.worker()
         seen = []
-        job_id = worker.create_search("fn-job", kind="job").id
+        job_id = worker.create_search("lionet-job", kind="job").id
         self.assertEqual(worker.submit(job_id, lambda ctx, found: seen.append(found.question)).result(timeout=10).status, "done")
-        self.assertEqual((seen, self.store.list_steps(job_id)), (["fn-job"], []))
+        self.assertEqual((seen, self.store.list_steps(job_id)), (["lionet-job"], []))
 
     def test_search_records_code_state_and_redacted_settings(self):
         """A search stores its boot, llm mode and settings, with the secret replaced."""

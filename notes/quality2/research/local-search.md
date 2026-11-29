@@ -1,8 +1,8 @@
-# How can FN search the web and read pages without Parallel?
+# How can Lionet search the web and read pages without Parallel?
 
 ## TL;DR
 
-No free route without an account matched Parallel on all counts I tried, which were quality, terms and limits. The strongest free search was a local SearXNG container. It answered the three test questions in about 1 s each with 5 to 6 people-naming pages out of 10, and in Dutch it surfaced the best Belgian-in-New-York press pages of the whole test. Its useful upstream engine was Google's custom-search page, and Google's robots.txt disallows that page. DuckDuckGo and Brave blocked SearXNG after 4 and 8 queries. The web search built into `claude -p` has clean terms and needs no new key, but it took 12 to 22 s per query, ignored `site:` filters, drifted away from "New York" and returned 7 dead URLs out of 72. For page reading, a plain httpx fetch with a standard-library HTML-to-text pass did as well as trafilatura on these ten pages, at a third of the time. It also kept about 37% more boilerplate. My recommendation is a `search_backend` setting that offers Parallel, SearXNG and `claude` WebSearch, with SearXNG as the default. The owner picks its engines in SearXNG's own config file. Page reading should become FN's own fetch, using the standard library first and trafilatura when the owner approves it. Parallel Extract stays the fallback for blocked pages, JavaScript-only pages and PDFs.
+No free route without an account matched Parallel on all counts I tried, which were quality, terms and limits. The strongest free search was a local SearXNG container. It answered the three test questions in about 1 s each with 5 to 6 people-naming pages out of 10, and in Dutch it surfaced the best Belgian-in-New-York press pages of the whole test. Its useful upstream engine was Google's custom-search page, and Google's robots.txt disallows that page. DuckDuckGo and Brave blocked SearXNG after 4 and 8 queries. The web search built into `claude -p` has clean terms and needs no new key, but it took 12 to 22 s per query, ignored `site:` filters, drifted away from "New York" and returned 7 dead URLs out of 72. For page reading, a plain httpx fetch with a standard-library HTML-to-text pass did as well as trafilatura on these ten pages, at a third of the time. It also kept about 37% more boilerplate. My recommendation is a `search_backend` setting that offers Parallel, SearXNG and `claude` WebSearch, with SearXNG as the default. The owner picks its engines in SearXNG's own config file. Page reading should become Lionet's own fetch, using the standard library first and trafilatura when the owner approves it. Parallel Extract stays the fallback for blocked pages, JavaScript-only pages and PDFs.
 
 ## What I tested and how
 
@@ -16,13 +16,13 @@ I also tried five query shapes: Q2 without "Belgian", Q2 with `site:tijd.be`, Q3
 
 "P" means a page that names people, such as a speaker list, a team page, a profile or news about a person. "N" means noise. I counted P and N from each result's title and snippet without opening the pages, so the counts are a rough screen. "On target" means the title itself shows a person who fits all three wishes.
 
-The baseline comes from the frozen score database. It holds 26 Parallel Search calls and 26 Extract calls with $0.022 of recorded cost over 37 searches. Its 251 `vendor_page` sources average 6,381 characters, with a maximum of 11,926. Today `src/fn/lanes/web.py` sends one Search request with up to 5 queries, so one FN search equals up to 5 queries on any route below.
+The baseline comes from the frozen score database. It holds 26 Parallel Search calls and 26 Extract calls with $0.022 of recorded cost over 37 searches. Its 251 `vendor_page` sources average 6,381 characters, with a maximum of 11,926. Today `src/lionet/lanes/web.py` sends one Search request with up to 5 queries, so one Lionet search equals up to 5 queries on any route below.
 
 ## Results per search route
 
 The table below compares the routes on the three base questions.
 
-| Route | Cost | Key or account | Runs locally | Q1 P/N | Q2 P/N | Q3 P/N | Rate limits I hit | Terms | What FN would add |
+| Route | Cost | Key or account | Runs locally | Q1 P/N | Q2 P/N | Q3 P/N | Rate limits I hit | Terms | What Lionet would add |
 |---|---|---|---|---|---|---|---|---|---|
 | Parallel Search (today) | $1 per 1,000 searches, Extract $1 per 1,000 pages (`PRICES` in web.py) | Key | No | not rerun | not rerun | not rerun | none recorded | Customer Terms limit reuse (findings.json) | nothing |
 | SearXNG container | free | none | Yes (Docker) | 6/4 | 5/5 | 5/5 | DuckDuckGo CAPTCHA after 4 queries, Brave 429 after 8 | AGPL-3.0 container; scrapes Google custom search and Brave, whose robots.txt disallow those paths | one GET adapter, a container, a settings file |
@@ -36,7 +36,7 @@ The table below compares the routes on the three base questions.
 | Common Crawl index | free | none | No | n/a | n/a | n/a | none in 3 calls, 5 to 9 s each | Common Crawl terms of use | URL lookup per domain only, no keyword search |
 | Brave Search API | $5 per 1,000, $5 free credit a month | key and card | No | not tried | not tried | not tried | n/a | storing results needs a custom plan | GET adapter, key in `KEYS` |
 | Mojeek API | £2 per 1,000 (Startup), £3 (Business) | account and card | No | not tried | not tried | not tried | Startup 5 queries/s, 100,000 a day | Startup may cache 1 hour; Business has storage rights | GET adapter, key in `KEYS` |
-| `claude -p` WebSearch (Haiku) | about $0.013 per query at list price, billed to the subscription | none new | No | 5/5 (3 unique) | 1/9 | 0/10 | none in 8 calls | Anthropic terms, as FN already uses `claude -p` | subprocess call with `--tools WebSearch` |
+| `claude -p` WebSearch (Haiku) | about $0.013 per query at list price, billed to the subscription | none new | No | 5/5 (3 unique) | 1/9 | 0/10 | none in 8 calls | Anthropic terms, as Lionet already uses `claude -p` | subprocess call with `--tools WebSearch` |
 
 On-target pages were rare everywhere. On Q1, SearXNG and DuckDuckGo both found the delegation's own November 4 panel through its event page, YouTube, LinkedIn, Instagram and a CNN segment. That is lookup of a past event, which the earlier survey warned about (notes/research/mvp-tech-reference.md). On Q2, no base-question list from any route had an on-target title. On Q3, only Wikidata SPARQL returned an on-target person: a KU Leuven alumnus at a semiconductor company with its headquarters in Austin.
 
@@ -52,7 +52,7 @@ Query shape mattered more than the choice of route. The Dutch query on SearXNG g
 
 SearXNG answered in 0.4 to 1.1 s, the DuckDuckGo HTML endpoint in 0.5 to 1.2 s, and the Claude web search in 12 to 22 s. Every Claude call ran one web search. Haiku cost $0.0126 to $0.0141 per call and Sonnet $0.0445, from `total_cost_usd`.
 
-I fetched every result URL once. For the Claude web search, 60 of 72 unique URLs returned 200, 7 returned 404, 3 returned 403 and 2 timed out. Some 404s were on belganewsagency.eu and seedtable.com, and others were short `?p=` links. For SearXNG, 70 of 77 returned 200, with no 404s. Five were LinkedIn profiles that returned 999 and 2 returned 403. For DuckDuckGo, 56 of 62 returned 200, and 3 were LinkedIn with 999. FN can fetch the Claude URLs itself, but about 1 in 10 is dead.
+I fetched every result URL once. For the Claude web search, 60 of 72 unique URLs returned 200, 7 returned 404, 3 returned 403 and 2 timed out. Some 404s were on belganewsagency.eu and seedtable.com, and others were short `?p=` links. For SearXNG, 70 of 77 returned 200, with no 404s. Five were LinkedIn profiles that returned 999 and 2 returned 403. For DuckDuckGo, 56 of 62 returned 200, and 3 were LinkedIn with 999. Lionet can fetch the Claude URLs itself, but about 1 in 10 is dead.
 
 ### SearXNG engines and limits
 
@@ -64,9 +64,9 @@ Google custom search (`google_cse.py`) declares `use_official_api: False` and re
 
 ## How many searches a day each route can carry
 
-One FN search is up to 5 queries. Neither a published nor an observed ceiling exists for most free routes, so each row below says what I measured.
+One Lionet search is up to 5 queries. Neither a published nor an observed ceiling exists for most free routes, so each row below says what I measured.
 
-| Route | Queries a day | FN searches a day | Basis |
+| Route | Queries a day | Lionet searches a day | Basis |
 |---|---|---|---|
 | Parallel | no cap checked; spend-limited | owner's budget | $0.001 a query plus $0.001 a page read |
 | SearXNG, Google custom search only | at least 20 in 3 min; daily ceiling not checked | not checked | this test |
@@ -109,7 +109,7 @@ Three of ten pages failed every local extractor: one 403, one JavaScript-only pa
 
 Add a `search_backend` setting with three adapters behind one function that returns ranked URLs and titles. The adapters are `parallel`, today's code, `searxng` and `claude`.
 
-1. **Default `searxng`.** FN sends GET `{searxng_url}/search?format=json&q=...` through `net.Client`, which already allows plain http and caches GET responses. The owner chooses engines in SearXNG's `settings.yml`, so switching engines or adding the Brave or Marginalia API keys needs no FN change. The owner has to decide on Google custom search, given its robots.txt.
+1. **Default `searxng`.** Lionet sends GET `{searxng_url}/search?format=json&q=...` through `net.Client`, which already allows plain http and caches GET responses. The owner chooses engines in SearXNG's `settings.yml`, so switching engines or adding the Brave or Marginalia API keys needs no Lionet change. The owner has to decide on Google custom search, given its robots.txt.
 2. **Fallback `claude`.** Use it when SearXNG is down or returns fewer than 5 results. It needs no new key, but it is slow and drifts off topic, and about 10% of its URLs are dead.
 3. **Query writing.** Whatever the backend, this test says to send each topic query in English and in Dutch, and to add `site:` queries for Belgian press and university domains. Keep "Belgian" or "Flemish" in the query. These shapes changed results more than the choice of route did.
 
@@ -117,7 +117,7 @@ Do not adopt `ddgs`, GDELT, Common Crawl, Wikipedia search or Marginalia's publi
 
 ## Recommendation for the page-reading step
 
-Make FN fetch result pages itself through `net.Client`. Read HTML with the standard-library parser that prefers `<main>` and `<article>`, then cut to 12,000 characters as today. Use `pdftotext` through a subprocess for PDFs when the binary is on the PATH. Send a page to Parallel Extract only when a key is set and the local read fails, meaning a 403, a 999, under 300 characters of text or a PDF without `pdftotext`. Move to trafilatura when the owner approves it. The tech reference lists it as approved on 2026-10-29, but `pyproject.toml` does not install it. Trafilatura adds less boilerplate, tables as markdown, and page dates through htmldate, which FN needs for dated claims.
+Make Lionet fetch result pages itself through `net.Client`. Read HTML with the standard-library parser that prefers `<main>` and `<article>`, then cut to 12,000 characters as today. Use `pdftotext` through a subprocess for PDFs when the binary is on the PATH. Send a page to Parallel Extract only when a key is set and the local read fails, meaning a 403, a 999, under 300 characters of text or a PDF without `pdftotext`. Move to trafilatura when the owner approves it. The tech reference lists it as approved on 2026-10-29, but `pyproject.toml` does not install it. Trafilatura adds less boilerplate, tables as markdown, and page dates through htmldate, which Lionet needs for dated claims.
 
 ## Exact dependencies per option
 
@@ -134,7 +134,7 @@ Each option below lists what it would add to `pyproject.toml` and the machine. T
 ## What must stay configurable to switch back to Parallel
 
 - `search_backend` set to `parallel`, `searxng` or `claude`, plus `searxng_url`.
-- `page_reader` set to `parallel_extract` or `local`, plus a `parallel_fallback` flag, so Extract can still read the pages FN cannot.
+- `page_reader` set to `parallel_extract` or `local`, plus a `parallel_fallback` flag, so Extract can still read the pages Lionet cannot.
 - The Parallel key path in `KEYS` and `MissingKey`, unchanged. Without a key, today's lane returns a note, and the local backends should do the same when SearXNG is unreachable.
 - The source kind. Locally fetched pages should not be stored as `vendor_page`. A separate kind keeps the score runs comparable across backends.
 - `MAX_CHARS` and the fetch timeout per backend, since local fetches return up to twice the text of trafilatura.

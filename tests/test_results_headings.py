@@ -2,10 +2,10 @@ import re
 import unittest
 from datetime import date
 
-from fn import network, present
-from fn.contracts import Candidate, CardFit, Chip, Chips, Place, Search, StepRun
-from fn.present import HEADINGS, OLD_LINE
-from fn.worker import now
+from lionet import network, present
+from lionet.contracts import Candidate, CardFit, Chip, Chips, Place, Search, StepRun
+from lionet.present import HEADINGS, OLD_LINE
+from lionet.worker import now
 from tests.test_results_page import YEAR, ResultsPageCase
 
 NEW = [*HEADINGS.values()]
@@ -25,7 +25,7 @@ class ResultsHeadingsTest(ResultsPageCase):
         return people
 
     def headings(self, html: str) -> list[tuple[str, str]]:
-        return re.findall(r'<h2 class="fn-section text-label">(.*?) <span>(.*?)</span></h2>', html)
+        return re.findall(r'<h2 class="lionet-section text-label">(.*?) <span>(.*?)</span></h2>', html)
 
     def test_four_headings_in_order_with_their_counts(self):
         """Tiers 1, 3, 5, 6 with a medium tie, 6 with none and 7 stand under four headings with 1, 1, 2 and 2 people."""
@@ -70,8 +70,8 @@ class ResultsHeadingsTest(ResultsPageCase):
         people = self.listing([(1, "strong"), (3, "strong")])
         network.skip(self.store, [people[0]], now=now(), search_id="s1")
         html = self.page()
-        self.assertIn(f'<h2 class="fn-section text-label">{NEW[0]} </h2>', html)
-        self.assertIn(f'<h2 class="fn-section text-label">{NEW[1]} <span>1</span></h2>', html)
+        self.assertIn(f'<h2 class="lionet-section text-label">{NEW[0]} </h2>', html)
+        self.assertIn(f'<h2 class="lionet-section text-label">{NEW[1]} <span>1</span></h2>', html)
 
     def test_a_running_search_counts_the_whole_list(self):
         """While a search runs, a heading counts every person under it, also past the shown cards."""
@@ -108,10 +108,10 @@ class AsideHeadingsTest(ResultsPageCase):
         return people
 
     def headings(self, html: str) -> list[tuple[str, str]]:
-        return re.findall(r'<h2 class="fn-section text-label">(.*?) <span>(.*?)</span></h2>', html)
+        return re.findall(r'<h2 class="lionet-section text-label">(.*?) <span>(.*?)</span></h2>', html)
 
     def count_text(self, html: str) -> str:
-        return re.sub(r"<[^>]*>", "", re.search(r'<p class="fn-count text-meta">(.*?)</p>', html, re.DOTALL).group(1))
+        return re.sub(r"<[^>]*>", "", re.search(r'<p class="lionet-count text-meta">(.*?)</p>', html, re.DOTALL).group(1))
 
     def results(self):
         return present.results(self.store, self.store.get_search("s1"), date(2026, 11, 17))
@@ -121,7 +121,7 @@ class AsideHeadingsTest(ResultsPageCase):
         self.listing([("new", 1, None), ("new", 3, None), ("new", 2, "outside"), ("new", 1, "abroad"), ("new", 5, "unfit")])
         html = self.page()
         self.assertEqual(self.headings(html), [(NEW[0], "1"), (NEW[1], "1"), ("Set aside", "3")])
-        self.assertEqual(re.findall(r'<span class="fn-aside__title">(.*?)</span>', html),
+        self.assertEqual(re.findall(r'<span class="lionet-aside__title">(.*?)</span>', html),
                          ["Outside the Boston area", "Outside the US", "Other roles or topics"])
 
     def test_the_count_covers_the_network_and_headings_1_to_3(self):
@@ -163,7 +163,7 @@ class AsideHeadingsTest(ResultsPageCase):
         """A card set aside by the fit check has its tie line and no line that says why it is set aside."""
         (person,) = self.listing([("new", 5, "unfit")])
         card = self.card(self.page(), person)
-        self.assertEqual(re.findall(r'<p class="(fn-card__[a-z]+)', card), ["fn-card__fit"])
+        self.assertEqual(re.findall(r'<p class="(lionet-card__[a-z]+)', card), ["lionet-card__fit"])
 
 BOSTON = Place(text="Boston", origin="parsed", kind="metro", need="must")
 
@@ -186,24 +186,24 @@ class SetAsideGroupsTest(ResultsPageCase):
         return people
 
     def titles(self, html: str) -> list[tuple[str, str]]:
-        return re.findall(r'<span class="fn-aside__title">(.*?)</span>(?: <span class="fn-aside__count text-meta">(.*?)</span>)?', html)
+        return re.findall(r'<span class="lionet-aside__title">(.*?)</span>(?: <span class="lionet-aside__count text-meta">(.*?)</span>)?', html)
 
     def opened(self, html: str) -> list[str]:
-        return re.findall(r'<details class="fn-aside" data-group="(\w+)" open>', html)
+        return re.findall(r'<details class="lionet-aside" data-group="(\w+)" open>', html)
 
     def cards_in(self, html: str, group: str) -> int:
-        body = re.search(rf'<details class="fn-aside" data-group="{group}"[^>]*>(.*?)</details>', html, re.DOTALL).group(1)
-        return body.count('<article class="fn-card"')
+        body = re.search(rf'<details class="lionet-aside" data-group="{group}"[^>]*>(.*?)</details>', html, re.DOTALL).group(1)
+        return body.count('<article class="lionet-card"')
 
     def count_text(self, html: str) -> str:
-        return re.sub(r"<[^>]*>", "", re.search(r'<p class="fn-count text-meta">(.*?)</p>', html, re.DOTALL).group(1))
+        return re.sub(r"<[^>]*>", "", re.search(r'<p class="lionet-count text-meta">(.*?)</p>', html, re.DOTALL).group(1))
 
     def test_the_groups_follow_group_keys_under_set_aside_with_their_total_and_empty_ones_are_left_out(self):
         """People set aside in any order stand in GROUP_KEYS order under one Set aside heading with their total."""
         self.listing([("new", 1, None), ("new", 5, "unfit"), ("new", 2, "abroad"), ("new", 2, "abroad"), ("new", 7, None),
                       ("new", 3, "outside")])
         html = self.page()
-        self.assertIn('<h2 class="fn-section text-label">Set aside <span>5</span></h2>', html)
+        self.assertIn('<h2 class="lionet-section text-label">Set aside <span>5</span></h2>', html)
         self.assertEqual(self.titles(html), [("Other people found", "1"), ("Outside the Boston area", "1"),
                                              ("Outside the US", "2"), ("Other roles or topics", "1")])
         self.assertEqual(self.opened(html), [])
@@ -217,16 +217,16 @@ class SetAsideGroupsTest(ResultsPageCase):
         html = self.page()
         self.assertTrue(self.count_text(html).startswith("0 people"))
         self.assertEqual(self.titles(html), [("Outside the US", "1"), ("Other roles or topics", "1")])
-        self.assertNotIn("fn-notice", html)
-        self.assertIn("FN found no", html)
+        self.assertNotIn("lionet-notice", html)
+        self.assertIn("Lionet found no", html)
 
     def test_the_status_element_holds_the_status_line_while_running_and_the_count_when_done(self):
         """One div with role status stands first in the list: the status line while running, the count line when done."""
         self.listing([("new", 1, None)], status="running")
-        self.assertIn('<div role="status"><p class="fn-status text-strong">', self.page())
+        self.assertIn('<div role="status"><p class="lionet-status text-strong">', self.page())
         self.setUp()
         self.listing([("new", 1, None)])
-        self.assertIn('<div role="status"><p class="fn-count text-meta">', self.page())
+        self.assertIn('<div role="status"><p class="lionet-count text-meta">', self.page())
 
     def test_a_group_of_61_shows_20_cards_and_show_more_opens_it_at_40(self):
         """The first 20 cards, '20 of 61 shown' and a link that opens the group at 40; the group in the query opens
@@ -234,7 +234,7 @@ class SetAsideGroupsTest(ResultsPageCase):
         people = self.listing([("new", 2, "abroad")] * 61 + [("new", 5, "unfit")])
         html = self.page()
         self.assertEqual((self.cards_in(html, "abroad"), self.opened(html)), (20, []))
-        self.assertIn('<span>20 of 61 shown</span><a class="fn-btn fn-btn--quiet text-control" '
+        self.assertIn('<span>20 of 61 shown</span><a class="lionet-btn lionet-btn--quiet text-control" '
                       f'href="/searches/s1?group=abroad&group_shown=40#card-{people[20]}">Show 20 more</a>', html)
         html = self.page(group="abroad", group_shown="40")
         self.assertEqual((self.cards_in(html, "abroad"), self.opened(html)), (40, ["abroad"]))
@@ -267,11 +267,11 @@ class SetAsideGroupsTest(ResultsPageCase):
         reason = self.claim(person, "topic", "Tides", source_kind="record", title="OpenAlex work Tides")
         self.store.save_candidates("s1", [self.store.list_candidates("s1")[0].model_copy(update={"reason_claim_ids": [reason]})], [])
         card = self.card(self.page(), person)
-        self.assertIn('<p class="fn-card__role text-body">Example Lab</p>', card)
-        line = re.search(r'<p class="fn-card__fit text-small">Based in Denver, CO · <a href="[^"]+" class="fn-card__source">'
+        self.assertIn('<p class="lionet-card__role text-body">Example Lab</p>', card)
+        line = re.search(r'<p class="lionet-card__fit text-small">Based in Denver, CO · <a href="[^"]+" class="lionet-card__source">'
                          r'example.org</a></p>', card)
         self.assertTrue(line, card)
-        self.assertLess(line.start(), card.index("fn-card__reason"))
+        self.assertLess(line.start(), card.index("lionet-card__reason"))
 
     def test_an_employer_place_reads_works_at_the_organization_and_its_city(self):
         """With no stated place the line names the employer and its city, and the role line does not repeat the city."""
@@ -288,16 +288,16 @@ class SetAsideGroupsTest(ResultsPageCase):
         chips = Chips(version=2, roles=[chip("scientists")], tie=chip("Flemish", "nice"), place=BOSTON)
         self.listing([("new", 1, None)], chips=chips)
         html = self.page()
-        self.assertIn('text-control">Search</button><p class="fn-search__read text-small">'
+        self.assertIn('text-control">Search</button><p class="lionet-search__read text-small">'
                       '<span>Required: scientists, in the Boston area</span><span> · Wished: Flemish</span></p></form>', html)
         self.assertNotIn("<template", html)
-        self.assertNotIn("fn-search__read", self.page("/"))
+        self.assertNotIn("lionet-search__read", self.page("/"))
         self.setUp()
         self.listing([("new", 1, None)], chips=Chips(version=1, roles=[chip("scientists")]))
-        self.assertNotIn("fn-search__read", self.page())
+        self.assertNotIn("lionet-search__read", self.page())
         self.setUp()
         self.listing([("new", 1, None)], chips=chips, status="running")
-        self.assertIn('<template data-read><p class="fn-search__read text-small">', self.page("/searches/s1/cards"))
+        self.assertIn('<template data-read><p class="lionet-search__read text-small">', self.page("/searches/s1/cards"))
 
     def test_the_no_match_line_names_what_was_not_found_in_each_form(self):
         """Nobody under the first heading gives the line; a required tie changes its second sentence, a required place
@@ -306,45 +306,45 @@ class SetAsideGroupsTest(ResultsPageCase):
         rows = [("new", 5, None)]
         cases = [
             (Chips(version=2, roles=[chip("marine biologists")], place=BOSTON),
-             "FN found no marine biologists in the Boston area. "
-             "The people below have a known tie, but FN could not confirm their topic."),
+             "Lionet found no marine biologists in the Boston area. "
+             "The people below have a known tie, but Lionet could not confirm their topic."),
             (Chips(version=2, roles=[chip("marine biologists")], tie=chip("Flemish", "nice"), place=BOSTON),
-             f"FN found no marine biologists in the Boston area {found}The closest people are below."),
+             f"Lionet found no marine biologists in the Boston area {found}The closest people are below."),
             (Chips(version=2, topics=[chip("tides"), chip("wind")], tie=chip("Flemish", "nice")),
-             f"FN found no tides or wind {found}The closest people are below."),
+             f"Lionet found no tides or wind {found}The closest people are below."),
             (Chips(version=2, roles=[chip("a"), chip("b"), chip("c")], tie=chip("Flemish"), place=BOSTON),
-             f"FN found no a, b or c in the Boston area {found}"
-             "The people below have a known tie, but FN could not confirm their topic."),
+             f"Lionet found no a, b or c in the Boston area {found}"
+             "The people below have a known tie, but Lionet could not confirm their topic."),
             (Chips(version=2, tie=chip("Flemish"), place=BOSTON.model_copy(update={"need": "nice"})),
-             f"FN found no people {found}The people below have a known tie, but FN could not confirm their topic."),
+             f"Lionet found no people {found}The people below have a known tie, but Lionet could not confirm their topic."),
         ]
         for chips, line in cases:
             with self.subTest(line=line[:40]):
                 self.setUp()
                 self.listing(rows, chips=chips)
-                self.assertIn(f'<p class="fn-note text-body">{line}</p>', self.page())
+                self.assertIn(f'<p class="lionet-note text-body">{line}</p>', self.page())
 
     def test_the_no_match_line_is_left_out_while_running_with_a_first_heading_person_and_on_version_1(self):
         """A running search, a first-heading person or version 1 chips give no line."""
         chips = Chips(version=2, roles=[chip("scientists")])
         self.listing([("new", 5, None)], chips=chips, status="running")
-        self.assertNotIn("FN found no", self.page())
+        self.assertNotIn("Lionet found no", self.page())
         self.setUp()
         self.listing([("new", 1, None), ("new", 5, None)], chips=chips)
-        self.assertNotIn("FN found no", self.page())
+        self.assertNotIn("Lionet found no", self.page())
         self.setUp()
         self.listing([("new", 5, None)], chips=Chips(version=1, roles=[chip("scientists")]))
-        self.assertNotIn("FN found no", self.page())
+        self.assertNotIn("Lionet found no", self.page())
 
     def test_without_a_tie_chip_a_person_with_the_topic_and_no_tie_is_a_full_match(self):
         """A question that asks for no tie gives no line when someone stands under "Topic, no known tie"; with a wished
         tie the same list still gets the line."""
         rows = [("new", 3, None), ("new", 5, None)]
         self.listing(rows, chips=Chips(version=2, roles=[chip("scientists")], place=BOSTON))
-        self.assertNotIn("FN found no", self.page())
+        self.assertNotIn("Lionet found no", self.page())
         self.setUp()
         self.listing(rows, chips=Chips(version=2, roles=[chip("scientists")], tie=chip("Flemish", "nice"), place=BOSTON))
-        self.assertIn("FN found no scientists in the Boston area with a known tie", self.page())
+        self.assertIn("Lionet found no scientists in the Boston area with a known tie", self.page())
 
     def test_the_geo_answer_counts_only_open_people_when_it_says_who_is_shown(self):
         """A set-aside person ahead of 21 open people does not move them: the first 20 are shown, the 21st is not."""
@@ -385,7 +385,7 @@ class SetAsideGroupsTest(ResultsPageCase):
                 (person,) = self.listing([("new", 1, aside)])
                 self.claim(person, "affiliation", "Example University", relation="studied_at", claim_date="1958",
                            date_method="record_field")
-                self.assertEqual('<p class="fn-card__fit text-small">First record <span class="text-year">1958</span>, '
+                self.assertEqual('<p class="lionet-card__fit text-small">First record <span class="text-year">1958</span>, '
                                  'nothing recent</p>' in self.card(self.page(), person), shown)
 
     def test_the_status_line_says_looking_up_only_for_version_2_chips_with_a_running_deepen_step(self):
@@ -418,7 +418,7 @@ class SetAsideGroupsTest(ResultsPageCase):
         running = self.run_step("deepen")
         html = self.page()
         status = re.search(r'<div role="status">(.*?)</div>', html, re.DOTALL).group(1)
-        self.assertRegex(status, r'^<p class="fn-count text-meta">.*Export.*</p><p class="fn-status text-strong">'
+        self.assertRegex(status, r'^<p class="lionet-count text-meta">.*Export.*</p><p class="lionet-status text-strong">'
                                  r'<span>Looking up missing facts…</span>')
         progress = re.search(r'data-progress="([^"]*)"', html).group(1)
         self.assertTrue(progress.endswith(" looking"))
@@ -427,8 +427,8 @@ class SetAsideGroupsTest(ResultsPageCase):
         self.store.finish_step(running.model_copy(update={"status": "ok", "ended_at": now()}), None)
         saved = self.run_step("save", "ok")
         html = self.page()
-        self.assertEqual(re.search(r'<div role="status">(.*?)</div>', html, re.DOTALL).group(1).count("fn-status"), 0)
-        self.assertIn('fn-count', html)
+        self.assertEqual(re.search(r'<div role="status">(.*?)</div>', html, re.DOTALL).group(1).count("lionet-status"), 0)
+        self.assertIn('lionet-count', html)
         self.assertNotIn("data-status", html)
         self.assertNotIn("refresh", html)
         self.assertNotIn("looking", html)
@@ -456,7 +456,7 @@ class SetAsideGroupsTest(ResultsPageCase):
                 (person,) = self.listing([("new", 1, None)], chips=Chips(version=version, place=BOSTON))
                 self.claim(person, "affiliation", "Example University", relation="studied_at", claim_date="1958",
                            date_method="record_field")
-                fits = re.findall(r'<p class="fn-card__fit text-small">(.*?)</p>', self.card(self.page(), person))
+                fits = re.findall(r'<p class="lionet-card__fit text-small">(.*?)</p>', self.card(self.page(), person))
                 old = re.sub(r"<[^>]*>", "", fits[-1])
                 self.assertEqual(old == OLD_LINE.format(year=1958), ends, fits)
                 self.assertEqual(old == "First record 1958, nothing recent", ends)

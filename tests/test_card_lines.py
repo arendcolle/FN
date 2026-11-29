@@ -3,8 +3,8 @@ import statistics
 import unittest
 from html import unescape
 
-from fn import present
-from fn.contracts import (
+from lionet import present
+from lionet.contracts import (
     Candidate,
     CardFit,
     Chips,
@@ -12,7 +12,7 @@ from fn.contracts import (
     ScorePart,
     Search,
 )
-from fn.worker import now
+from lionet.worker import now
 from tests import test_person_content as base
 
 ULB = base.org("ror:01r9htc13", "ULB", "BE", city="Brussels")
@@ -55,8 +55,8 @@ class CardLinesCase(base.PersonContentCase):
     def lines(self, html: str, key: str) -> tuple[str | None, str | None]:
         """The text of the reason line (source link included) and of the second line of the card."""
         card = re.search(rf'<article [^>]*id="card-{key}".*?</article>', unescape(html), re.DOTALL).group(0)
-        reason = re.search(r'<p class="fn-card__reason text-body">(.*?)</p>', card)
-        second = re.search(r'<p class="fn-card__fit text-small">(.*?)</p>', card)
+        reason = re.search(r'<p class="lionet-card__reason text-body">(.*?)</p>', card)
+        second = re.search(r'<p class="lionet-card__fit text-small">(.*?)</p>', card)
         return (re.sub(r"<[^>]+>", "", reason.group(1)) if reason else None, second.group(1) if second else None)
 
     def seed_row(self) -> tuple[str, str, CardFit]:
@@ -116,7 +116,7 @@ class CardLinesTest(CardLinesCase):
         for (person, _, _), want in zip(rows, expected):
             with self.subTest(want=want[0]):
                 self.assertEqual(self.lines(html, person), want)
-        self.assertIn('class="fn-card__source"', html)
+        self.assertIn('class="lionet-card__source"', html)
 
     def test_a_weak_tie_a_missing_reason_and_a_search_without_a_place_still_read_right(self):
         """A weak tie reads as no tie, a card without evidence has no reason line, and no place chip leaves out the place."""
@@ -222,7 +222,7 @@ class ReasonTest(CardLinesCase):
         title = self.claim(web, "role", "Wanda Web at the lab", src=page)
         html = self.stored([(web, title, fit("none", [], "inside"))])
         self.assertEqual(self.lines(html, web)[0], None)
-        self.assertNotIn("Wanda Web at the lab", re.sub(r"<[^>]+>", " ", self.page(web, search="s1", card=web).split("fn-why")[1]))
+        self.assertNotIn("Wanda Web at the lab", re.sub(r"<[^>]+>", " ", self.page(web, search="s1", card=web).split("lionet-why")[1]))
 
     def test_a_reason_that_repeats_the_role_line_is_dropped_and_one_that_adds_a_topic_stays(self):
         """The role line 'Partner, Example LLP' holds every word of the reason 'Partner'; 'Topic: export controls' adds some."""
@@ -285,7 +285,7 @@ class BudgetTest(CardLinesCase):
     def test_a_card_reads_at_most_25_words_at_the_median_and_30_at_most(self):
         """Twenty people with 30-word quotes, roles, tie claims and places: median of words per card <= 25, none over 30."""
         html = self.stored(self.twenty())
-        cards = re.findall(r'<article class="fn-card".*?</article>', html, re.DOTALL)
+        cards = re.findall(r'<article class="lionet-card".*?</article>', html, re.DOTALL)
         self.assertEqual(len(cards), 20)
         counts = [words_of(re.sub(r"<form.*?</form>", "", unescape(c), flags=re.DOTALL)) for c in cards]
         self.assertLessEqual(statistics.median(counts), 25, counts)
@@ -299,7 +299,7 @@ class BudgetTest(CardLinesCase):
         for person, _, _ in rows[:5]:
             with self.subTest(person=person):
                 html = self.page(person, search="s1", card=person)
-                main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0).split('<section class="fn-profile__section"')[0]
+                main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0).split('<section class="lionet-profile__section"')[0]
                 main = re.sub(r"<details.*?</details>", "", re.sub(r"<form.*?</form>", "", main, flags=re.DOTALL), flags=re.DOTALL)
                 self.assertLessEqual(words_of(main), 90, words_of(main))
 
@@ -319,14 +319,14 @@ class MapAndWhyTest(CardLinesCase):
         plain, role, found = self.plain_row()
         self.stored([(plain, role, found)])
         html = self.page(plain, search="s1", card=plain)
-        why = re.search(r'<section class="fn-why">(.*?)</section>', html, re.DOTALL).group(0)
+        why = re.search(r'<section class="lionet-why">(.*?)</section>', html, re.DOTALL).group(0)
         self.assertEqual(re.findall(r"<li>(.*?)</li>", why),
                          ["No known tie to Flanders"])
         self.assertNotIn("examplehealth.org", why)
-        self.assertLess(html.index('class="fn-profile__head"'), html.index('<section class="fn-why">'))
-        self.assertLess(html.index('<section class="fn-why">'), html.index('id="lookup"'))
-        self.assertNotIn("fn-why", self.page(plain))
-        self.assertNotIn("fn-why", self.page(plain, search="s1"))
+        self.assertLess(html.index('class="lionet-profile__head"'), html.index('<section class="lionet-why">'))
+        self.assertLess(html.index('<section class="lionet-why">'), html.index('id="lookup"'))
+        self.assertNotIn("lionet-why", self.page(plain))
+        self.assertNotIn("lionet-why", self.page(plain, search="s1"))
 
 
 if __name__ == "__main__":

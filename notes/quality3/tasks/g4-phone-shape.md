@@ -6,7 +6,7 @@
 
 ## What to build
 
-### `src/fn/extract.py`
+### `src/lionet/extract.py`
 
 Add these next to `PHONE` and `NOT_PHONE` (lines 36 to 38). Keep `NOT_PHONE`: one case is left that the marks do not reject, a label word followed by a year range ("Cell 2019-2020", a journal, and "T 2019-2024"). Removing it makes both a phone in the scratch check.
 
@@ -88,9 +88,9 @@ None. All 1,120 tests pass unchanged with the change applied in a scratch copy; 
 
 ```python
 import re, sqlite3, sys
-from fn import extract
-from fn.contracts import Source
-from fn.store import SOURCE_COLUMNS
+from lionet import extract
+from lionet.contracts import Source
+from lionet.store import SOURCE_COLUMNS
 shape = lambda v: re.sub(r"\d", "9", v)
 db = sqlite3.connect(sys.argv[1]); db.row_factory = sqlite3.Row
 cols = ", ".join(f"s.{c}" for c in SOURCE_COLUMNS)
@@ -101,7 +101,7 @@ for row in db.execute(f"SELECT c.person_id, c.value, p.display_name, {cols} FROM
     print(f"{shape(row['value']):20} same={row['value'] in got} other={[shape(v) for v in got if v != row['value']]}")
 ```
 
-Run `uv run python handcheck.py "$D/fn.sqlite3"`; it makes no network call. Expected, from a read-only run by the planner:
+Run `uv run python handcheck.py "$D/lionet.sqlite3"`; it makes no network call. Expected, from a read-only run by the planner:
 
 - The 11 right numbers print `same=True`.
 - The 8 wrong ones print `same=False`.

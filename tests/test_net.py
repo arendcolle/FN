@@ -8,10 +8,10 @@ from unittest import mock
 import httpx
 from pydantic import SecretStr
 
-from fn import config, net
-from fn.contracts import ParseIn, ParseOut
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import config, net
+from lionet.contracts import ParseIn, ParseOut
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import SECRET, StubLLM, make_db, make_settings
 
 PARALLEL_KEY = "px-parallel-0123456789"
@@ -55,7 +55,7 @@ class NetTest(unittest.TestCase):
         search = worker.create_search("question")
         self.search_id = search.id
         ctx = StepContext(search_id=search.id, store=self.store, llm=None, http=client, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
 
         def fetch(c: StepContext, inp: ParseIn) -> ParseOut:
             for url in urls:
@@ -70,7 +70,7 @@ class NetTest(unittest.TestCase):
         worker = Worker(self.store, self.settings, llm=StubLLM())
         self.addCleanup(worker.shutdown)
         ctx = StepContext(search_id=worker.create_search("question").id, store=self.store, llm=None, http=client,
-                          now=now, new_id=new_id, log=logging.getLogger("fn.step"), settings=self.settings)
+                          now=now, new_id=new_id, log=logging.getLogger("lionet.step"), settings=self.settings)
         run_step(ctx, "fetch", lambda c, i: (out.append(c.http.get("https://api.openalex.org/works")),
                                              ParseOut(chips={}))[1], ParseIn(question="wind"))
 
@@ -98,12 +98,12 @@ class NetTest(unittest.TestCase):
         self.assertEqual(out[0].headers["x-ratelimit-remaining"], "2999")
         self.assertTrue({"set-cookie", "x-other"}.isdisjoint(out[0].headers))
 
-    def test_every_request_names_fn_and_its_repository_in_the_user_agent(self):
-        """Each request to any host carries FN's agent with the repository URL as contact, never httpx's default."""
+    def test_every_request_names_lionet_and_its_repository_in_the_user_agent(self):
+        """Each request to any host carries Lionet's agent with the repository URL as contact, never httpx's default."""
         client = self.client([httpx.Response(200, text="ok"), httpx.Response(200, text="ok")])
         self.step(client, "https://www.wikidata.org/w/api.php", "https://api.ror.org/v2/organizations/x")
         self.assertEqual({r.headers["user-agent"] for r in self.sent},
-                         {f"FN/0.1 (https://github.com/arendcolle/FN) httpx/{httpx.__version__}"})
+                         {f"Lionet/0.1 (https://github.com/arendcolle/Lionet) httpx/{httpx.__version__}"})
 
     def fetch(self, client: net.Client, url: str, **options) -> httpx.Response:
         """GET url with options through client inside one step; returns the response or raises what the client raised."""
@@ -111,7 +111,7 @@ class NetTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search = worker.create_search("question")
         ctx = StepContext(search_id=search.id, store=self.store, llm=None, http=client, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         out = []
         run_step(ctx, "fetch", lambda c, i: (out.append(c.http.get(url, **options)), ParseOut(chips={}))[1],
                  ParseIn(question="wind"))
@@ -149,10 +149,10 @@ class NetTest(unittest.TestCase):
     def test_agent_replaces_the_user_agent_for_one_call_only(self):
         """A call with agent sends exactly that header; a call without it keeps the repository agent."""
         client = self.client([httpx.Response(200, text="a"), httpx.Response(200, text="b")])
-        self.fetch(client, "https://example.org/a", agent="FN/0.1")
+        self.fetch(client, "https://example.org/a", agent="Lionet/0.1")
         self.fetch(client, "https://example.org/b")
         self.assertEqual([r.headers["user-agent"] for r in self.sent],
-                         ["FN/0.1", f"FN/0.1 (https://github.com/arendcolle/FN) httpx/{httpx.__version__}"])
+                         ["Lionet/0.1", f"Lionet/0.1 (https://github.com/arendcolle/Lionet) httpx/{httpx.__version__}"])
 
     def test_retry_after_is_honoured_once_up_to_30s_and_a_longer_wait_fails_the_step(self):
         """A 429 asking for 2 s is retried after 2 s; one asking for 120 s fails the step and names the wait."""
@@ -223,7 +223,7 @@ class NetTest(unittest.TestCase):
         search = worker.create_search("question")
         self.search_id = search.id
         ctx = StepContext(search_id=search.id, store=self.store, llm=None, http=client, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=client.settings)
+                          log=logging.getLogger("lionet.step"), settings=client.settings)
 
         def send(c: StepContext, inp: ParseIn) -> ParseOut:
             call(c.http)
@@ -479,7 +479,7 @@ class NetTest(unittest.TestCase):
         When the rename does not happen, no <sha>.json exists for cache="only" or "prefer" to serve.
         """
         client = self.client([httpx.Response(200, json={"n": 1})], self.keyed)
-        with mock.patch("fn.net.os.replace", side_effect=OSError("killed")):
+        with mock.patch("lionet.net.os.replace", side_effect=OSError("killed")):
             self.assertRaises(OSError, self.send, client, lambda http: http.post(SEARCH, BODY))
         self.assertEqual(list(client.cache.glob("*.json")), [])
 
@@ -552,13 +552,13 @@ class NetTest(unittest.TestCase):
     def test_from_env_reads_each_vendor_key_from_its_env_var_else_the_keychain(self):
         """The Parallel key and the Apify token come from the env var, else the Keychain.
 
-        Only FN_LINKEDIN=1 switches the LinkedIn lane on.
+        Only LIONET_LINKEDIN=1 switches the LinkedIn lane on.
         """
         keychain = {"APIFY_TOKEN": APIFY_TOKEN}
         for switch, expected in (("1", True), ("0", False), ("true", False), (None, False)):
-            env = {"PARALLEL_API_KEY": PARALLEL_KEY} | ({"FN_LINKEDIN": switch} if switch else {})
+            env = {"PARALLEL_API_KEY": PARALLEL_KEY} | ({"LIONET_LINKEDIN": switch} if switch else {})
             with self.subTest(switch=switch), mock.patch.dict(os.environ, env, clear=True), \
-                    mock.patch("fn.config.keychain", side_effect=keychain.get):
+                    mock.patch("lionet.config.keychain", side_effect=keychain.get):
                 settings = config.from_env()
             self.assertEqual(settings.linkedin_live, expected)
         self.assertEqual(settings.parallel_api_key.get_secret_value(), PARALLEL_KEY)

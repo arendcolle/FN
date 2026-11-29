@@ -11,12 +11,12 @@ from unittest import mock
 import httpx
 from pydantic import SecretStr
 
-from fn import config, evidence, extract, geo, gold, net, orgs, parse, rank, score, websearch
-from fn.contracts import Chip, Chips, GeoArea, LaneIn, LaneOut, Place, Question, record_source
-from fn.lanes import linkedin
-from fn.steps import StepContext, run_step
-from fn.web import app
-from fn.worker import Worker, new_id, now
+from lionet import config, evidence, extract, geo, gold, net, orgs, parse, rank, score, websearch
+from lionet.contracts import Chip, Chips, GeoArea, LaneIn, LaneOut, Place, Question, record_source
+from lionet.lanes import linkedin
+from lionet.steps import StepContext, run_step
+from lionet.web import app
+from lionet.worker import Worker, new_id, now
 from tests.helpers import (
     FIXTURES,
     StubLLM,
@@ -178,7 +178,7 @@ class AliasTest(unittest.TestCase):
             self.assertRegex(orgs.org_id(school) or "", r"ror:", school)
 
     def test_the_seeded_database_holds_the_recorded_facts_of_the_new_orgs_as_belgian(self):
-        """fn-orgs over the alias file stores Vlerick and HOGENT from their recorded ROR records, both in Belgium."""
+        """lionet-orgs over the alias file stores Vlerick and HOGENT from their recorded ROR records, both in Belgium."""
         store = make_seeded_db(self)
         found = store.get_orgs(["ror:056t38c37", "ror:00rs45z86"])
         self.assertEqual({o.id: (o.name, o.country_code) for o in found.values()}, {
@@ -237,7 +237,7 @@ class GoogleQueryTest(unittest.TestCase):
 
     def test_the_place_phrases_follow_the_area_and_the_kind_of_place(self):
         """A table city sends its two phrases; no place and anywhere in the US send United States; a place abroad or
-        one FN cannot locate sends its own text with inner quote marks dropped; another located city sends its name.
+        one Lionet cannot locate sends its own text with inner quote marks dropped; another located city sends its name.
         """
         roles = asked(["architects"])
         for given, area, where in (
@@ -330,7 +330,7 @@ class LinkedInLaneTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         self.search_id = worker.create_search("question", given, "edited").id
         ctx = StepContext(search_id=self.search_id, store=self.store, llm=None, http=http, now=lambda: READ, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=settings)
+                          log=logging.getLogger("lionet.step"), settings=settings)
         return run_step(ctx, "lane:linkedin", work, LaneIn(search_id=self.search_id, chips=given))
 
     def calls(self) -> list:
@@ -545,12 +545,12 @@ class LinkedInLaneTest(unittest.TestCase):
         self.assertEqual([(h.person_id, h.claim_ids) for h in second.hits], [(h.person_id, h.claim_ids) for h in first.hits])
 
     def test_the_lane_off_with_no_recorded_run_notes_it_and_makes_no_transport_call(self):
-        """Without FN_LINKEDIN=1 and without a cache file nothing is sent, and the note names the switch and the cost."""
+        """Without LIONET_LINKEDIN=1 and without a cache file nothing is sent, and the note names the switch and the cost."""
         out = self.run_lane(chips(["6G"]), self.off)
         self.assertEqual(self.sent, [])
         self.assertEqual(out.hits, [])
         self.assertEqual([c.reason for c in out.considered], [linkedin.OFF])
-        self.assertIn("FN_LINKEDIN=1", linkedin.OFF)
+        self.assertIn("LIONET_LINKEDIN=1", linkedin.OFF)
         self.assertEqual(self.store.list_steps(self.search_id)[-1].status, "ok")
         actor, google = self.calls()
         self.assertEqual((actor.error, google.error), ("not in the response cache", "not in the response cache"))
@@ -573,14 +573,14 @@ class LinkedInLaneTest(unittest.TestCase):
         self.assertEqual([c.reason for c in out.considered], [linkedin.OFF])
 
     def test_replay_without_a_recorded_run_says_so_even_with_the_lane_on(self):
-        """FN_HTTP=replay never calls out, so FN_LINKEDIN=1 cannot help and the note says the replay has no run."""
+        """LIONET_HTTP=replay never calls out, so LIONET_LINKEDIN=1 cannot help and the note says the replay has no run."""
         out = self.run_lane(chips(["6G"]), self.live.model_copy(update={"http_mode": "replay"}))
         self.assertEqual(self.sent, [])
-        self.assertEqual([c.reason for c in out.considered], ["FN_HTTP=replay has no recorded LinkedIn run for this input"])
+        self.assertEqual([c.reason for c in out.considered], ["LIONET_HTTP=replay has no recorded LinkedIn run for this input"])
 
     def test_the_lane_on_without_a_token_notes_the_missing_key_and_logs_a_warning(self):
         """MissingKey is raised before anything is sent; the lane returns a note and the search goes on."""
-        with self.assertLogs("fn.step", "WARNING"):
+        with self.assertLogs("lionet.step", "WARNING"):
             out = self.run_lane(chips(["6G"]), self.live.model_copy(update={"apify_token": None}))
         self.assertEqual(self.sent, [])
         self.assertEqual([c.reason for c in out.considered],
@@ -684,7 +684,7 @@ class LinkedInLaneTest(unittest.TestCase):
         out = self.run_lane(long, self.off)
         self.assertEqual(self.sent, [])
         self.assertEqual([c.reason for c in out.considered], [left_out, linkedin.OFF])
-        with self.assertLogs("fn.step", "WARNING"):
+        with self.assertLogs("lionet.step", "WARNING"):
             out = self.run_lane(long, self.live.model_copy(update={"apify_token": None}))
         self.assertEqual([c.reason for c in out.considered], [
             left_out, "LinkedIn lane skipped: no key for api.apify.com; set APIFY_TOKEN or store it in the Keychain"])
@@ -701,13 +701,13 @@ class LinkedInLaneTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search = worker.create_search("question", chips(["6G"]), "edited").id
         ctx = StepContext(search_id=search, store=self.store, llm=None, http=http, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.live)
+                          log=logging.getLogger("lionet.step"), settings=self.live)
         with self.assertRaisesRegex(net.HttpError, "Free plan run limit reached"):
             run_step(ctx, "lane:linkedin", linkedin.run, LaneIn(search_id=search, chips=chips(["6G"])))
         self.assertEqual(self.store.list_steps(search)[-1].status, "error")
 
     def auto(self, **update):
-        """Settings of the staff server: the lane on by itself, no FN_LINKEDIN=1."""
+        """Settings of the staff server: the lane on by itself, no LIONET_LINKEDIN=1."""
         return self.live.model_copy(update={"linkedin_live": False, "linkedin_auto": True} | update)
 
     def test_titles_win_over_topics_and_version_1_sends_todays_input(self):
@@ -754,28 +754,28 @@ class LinkedInLaneTest(unittest.TestCase):
             self.run_lane(given)
             self.assertEqual(len(self.posts()), 1)
 
-    def test_only_the_staff_server_runs_version_2_chips_without_fn_linkedin(self):
-        """serve sets linkedin_auto unless FN_LINKEDIN=0; a version-2 question with a token then runs, while version 1
+    def test_only_the_staff_server_runs_version_2_chips_without_lionet_linkedin(self):
+        """serve sets linkedin_auto unless LIONET_LINKEDIN=0; a version-2 question with a token then runs, while version 1
         or no token serve only a recorded run, with no warning.
         """
         seen = []
-        for env, expected in (({}, True), ({"FN_LINKEDIN": "0"}, False), ({"FN_LINKEDIN": "1"}, True)):
+        for env, expected in (({}, True), ({"LIONET_LINKEDIN": "0"}, False), ({"LIONET_LINKEDIN": "1"}, True)):
             var = make_settings(self).var_dir
-            with self.subTest(env=env), mock.patch.dict(os.environ, {"FN_VAR": str(var)} | env, clear=True), \
-                    mock.patch("fn.config.keychain", return_value=None), mock.patch.object(app.uvicorn, "run"), \
+            with self.subTest(env=env), mock.patch.dict(os.environ, {"LIONET_VAR": str(var)} | env, clear=True), \
+                    mock.patch("lionet.config.keychain", return_value=None), mock.patch.object(app.uvicorn, "run"), \
                     mock.patch.object(app, "create_app", side_effect=lambda settings, *_: seen.append(settings)), \
                     mock.patch.object(app, "from_settings"), mock.patch.object(app, "setup_logging"), \
                     mock.patch.object(app.net, "Client"):
                 app.serve()
                 self.assertEqual(seen[-1].linkedin_auto, expected)
-        with mock.patch.dict(os.environ, {}, clear=True), mock.patch("fn.config.keychain", return_value=None):
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch("lionet.config.keychain", return_value=None):
             self.assertFalse(config.from_env().linkedin_auto)
         self.run_lane(asked(["architects"]), self.auto())
         self.assertEqual(len(self.posts()), 1)
         for given, settings in ((asked(["architects"], ["6G"], version=1), self.auto()),
                                 (asked(["designers"]), self.auto(apify_token=None))):
             self.sent.clear()
-            with self.assertNoLogs("fn.step", "WARNING"):
+            with self.assertNoLogs("lionet.step", "WARNING"):
                 out = self.run_lane(given, settings)
             self.assertEqual(([c.reason for c in out.considered], self.sent), ([linkedin.OFF], []))
 
@@ -822,7 +822,7 @@ class LinkedInLaneTest(unittest.TestCase):
         self.sent.clear()
         out = self.run_lane(asked(["architects"]), replayed)
         self.assertEqual(([c.reason for c in out.considered], self.sent),
-                         (["FN_HTTP=replay has no recorded LinkedIn run for this input"], []))
+                         (["LIONET_HTTP=replay has no recorded LinkedIn run for this input"], []))
         for role, cap, used in (("architects", 5.25, 5.0), ("designers", 10.3, 10.05)):
             with self.subTest(cap=cap), mock.patch.object(self, "handle", lambda r: base(r)):
                 self.limits = {"data": {"limits": {"maxMonthlyUsageUsd": cap}, "current": {"monthlyUsageUsd": used}}}
@@ -1172,13 +1172,13 @@ class LinkedInLaneTest(unittest.TestCase):
         out = self.run_lane(asked(["physicists"], place=NEW_YORK, research=True), self.keyed())
         self.assertEqual(([c.reason for c in out.considered], self.sent), ([linkedin.RESEARCHERS], []))
         self.account = FREE_ACCOUNT
-        with self.assertLogs("fn.step", "WARNING"):
+        with self.assertLogs("lionet.step", "WARNING"):
             out = self.run_lane(JOURNALISTS, self.keyed(apify_token=None))
         self.assertEqual([c.reason for c in out.considered],
                          ["LinkedIn lane skipped: no key for api.apify.com; set APIFY_TOKEN or store it in the Keychain"])
         self.assertEqual({r.url.host for r in self.sent} - {"download.geonames.org"}, set())
         self.sent.clear()
-        with self.assertLogs("fn.step", "WARNING") as logged:
+        with self.assertLogs("lionet.step", "WARNING") as logged:
             out = self.run_lane(JOURNALISTS, self.live)
         self.assertEqual([c.reason for c in out.considered], [linkedin.FREE_PLAN, linkedin.NO_PARALLEL])
         self.assertEqual((self.posts(), out.hits, logged.records[0].getMessage()), ([], [], linkedin.NO_PARALLEL))
@@ -1195,27 +1195,27 @@ class GoldGuardTest(unittest.TestCase):
         of run_case, Store and Worker.
         """
         var = make_settings(self).var_dir
-        env = {"FN_VAR": str(var), "FN_HTTP": "replay", "FN_LLM": "replay"} | ({"FN_LINKEDIN": "1"} if linkedin_live else {})
+        env = {"LIONET_VAR": str(var), "LIONET_HTTP": "replay", "LIONET_LLM": "replay"} | ({"LIONET_LINKEDIN": "1"} if linkedin_live else {})
         errors, code = io.StringIO(), None
-        with mock.patch.dict(os.environ, env, clear=True), mock.patch("fn.config.keychain", return_value=None), \
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch("lionet.config.keychain", return_value=None), \
                 mock.patch.object(gold, "run_case", side_effect=self.Spent) as run_case, \
                 mock.patch.object(gold, "Store") as store, mock.patch.object(gold, "Worker") as worker, \
                 contextlib.redirect_stderr(errors), contextlib.suppress(self.Spent):
             code = gold.main(ids)
         return code, errors.getvalue(), {"run_case": run_case, "Store": store, "Worker": worker}
 
-    def test_fn_linkedin_with_more_than_one_case_exits_before_any_search(self):
-        """Two cases, and all 28, are refused when FN_LINKEDIN=1; run_case, the Store and the Worker are never reached."""
+    def test_lionet_linkedin_with_more_than_one_case_exits_before_any_search(self):
+        """Two cases, and all 28, are refused when LIONET_LINKEDIN=1; run_case, the Store and the Worker are never reached."""
         for ids in (["GS-02", "GS-10"], []):
             with self.subTest(cases=ids or "all"):
                 code, errors, mocks = self.main(ids, True)
                 self.assertEqual(code, 2)
-                self.assertIn("FN_LINKEDIN=1", errors)
+                self.assertIn("LIONET_LINKEDIN=1", errors)
                 for name, called in mocks.items():
                     with self.subTest(mock=name):
                         called.assert_not_called()
 
-    def test_fn_linkedin_with_exactly_one_case_and_many_cases_without_it_pass_the_guard(self):
+    def test_lionet_linkedin_with_exactly_one_case_and_many_cases_without_it_pass_the_guard(self):
         """The guard refuses only many cases with the switch: one case with it, and two cases without it, reach run_case."""
         for ids, switch in ((["GS-02"], True), (["GS-02", "GS-10"], False)):
             with self.subTest(cases=ids, linkedin=switch):

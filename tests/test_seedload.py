@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import get_args
 from unittest import mock
 
-from fn import present, seedload
-from fn.contracts import DateMethod, Person
+from lionet import present, seedload
+from lionet.contracts import DateMethod, Person
 from tests.helpers import FIXTURES, StubHttp, make_db, make_seeded_db, make_settings
 
 ROWS = [json.loads(line) for path in sorted(seedload.SEEDS.glob("*.jsonl")) for line in path.read_text().splitlines()]
@@ -225,7 +225,7 @@ class SeedPlacesAndTitlesTest(unittest.TestCase):
         self.load(rows, lambda city, states: (45.5, -122.6))
         self.assertEqual(self.store.conn.total_changes - before, 0)
 
-    def test_the_fn_seed_job_locates_a_consul_city_with_each_state_then_the_city_alone(self):
+    def test_the_lionet_seed_job_locates_a_consul_city_with_each_state_then_the_city_alone(self):
         """Springfield is in Missouri, not Maine; Portland in Oregon is not Portland in Maine; an unknown city has no pin."""
         rows = [made_up_row("consuls", "Cy Example", "Honorary Consul of Belgium", place="Portland", jurisdiction=["Oregon"]),
                 made_up_row("consuls", "Di Example", "Honorary Consul of Belgium", place="Springfield",

@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
-from fn.contracts import Chips, ClaimDraft, Source, name_key, normalize, page_source
+from lionet.contracts import Chips, ClaimDraft, Source, name_key, normalize, page_source
 
 SOURCE = Source(id="s1", kind="page", url="https://example.org", text="Anne works at KU Leuven.", content_hash="h")
 

@@ -1,10 +1,10 @@
-# Task Q-2: the local search covers every person FN holds, with related words
+# Task Q-2: the local search covers every person Lionet holds, with related words
 
 ## Goal
 
-The seed lane searches 5,429 of the 27,400 records with claims, because it skips web mentions, LinkedIn profiles and OpenAlex and ORCID records (`src/fn/lanes/seeds.py:23`). Three gold picks sit only in web mentions it skips (GS-32#1, #3, #4), and 9 of 19 held picks hold none of the question's words (`research/held-not-returned.md`). This task makes the local search reach web mentions and LinkedIn profiles always, OpenAlex and ORCID records only when research is asked, puts the role chips' words in the query, and runs a second pass with the related words whose hits rank below the first pass. Decisions R1, R2 and the search side of R3 in `design.md`. Owner: `lanes/seeds.py`. Needs Q-1.
+The seed lane searches 5,429 of the 27,400 records with claims, because it skips web mentions, LinkedIn profiles and OpenAlex and ORCID records (`src/lionet/lanes/seeds.py:23`). Three gold picks sit only in web mentions it skips (GS-32#1, #3, #4), and 9 of 19 held picks hold none of the question's words (`research/held-not-returned.md`). This task makes the local search reach web mentions and LinkedIn profiles always, OpenAlex and ORCID records only when research is asked, puts the role chips' words in the query, and runs a second pass with the related words whose hits rank below the first pass. Decisions R1, R2 and the search side of R3 in `design.md`. Owner: `lanes/seeds.py`. Needs Q-1.
 
-## What to build, in `src/fn/lanes/seeds.py` only
+## What to build, in `src/lionet/lanes/seeds.py` only
 
 - Remove `EXCLUDED`. Add `excluded(chips: Chips) -> tuple[SourceKind, ...]`: `()` when `parse.wants_research(chips)`, else `("record",)`. Use it in `run` (line 84) and in `near` (lines 59 and 66), which gains a `chips: Chips` parameter: `near(ctx, area, chips)`. Update the comment at line 83 to one line: "OpenAlex and ORCID records count only when the question asks for research."
 - `fts_query(chips, aliases)` (line 31): the terms are the topic chips' content words, then the role chips' content words, then the institution tokens and aliases as today. No role chips gives today's query exactly.
@@ -56,8 +56,8 @@ Chips with only roles and a place; role words that are all generic ("experts"), 
 ## Hand check and measure
 
 - `uv run python -m unittest` all green.
-- Replay (stored chips, version 1): `fn-score run <snapshot> --mode replay --allow-degraded --out <scratch>`. Every search now searches all kinds, so the seed lane's hits change; the web lane is degraded after Q-1 until the paid re-read. Then `fn-score diff main.json branch.json --names <snapshot>` for GS-32: say whether the three mention picks are now seed-lane hits.
-- Live-preferring (lead, paid): `FN_VAR=<copy> FN_LLM=prefer FN_HTTP=prefer fn-gold <dev case ids>`, then `fn-score snapshot <dir>` from that var and `fn-score run <dir> --mode rescore`. Count held picks in the seed lane's first 300 (from the trace) against the 11-of-19 bound, and check held-out I10 per R2. The lead tunes the related-word lines of `prompts/parse.md` on the ten development questions only.
+- Replay (stored chips, version 1): `lionet-score run <snapshot> --mode replay --allow-degraded --out <scratch>`. Every search now searches all kinds, so the seed lane's hits change; the web lane is degraded after Q-1 until the paid re-read. Then `lionet-score diff main.json branch.json --names <snapshot>` for GS-32: say whether the three mention picks are now seed-lane hits.
+- Live-preferring (lead, paid): `LIONET_VAR=<copy> LIONET_LLM=prefer LIONET_HTTP=prefer lionet-gold <dev case ids>`, then `lionet-score snapshot <dir>` from that var and `lionet-score run <dir> --mode rescore`. Count held picks in the seed lane's first 300 (from the trace) against the 11-of-19 bound, and check held-out I10 per R2. The lead tunes the related-word lines of `prompts/parse.md` on the ten development questions only.
 
 ## Not doing
 

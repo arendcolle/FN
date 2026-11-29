@@ -14,8 +14,8 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.testclient import TestClient
 
-from fn import db, orgs
-from fn.contracts import (
+from lionet import db, orgs
+from lionet.contracts import (
     Candidate,
     Chip,
     Chips,
@@ -32,12 +32,12 @@ from fn.contracts import (
     StepRun,
     WebQuery,
 )
-from fn.steps import StepContext, run_step, setup_logging
-from fn.store import Store
-from fn.web.app import create_app, serve
-from fn.web.debug import chips_from_form
-from fn.web.html import h, safe_url
-from fn.worker import new_id, now
+from lionet.steps import StepContext, run_step, setup_logging
+from lionet.store import Store
+from lionet.web.app import create_app, serve
+from lionet.web.debug import chips_from_form
+from lionet.web.html import h, safe_url
+from lionet.worker import new_id, now
 from tests.helpers import (
     SECRET,
     StubHttp,
@@ -90,7 +90,7 @@ class WebTest(unittest.TestCase):
         good = self.client(StubLLM(answer=HOSTILE_CHIPS))
         bad = self.client(StubLLM(error=ValueError(HOSTILE)))
         good_id = self.run_search(good, QUESTION)
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             bad_id = self.run_search(bad, QUESTION)
         self.store.add_request_error("e1", f"GET /{HOSTILE}", f"Traceback {HOSTILE}", now())
         steps = [s for s in self.store.list_steps(good_id) + self.store.list_steps(bad_id) if s.step == "parse"]
@@ -132,7 +132,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(client.get("/sources/nope").status_code, 404)
 
     def test_a_claim_at_an_org_without_stored_facts_is_named_not_counted_as_not_belgian(self):
-        """A KVAB claim with no orgs row (fn-orgs not run) shows 'org facts not stored for' its id, never the absence line."""
+        """A KVAB claim with no orgs row (lionet-orgs not run) shows 'org facts not stored for' its id, never the absence line."""
         text = "Anne Example, member of KVAB"
         source = Source(id="src", kind="page", url="https://example.org/kvab", title="KVAB members", text=text,
                         content_hash="h")
@@ -262,15 +262,15 @@ class WebTest(unittest.TestCase):
         client = self.client()
         search_id = self.run_search(client, "q", Chips(topics=[Chip(text="ULB", origin="edited")]))
         page = client.get(f"/searches/{search_id}").text
-        self.assertEqual(page.count('class="fn-card"'), 2)
-        self.assertIn(f'data-person="{anne}"><h3 class="fn-card__name text-name"><a href="/people/{anne}?search={search_id}'
+        self.assertEqual(page.count('class="lionet-card"'), 2)
+        self.assertIn(f'data-person="{anne}"><h3 class="lionet-card__name text-name"><a href="/people/{anne}?search={search_id}'
                       f'&amp;card={anne}&amp;from=card">Anne Example</a></h3>', page)
         self.assertIn("Nokia Bell Labs · Murray Hill, NJ", page)
         self.assertNotIn("Worked at ULB, 2001", page)
-        self.assertIn('<p class="fn-card__reason text-body">Topic: ULB history · <a href="/sources/src-bob?claim=', page)
+        self.assertIn('<p class="lionet-card__reason text-body">Topic: ULB history · <a href="/sources/src-bob?claim=', page)
         self.assertNotIn("“", page)
         self.assertNotIn("date unknown", page)
-        self.assertNotIn('Bob Nowhere</a></h3><p class="fn-card__role', page)
+        self.assertNotIn('Bob Nowhere</a></h3><p class="lionet-card__role', page)
         (point,) = client.get(f"/api/searches/{search_id}/geo").json()["features"]
         self.assertEqual((point["properties"]["id"], point["properties"]["employer"]), (anne, "Nokia Bell Labs"))
 
@@ -294,7 +294,7 @@ class WebTest(unittest.TestCase):
         self.store.save_candidates("s1", [Candidate(search_id="s1", person_id=anne, person_ids=[anne], section="new",
                                                     rank=1, score=1.0, lane_ranks={"openalex": 1}, hit_person_ids=[anne])], [])
         page = self.client().get("/searches/s1").text
-        self.assertNotIn("fn-card__reason", page)
+        self.assertNotIn("lionet-card__reason", page)
         self.assertIn("Studied at KU Leuven", page)
         self.assertNotIn("display_name:", page)
 
@@ -307,7 +307,7 @@ class WebTest(unittest.TestCase):
         A stopped search offers Try again, which posts the same question; neither notice shows the map.
         """
         client = self.client(StubLLM(error=ValueError("no")))
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             failed = self.run_search(client, "Who knows wind?")
         empty = self.run_search(client, "Who knows tides?", Chips(topics=[Chip(text="tides", origin="edited")]))
         self.create_search(client, "Who knows waves?")
@@ -316,10 +316,10 @@ class WebTest(unittest.TestCase):
             self.assertIn(text, ask)
         stopped = client.get(f"/searches/{failed}").text
         for text in ("This search stopped", '<input type="hidden" name="question" value="Who knows wind?">',
-                     'action="/searches"', "fn-results--no-map"):
+                     'action="/searches"', "lionet-results--no-map"):
             self.assertIn(text, stopped)
         nobody = client.get(f"/searches/{empty}").text
-        for text in ("No people found", "A broader topic or a wider area may find more.", "fn-results--no-map"):
+        for text in ("No people found", "A broader topic or a wider area may find more.", "lionet-results--no-map"):
             self.assertIn(text, nobody)
 
     def test_security_headers_on_every_response(self):
@@ -331,7 +331,7 @@ class WebTest(unittest.TestCase):
             with self.subTest(status=response.status_code):
                 self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
                 self.assertEqual(response.headers["referrer-policy"], "no-referrer")
-        self.assertEqual(client.get("/static/fn.css").status_code, 200)
+        self.assertEqual(client.get("/static/lionet.css").status_code, 200)
 
     def test_foreign_host_is_refused(self):
         client = self.client()
@@ -351,7 +351,7 @@ class WebTest(unittest.TestCase):
 
         def run() -> None:
             ctx = StepContext(search_id=search_id, store=worker.store, llm=None, http=None, now=now, new_id=new_id,
-                              log=logging.getLogger("fn.step"), settings=self.settings)
+                              log=logging.getLogger("lionet.step"), settings=self.settings)
             run_step(ctx, "parse", noisy, ParseIn(question="q"))
 
         worker.pool.submit(run).result(timeout=10)
@@ -402,11 +402,11 @@ class WebTest(unittest.TestCase):
         """A 500 on a staff page says only that something went wrong; the redacted traceback is stored and on /debug/errors."""
         client = self.client()
         with mock.patch.object(Store, "list_searches", side_effect=RuntimeError(f"boom {SECRET}")), \
-                self.assertLogs("fn.web", "ERROR"):
+                self.assertLogs("lionet.web", "ERROR"):
             response = client.get("/")
         self.assertEqual(response.status_code, 500)
         self.assertIn("Something went wrong", response.text)
-        self.assertIn("FN could not show this page. Nothing was changed.", response.text)
+        self.assertIn("Lionet could not show this page. Nothing was changed.", response.text)
         self.assertNotIn("Traceback", response.text)
         self.assertNotIn("boom", response.text)
         self.assertIn("frame-ancestors", response.headers["content-security-policy"])
@@ -421,7 +421,7 @@ class WebTest(unittest.TestCase):
         """A 500 on a /debug page still shows the redacted traceback."""
         client = self.client()
         with mock.patch.object(Store, "list_searches", side_effect=RuntimeError(f"boom {SECRET}")), \
-                self.assertLogs("fn.web", "ERROR"):
+                self.assertLogs("lionet.web", "ERROR"):
             response = client.get("/debug")
         self.assertEqual(response.status_code, 500)
         self.assertIn("Traceback (most recent call last)", response.text)
@@ -436,9 +436,9 @@ class WebTest(unittest.TestCase):
             return HTMLResponse("ok")
 
         client.app.add_api_route("/facts", facts, response_class=HTMLResponse)
-        with self.assertLogs("fn.request", "INFO") as logs:
+        with self.assertLogs("lionet.request", "INFO") as logs:
             client.get("/facts?name=Secret+Person")
-            client.get("/static/fn.css")
+            client.get("/static/lionet.css")
         (line,) = logs.output
         self.assertRegex(line, r"GET /facts 200 \d+ms rows=3$")
         self.assertNotIn("Secret", line)
@@ -446,10 +446,10 @@ class WebTest(unittest.TestCase):
     def test_a_slow_request_logs_a_warning(self):
         """A request over 1,000 ms logs at WARNING."""
         client = self.client()
-        with mock.patch("fn.web.app.time") as clock, self.assertLogs("fn.request", "WARNING") as logs:
+        with mock.patch("lionet.web.app.time") as clock, self.assertLogs("lionet.request", "WARNING") as logs:
             clock.perf_counter.side_effect = [0.0, 1.5]
             client.get("/")
-        self.assertRegex(logs.output[0], r"^WARNING:fn.request:GET / 200 1500ms( |$)")
+        self.assertRegex(logs.output[0], r"^WARNING:lionet.request:GET / 200 1500ms( |$)")
 
     def test_stats_and_feedback_pages_open_on_an_empty_and_a_filled_database(self):
         """/debug/stats and /debug/feedback return 200 with no searches and with a search, a step and an add."""
@@ -483,7 +483,7 @@ class WebTest(unittest.TestCase):
     def test_debug_page_lists_failed_step_traceback_and_payload_links(self):
         """The debug page shows a failed step's error and traceback, its call count and links to its payloads."""
         client = self.client(StubLLM(error=ValueError("model said no")))
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             search_id = self.run_search(client, "Who knows wind?")
         (step,) = self.store.list_steps(search_id)
         page = client.get(f"/debug/searches/{search_id}").text
@@ -565,7 +565,7 @@ class WebTest(unittest.TestCase):
             self.assertEqual(found.place.kind, place_kind)
 
     def test_serve_refuses_a_host_that_is_not_loopback(self):
-        with mock.patch.dict(os.environ, {"FN_HOST": "0.0.0.0"}), mock.patch("fn.config.keychain", return_value=None), \
+        with mock.patch.dict(os.environ, {"LIONET_HOST": "0.0.0.0"}), mock.patch("lionet.config.keychain", return_value=None), \
                 mock.patch("uvicorn.run") as run, self.assertRaises(SystemExit):
             serve()
         run.assert_not_called()
@@ -652,7 +652,7 @@ class ContractsV1Test(unittest.TestCase):
             self.store.finish_step(run, json.dumps(output))
         self.store.conn.execute("INSERT INTO candidates VALUES ('old', ?, ?, 'new', 1, ?, ?, '[]', ?)",
                                 (person.id, json.dumps([person.id]), 1 / 61, '{"seeds": 1}', json.dumps(label)))
-        self.assertEqual(self.store.migrate(), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+        self.assertEqual(self.store.migrate(), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
         app = create_app(self.settings, StubLLM(error=AssertionError("no LLM")), StubHttp())
         self.client = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
         self.client.__enter__()

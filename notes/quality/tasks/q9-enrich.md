@@ -2,13 +2,13 @@
 
 ## Goal
 
-Every person FN knows only from a seed list has no place, because seed rows hold none, and for 232 of 269 such first-50 cards FN never fetched another record of that person. OpenAlex authors have no role, although 343 of 408 first-20 OpenAlex cards carry an ORCID and ORCID often lists the job title. This task adds `fn-enrich`, an offline batch that fetches those missing records. It never runs inside a search. Decision D13 in [panel-records.md](../panel-records.md); measurements in [research/completeness.md](../research/completeness.md) (the two lookup samples) and [research/identity.md](../research/identity.md).
+Every person Lionet knows only from a seed list has no place, because seed rows hold none, and for 232 of 269 such first-50 cards Lionet never fetched another record of that person. OpenAlex authors have no role, although 343 of 408 first-20 OpenAlex cards carry an ORCID and ORCID often lists the job title. This task adds `lionet-enrich`, an offline batch that fetches those missing records. It never runs inside a search. Decision D13 in [panel-records.md](../panel-records.md); measurements in [research/completeness.md](../research/completeness.md) (the two lookup samples) and [research/identity.md](../research/identity.md).
 
 ## What to build
 
-### 1. `src/fn/enrich.py` and the command `fn-enrich`
+### 1. `src/lionet/enrich.py` and the command `lionet-enrich`
 
-`fn-enrich [--limit N] [--kind openalex_author|orcid_employment]` runs as a job with one step, like `fn-seed` and `fn-orgs`, because it makes outside calls. It prints the people looked up and the count per verdict. Default limit 200 lookups.
+`lionet-enrich [--limit N] [--kind openalex_author|orcid_employment]` runs as a job with one step, like `lionet-seed` and `lionet-orgs`, because it makes outside calls. It prints the people looked up and the count per verdict. Default limit 200 lookups.
 
 It goes on where it stopped: a table `lookups (person_id, kind, verdict, detail, at)` with one row per person and kind (migration `011_lookups.sql`, store methods to read and write it; the ranking task, built at the same time, takes number 010). A person with a row is not asked again.
 
@@ -59,7 +59,7 @@ Each new test must be seen failing without the change it covers. Tests that pin 
 
 ## Hand check
 
-On a throwaway var folder (`mkvar.sh q9`, then `FN_VAR` set to it, live HTTP, no model): `uv run fn-enrich --limit 20 --kind openalex_author` and `uv run fn-enrich --limit 20 --kind orcid_employment`. These 40 calls are allowed: OpenAlex through the app's own client and key, ORCID's free public API. Paste the verdict counts. Then run `uv run fn-rerank --all` on that copy and report, with SQL and no names: how many of the 20 seed people now have a place on their card, and how many of the 20 ORCID holders now show a role.
+On a throwaway var folder (`mkvar.sh q9`, then `LIONET_VAR` set to it, live HTTP, no model): `uv run lionet-enrich --limit 20 --kind openalex_author` and `uv run lionet-enrich --limit 20 --kind orcid_employment`. These 40 calls are allowed: OpenAlex through the app's own client and key, ORCID's free public API. Paste the verdict counts. Then run `uv run lionet-rerank --all` on that copy and report, with SQL and no names: how many of the 20 seed people now have a place on their card, and how many of the 20 ORCID holders now show a role.
 
 ## Not doing
 

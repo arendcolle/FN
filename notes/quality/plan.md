@@ -4,7 +4,7 @@
 
 **Goal.** The first 20 people of a search are the right people, each card is complete and true, the list is a third of today's, a search takes about a minute, and one command shows whether a change made results better.
 
-**Approach.** Build the scorecard first and gate every later task on it. Then fix the data FN drops, give identity and evidence one owner each, change the order and the cuts, add three seed lists and a lookup batch, and change the results page last. Each task runs in its own worktree with one builder and an Opus reviewer, and merges as its own pull request, one at a time, rebased on main with the whole suite green.
+**Approach.** Build the scorecard first and gate every later task on it. Then fix the data Lionet drops, give identity and evidence one owner each, change the order and the cuts, add three seed lists and a lookup batch, and change the results page last. Each task runs in its own worktree with one builder and an Opus reviewer, and merges as its own pull request, one at a time, rebased on main with the whole suite green.
 
 ## Tasks
 
@@ -12,7 +12,7 @@ Each task has a file under [tasks/](tasks/) with its interfaces, the inputs a re
 
 | Task | What | Needs | Files it owns | Proof |
 | --- | --- | --- | --- | --- |
-| Q0 | `fn-score`: snapshot, rescore, rerank, replay, compare. `search.finish`. Live model answers are kept | merged (PR 25) | `score.py`, `search.py`, `config.py`, `llm.py`, `net.py`, `geo.py` | baseline on the frozen snapshot |
+| Q0 | `lionet-score`: snapshot, rescore, rerank, replay, compare. `search.finish`. Live model answers are kept | merged (PR 25) | `score.py`, `search.py`, `config.py`, `llm.py`, `net.py`, `geo.py` | baseline on the frozen snapshot |
 | Q1 | The web lane reads its pages at the same time (`steps.fan_out`) | merged (PR 27) | `steps.py`, `extract.py`, `lanes/web.py`, `config.py` | same scorecard as main in replay |
 | Q2 | Seed job titles, consul cities, organization cities | merged (PR 26) | `seedload.py`, `orgs.py`, `orgjob.py`, `contracts.py` (org facts, seed step), `store.py` (org writer), migration 008, `lanes/openalex.py` (org facts) | counts on a copy of the owner's database |
 | Q6 | Scorecard round two. One owner for the words of a question that carry meaning (`parse.content_words`). One owner for running the steps after the lanes on a stored search (`search.refinish`). A frozen name matcher for gold picks. Gold picks split by "named by a seed list built from the same record". A labelled pair file and its two metrics. Seed-noise slots. A per-search first-20 diff | Q0 | `score.py`, `parse.py`, `search.py`, `gold.py` | tests per metric; rescore, rerank and replay on the snapshot give the same gold counts as before this task |
@@ -20,17 +20,17 @@ Each task has a file under [tasks/](tasks/) with its interfaces, the inputs a re
 | Q8 | Three seed lists: Wikidata, chamber boards, the 2022 mission program | Q2 | `scripts/seeds/wikidata.py`, `chambers.py`, `missions.py` (new), one line each in `seedload.LISTS` | `scripts/seeds/check.py` on the rows; tests with made-up rows; the data files stay local |
 | Q3 | `identity.py`: one owner for who is one person. Cards read the records identity puts on the card. Add merges sure and likely records | Q6 | `identity.py` (new), `resolve.py`, `network.py`, `importer.py` (its name match), `web/debug.py` (its name lookups), `present.py` (which records a card reads), `web/staff.py` (`card_decision` only), `contracts.py` (`card_person_ids`; `group_key` moves out), `store.py` (the candidate column and the two lookups by name key, `person_ids_by_group_key` and `network_by_group_key`), migration 009. It does not touch `score.py` or `gold.py`: their name matcher is frozen in Q6 | `tests/test_identity.py`; the labelled pair file; replay gates: 0 labelled-different pairs on one card, at most 2 first-20 cards lose a hit against main, 0 same-key pairs in a first 20, 0 bundles of initial-only records |
 | Q4 | The seed lane uses `parse.content_words`, keeps 300 hits | Q6 | `lanes/seeds.py` | lane tests; replay: seed-noise slots in the first 20 go to 0, no gold pick lost |
-| Q7 | `evidence.py` and the new order: two groups, score parts for topic, place and seed list, four cuts, the question's country. `fn-rerank`. The scorecard's place metrics call `evidence` | Q3, Q4, Q5 | `evidence.py` (new), `rank.py`, `geo.py` (country of a point and of a place chip), `contracts.py` (score parts, cut reasons, group, the ask), `search.py` (`fn-rerank`), `score.py` (place and cut metrics) | rank and evidence tests; the gates below, in replay mode |
-| Q9 | `fn-enrich`: the lookup batch for seed people (OpenAlex author by name) and ORCID holders (employments) | Q1, Q3 | `enrich.py` (new), migration 011 for `lookups`, `store.py` (lookup rows), `lanes/openalex.py` (one entry point that stores an author) | tests with recorded answers; on a copy of the database, the share of seed-only first-20 cards with a place, and of first-20 cards with a role |
+| Q7 | `evidence.py` and the new order: two groups, score parts for topic, place and seed list, four cuts, the question's country. `lionet-rerank`. The scorecard's place metrics call `evidence` | Q3, Q4, Q5 | `evidence.py` (new), `rank.py`, `geo.py` (country of a point and of a place chip), `contracts.py` (score parts, cut reasons, group, the ask), `search.py` (`lionet-rerank`), `score.py` (place and cut metrics) | rank and evidence tests; the gates below, in replay mode |
+| Q9 | `lionet-enrich`: the lookup batch for seed people (OpenAlex author by name) and ORCID holders (employments) | Q1, Q3 | `enrich.py` (new), migration 011 for `lookups`, `store.py` (lookup rows), `lanes/openalex.py` (one entry point that stores an author) | tests with recorded answers; on a copy of the database, the share of seed-only first-20 cards with a place, and of first-20 cards with a role |
 | Q12 | The seed lane searches the place of a question | Q7 | `lanes/seeds.py`, `store.py` (people near a point) | lane tests; replay: no gate fails, place-only hits stay below topic hits |
-| Q10 | The results page: 20 people, the why line, the city next to its employer, no "location not found", the combined-records line, muted dots for people not yet listed. Design system first | Q3, Q7 | the design system, `present.py`, `web/parts.py`, `web/staff.py`, `static/map.js`, `static/fn.css` (copy) | page tests; screenshots at two widths |
+| Q10 | The results page: 20 people, the why line, the city next to its employer, no "location not found", the combined-records line, muted dots for people not yet listed. Design system first | Q3, Q7 | the design system, `present.py`, `web/parts.py`, `web/staff.py`, `static/map.js`, `static/lionet.css` (copy) | page tests; screenshots at two widths |
 | Q11 | Put it on the owner's server: back up, migrate, load seeds, backfill cities, run the batch, freeze a second snapshot, rerank stored searches, two live searches, the final check. Notes, architecture document and to-do list | all | notes only | the final check below |
 
 Order: Q6, Q5 and Q8 run next, side by side. Then Q3 and Q4. Then Q7 and Q9. Then Q12 and Q10. Then Q11. Two tasks that run side by side never own the same file, except `contracts.py` and `store.py`, where each task owns the named parts and merges one at a time.
 
 ## Rulings that close the review's findings
 
-- **Stored searches (R3, R7).** `Candidate.person_ids` keeps today's meaning: the hit records and the stored records with the same name. Q3 adds `Candidate.card_person_ids`, the records identity puts on the card. An old row has none, and its card reads the hit records as today. Stored results change only when someone runs `fn-rerank`, never as a side effect. Q11 runs it once on the owner's database after a backup, so old searches get the new order. The owner has made no decision on any stored result yet (the events table is empty). `fn-rerank` uses the stored lane outputs: an old search keeps its old seed hits and gets no topic claims for OpenAlex people.
+- **Stored searches (R3, R7).** `Candidate.person_ids` keeps today's meaning: the hit records and the stored records with the same name. Q3 adds `Candidate.card_person_ids`, the records identity puts on the card. An old row has none, and its card reads the hit records as today. Stored results change only when someone runs `lionet-rerank`, never as a side effect. Q11 runs it once on the owner's database after a backup, so old searches get the new order. The owner has made no decision on any stored result yet (the events table is empty). `lionet-rerank` uses the stored lane outputs: an old search keeps its old seed hits and gets no topic claims for OpenAlex people.
 - **Splitting a wrong link (R2).** Q3 owns `card_decision`, so Add passes every record on the card. The split control already exists: the profile's "Possible matches" block has "Different person", which writes a not-same decision. `identity.on_card(store, candidate)` drops a record with a not-same decision at render, so a split shows at once. Q10 only adds the card line that links there.
 - **The cut outside the country (R4).** The question's country is the country of the area's city, or US for a place of kind `anywhere_us`, or none for a question without a place or with a place of kind `abroad`. A person's countries are the country of every stated location claim that has coordinates, of any date, plus the country of the employer's organization when that employer fact is recent. The cut applies to a person in the new section whose records all come from OpenAlex, who has at least one country, none of them the question's country, and no match on an institution chip. Tests: an `anywhere_us` question, a person with a Belgian and a US place (kept), a person with no place (kept), an institution match (kept), a person in the network section (kept).
 - **A person's place (R5).** `evidence.places(claims, orgs, today)` is the one function. It returns stated places and the employer's city, each with its basis, its claim and its date. One rule for "recent": dated within five years before `today`, which is the search's `created_at`. The ranker, the seed lane's place search, the scorecard's place metrics and the card's headline all call it.
@@ -43,11 +43,11 @@ Order: Q6, Q5 and Q8 run next, side by side. Then Q3 and Q4. Then Q7 and Q9. The
 
 ## Interfaces between tasks
 
-- Q6 gives: `parse.content_words(text) -> list[str]`; `search.refinish(ctx, search)`; the pair file `data/gold/identity-pairs.jsonl`, one JSON object per line with `a`, `b` (record ids), `label` (`same`, `different`, `unclear`) and `note`; metrics `pairs_wrong` (labelled-different pairs on one card) and `pairs_split` (labelled-same pairs on two kept cards); `gold_free_at_10|20|50` (without picks a seed list names by construction); `seed_noise_top20`; `fn-score diff`.
+- Q6 gives: `parse.content_words(text) -> list[str]`; `search.refinish(ctx, search)`; the pair file `data/gold/identity-pairs.jsonl`, one JSON object per line with `a`, `b` (record ids), `label` (`same`, `different`, `unclear`) and `note`; metrics `pairs_wrong` (labelled-different pairs on one card) and `pairs_split` (labelled-same pairs on two kept cards); `gold_free_at_10|20|50` (without picks a seed list names by construction); `seed_noise_top20`; `lionet-score diff`.
 - Q5 gives: topic claims on OpenAlex records, `kind="topic"`, the work title as value, the work record as source.
 - Q3 gives: `identity.same_person(store, a, b) -> tuple[Level, str]` with `Level = Literal["sure", "likely", "possible", "no"]` and the reason one of `merged`, `shared_org`, `same_seed_row`, `rare_name`, or the veto's name; `identity.key(name)`; `identity.on_card(store, candidate) -> list[str]`; `Entry.card_person_ids`, `Candidate.card_person_ids`.
-- Q7 gives: `evidence.places`, `evidence.of` and `Evidence` (`topic`, `tie`, `place`, `sources`, `only_openalex`); `geo.country_at(names, lat, lon)`; `Candidate.group`; score parts `topic`, `place`, `seed_list` with claim ids; `CutReason` values `weak_openalex`, `no_claim`, `outside_country`; the command `fn-rerank`; metrics `place_outside` (with the employer's city), `cut_seed_top20`.
-- Q9 gives: the table `lookups (person_id, kind, verdict, at)`; `fn-enrich [--limit N]`.
+- Q7 gives: `evidence.places`, `evidence.of` and `Evidence` (`topic`, `tie`, `place`, `sources`, `only_openalex`); `geo.country_at(names, lat, lon)`; `Candidate.group`; score parts `topic`, `place`, `seed_list` with claim ids; `CutReason` values `weak_openalex`, `no_claim`, `outside_country`; the command `lionet-rerank`; metrics `place_outside` (with the employer's city), `cut_seed_top20`.
+- Q9 gives: the table `lookups (person_id, kind, verdict, at)`; `lionet-enrich [--limit N]`.
 - Q10 reads: the stored score parts for the why line, `evidence.places` for the headline place and its basis, `identity.on_card` for the records.
 
 ## Inputs a real user will send that the tasks must cover
@@ -66,7 +66,7 @@ Order: Q6, Q5 and Q8 run next, side by side. Then Q3 and Q4. Then Q7 and Q9. The
 | An organization without a city; an employer fact older than five years | Q7 (no place from it) |
 | A seed page that moved or answers 403; a PDF whose text layer is empty | Q8 |
 | A lookup that finds two authors with the same name at the same university | Q9 (the verdict is ambiguous and no link is made) |
-| A stored search made before this work, opened before and after `fn-rerank` | Q3 (reads hit records), Q7 (`fn-rerank`), Q10 (renders both) |
+| A stored search made before this work, opened before and after `lionet-rerank` | Q3 (reads hit records), Q7 (`lionet-rerank`), Q10 (renders both) |
 | A very long list, a list of 3 people, a list where nobody has a place | Q10 |
 
 ## Not doing
@@ -88,7 +88,7 @@ Order: Q6, Q5 and Q8 run next, side by side. Then Q3 and Q4. Then Q7 and Q9. The
 | A wrong link puts another person's facts on a card | the strict likely rule, the labelled pair file, the gate `pairs_wrong` = 0, "Different person" on the profile |
 | The new order puts people without a place first (82% of the first 20 in the replay) | organization cities count as a place (Q2, Q7), the batch fills seed people (Q9), the page ships after both (Q10), and the final check has a pass line for place fill |
 | Gold recall rises only because new seed lists name the gold picks | Q6 splits the gold picks and gates on the rest |
-| A cut removes a person staff wanted | cut reasons are stored, the debug page shows cut people, `fn-rerank` reverses any rule |
+| A cut removes a person staff wanted | cut reasons are stored, the debug page shows cut people, `lionet-rerank` reverses any rule |
 | The pair file is labelled by an agent, not by the owner | labels need two facts that agree, unclear pairs are left out of the gate, and the file is listed for the owner to spot-check |
 | The lookup batch spends the owner's OpenAlex allowance | `--limit`, a resumable table, and the batch never runs inside a search |
 
@@ -103,7 +103,7 @@ Order: Q6, Q5 and Q8 run next, side by side. Then Q3 and Q4. Then Q7 and Q9. The
 
 ## The final check
 
-Two snapshots. S0 is frozen now, before the data steps. S1 is frozen in Q11 on a copy of the owner's database after migrate, `fn-seed` with the new lists, `fn-orgs --places` and `fn-enrich`. Base is main before this work replayed on S0. Head is main after this work replayed on S1. It passes when all of these hold:
+Two snapshots. S0 is frozen now, before the data steps. S1 is frozen in Q11 on a copy of the owner's database after migrate, `lionet-seed` with the new lists, `lionet-orgs --places` and `lionet-enrich`. Base is main before this work replayed on S0. Head is main after this work replayed on S1. It passes when all of these hold:
 
 | Metric | Base on S0 | Pass line for head on S1 |
 | --- | --- | --- |
@@ -138,6 +138,6 @@ Gold picks in the first 10, 20 and 50 go from 2, 3, 4 to 10, 13, 14. Seven of th
 
 The three misses:
 
-- **Place.** The first 20 now hold the people who match the topic, and fewer of them have a place FN can locate. The count on the owner's searches is in [progress.md](progress.md). The largest group is web people whose employer is a name without an organization record.
+- **Place.** The first 20 now hold the people who match the topic, and fewer of them have a place Lionet can locate. The count on the owner's searches is in [progress.md](progress.md). The largest group is web people whose employer is a name without an organization record.
 - **One labelled-different pair on one card.** The rarity rule links it. The profile's Possible matches undoes it.
 - **Two pairs of one person in a first 20.** The identity rules keep both apart on purpose: one person has two OpenAlex profiles with different ORCID iDs, and one record has an initial for a first name. Among the labelled pairs with different ORCID iDs and three or more shared organizations, 6 are different people and 11 are the same, so that veto stays.

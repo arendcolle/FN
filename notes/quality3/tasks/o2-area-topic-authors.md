@@ -15,11 +15,11 @@ A live run of "Political scientists in New York City specializing in federal pol
 
 ## What to build
 
-### `src/fn/store.py`
+### `src/lionet/store.py`
 
 `orgs_near(lat: float, lon: float, km: float) -> list[str]`, placed beside `persons_near` (line 488) and built with the same box: the ids of the orgs whose `lat` and `lon` fall in the box, ordered by id.
 
-### `src/fn/lanes/openalex.py`
+### `src/lionet/lanes/openalex.py`
 
 - Constants: `AREA_YEARS = 6` and `AREA_INSTITUTIONS = 100`.
 - Structural first commit: move `see` out of `seen_authors` (line 78) to module level as `see(seen: dict[str, Seen], author: dict, how: str) -> Seen`. Move the body of the work loop (lines 107 to 112) into `see_work(seen, work: dict, how: str, keep: Callable[[dict], bool] = lambda _: True) -> None`. `keep` is called with each authorship. Behaviour stays byte for byte the same.
@@ -73,7 +73,7 @@ No prompt or model call changes, so no recorded model answer changes. A replay o
 ## Hand check
 
 1. Run `uv run python -m unittest`. Every test must pass.
-2. On a copy (`mkvar.sh o2`) of `var-bench-c1live-b`, run `FN_VAR=<copy> FN_HTTP=replay FN_LLM=replay uv run python -c '…'`. The script runs `openalex.run` on the stored chips of the federal politics search and compares its hits with the stored `lane:openalex` output. The hits must be the same, and there must be one more note: "failed", or "no stored institution inside" when the copy holds no org inside the area.
+2. On a copy (`mkvar.sh o2`) of `var-bench-c1live-b`, run `LIONET_VAR=<copy> LIONET_HTTP=replay LIONET_LLM=replay uv run python -c '…'`. The script runs `openalex.run` on the stored chips of the federal politics search and compares its hits with the stored `lane:openalex` output. The hits must be the same, and there must be one more note: "failed", or "no stored institution inside" when the copy holds no org inside the area.
 3. The live run is the lead's.
 
 ## Not doing

@@ -4,11 +4,11 @@ from unittest import mock
 
 import httpx
 
-from fn import net, usindex
-from fn.contracts import IndexIn
-from fn.lanes import openalex
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import net, usindex
+from lionet.contracts import IndexIn
+from lionet.lanes import openalex
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import make_db, make_settings
 
 LEUVEN = {"id": "https://openalex.org/I9000001", "ror": "https://ror.org/00fict001",
@@ -72,8 +72,8 @@ class UsIndexTest(unittest.TestCase):
         http = http or net.Client(self.settings, httpx.MockTransport(served), sleep=lambda _: None)
         worker = Worker(self.store, settings, llm=None, http=http)
         self.addCleanup(worker.shutdown)
-        ctx = StepContext(search_id=worker.create_search("fn-index", kind="job").id, store=self.store, llm=None,
-                          http=http, now=now, new_id=new_id, log=logging.getLogger("fn.step"), settings=settings)
+        ctx = StepContext(search_id=worker.create_search("lionet-index", kind="job").id, store=self.store, llm=None,
+                          http=http, now=now, new_id=new_id, log=logging.getLogger("lionet.step"), settings=settings)
         return run_step(ctx, "index", usindex.run, IndexIn())
 
     def counts(self) -> tuple[int, int, int]:
@@ -122,7 +122,7 @@ class UsIndexTest(unittest.TestCase):
         self.assertEqual(len(served.paths("/authors")), 1)
 
     def test_the_reserve_is_the_one_in_the_openalex_module(self):
-        """The credit reserve fn-index stops at is openalex.RESERVE, the one fn-enrich shares."""
+        """The credit reserve lionet-index stops at is openalex.RESERVE, the one lionet-enrich shares."""
         served = Served({"*": page(author(1), next_cursor="c2"), "c2": page(author(2, "Test Other"))}, left={"*": 9000})
         with mock.patch.object(openalex, "RESERVE", 9500):
             out = self.index(served)

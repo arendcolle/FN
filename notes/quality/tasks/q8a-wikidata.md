@@ -2,11 +2,11 @@
 
 ## Goal
 
-70 of 83 gold picks never reach the ranker, because the people staff pick are not in FN's sources. Wikidata holds about 950 living people with a Belgian tie and a job or a home in the US, with a current employer and often a city. This task adds them as a seed list, so a search can find them with a filled card. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
+70 of 83 gold picks never reach the ranker, because the people staff pick are not in Lionet's sources. Wikidata holds about 950 living people with a Belgian tie and a job or a home in the US, with a current employer and often a city. This task adds them as a seed list, so a search can find them with a filled card. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
 
 ## What to build
 
-### 1. A list spec in the loader (`src/fn/seedload.py`)
+### 1. A list spec in the loader (`src/lionet/seedload.py`)
 
 Today `LISTS` maps a list to the relation and the organization of its list claim, and two more constants say which lists carry a job title and which a place. Make it one spec per list, so a new list is one line:
 
@@ -71,7 +71,7 @@ Each new test must be seen failing without the change it covers.
 
 ## Hand check
 
-Run the scraper for real, then `uv run python scripts/seeds/check.py`, then load into a throwaway var folder (`mkvar.sh q8a`, `uv run fn-seed` with `FN_VAR` set to it) and paste: rows written, rows left out per reason, persons and claims added, how many rows have a place and how many of those got coordinates. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
+Run the scraper for real, then `uv run python scripts/seeds/check.py`, then load into a throwaway var folder (`mkvar.sh q8a`, `uv run lionet-seed` with `LIONET_VAR` set to it) and paste: rows written, rows left out per reason, persons and claims added, how many rows have a place and how many of those got coordinates. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
 
 The data file `data/seeds/wikidata.jsonl` and the raw folder stay local: git ignores them. Leave them in the worktree and say where they are.
 

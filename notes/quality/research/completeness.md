@@ -1,14 +1,14 @@
 # How do we fill in every card, and keep it correct?
 
-Research note on card completeness, 2026-11-12. Read-only: no product code changed. Scripts and outputs are in the session scratchpad under `quality/completeness/` (`census.py`, `enrich.py`, `stale.py`, `openalex_check.py`, `dupes.py`, `oa_lookup.py`, `orcid_wd.py`). All counts come from a backup copy of `var/fn.sqlite3` rendered with the current `present.person_views`, over the 25 finished searches that have candidates (24 replayed, 1 live: `e4caaf4e`).
+Research note on card completeness, 2026-11-12. Read-only: no product code changed. Scripts and outputs are in the session scratchpad under `quality/completeness/` (`census.py`, `enrich.py`, `stale.py`, `openalex_check.py`, `dupes.py`, `oa_lookup.py`, `orcid_wd.py`). All counts come from a backup copy of `var/lionet.sqlite3` rendered with the current `present.person_views`, over the 25 finished searches that have candidates (24 replayed, 1 live: `e4caaf4e`).
 
 ## TL;DR
 
-A top-20 card almost never shows a role (16 of 500 cards, 3%), shows no place on 42% (212 of 500), and shows an employer on 99%, but 18% of shown employers rest on a fact older than five years. Most of the gaps are not missing data. FN already holds what is needed, and the code throws it away or never joins it. Three examples: the seed loader drops the `place` field of 226 seed rows. It also hides 449 real job titles from the climate list, because it files them as list roles. And `orgs` stores no city, although 3,958 organizations have one in stored ROR and OpenAlex records. Using the employer's known city fills 178 of the 212 empty places. Showing climate and consul titles fills 56 empty roles. For seed people, an OpenAlex author lookup by name, checked against the seed's own institution, matched 18 of 25 sampled people for about $0.001 a call. Contact details are empty everywhere: the database holds 0 email or phone claims. I recommend one new `enrich` step after `rank` for the top 20 only, two seed-load changes, an org location column, and a card fill metric run on every change.
+A top-20 card almost never shows a role (16 of 500 cards, 3%), shows no place on 42% (212 of 500), and shows an employer on 99%, but 18% of shown employers rest on a fact older than five years. Most of the gaps are not missing data. Lionet already holds what is needed, and the code throws it away or never joins it. Three examples: the seed loader drops the `place` field of 226 seed rows. It also hides 449 real job titles from the climate list, because it files them as list roles. And `orgs` stores no city, although 3,958 organizations have one in stored ROR and OpenAlex records. Using the employer's known city fills 178 of the 212 empty places. Showing climate and consul titles fills 56 empty roles. For seed people, an OpenAlex author lookup by name, checked against the seed's own institution, matched 18 of 25 sampled people for about $0.001 a call. Contact details are empty everywhere: the database holds 0 email or phone claims. I recommend one new `enrich` step after `rank` for the top 20 only, two seed-load changes, an org location column, and a card fill metric run on every change.
 
 ## What a card shows and where each field comes from
 
-The card line is `role, employer · place`, and `location not found` replaces an empty place. The text is hard-coded three times in `src/fn/web/parts.py` (lines 130, 209 and 325). It means "no location claim on the hit records", not "FN searched and found nothing".
+The card line is `role, employer · place`, and `location not found` replaces an empty place. The text is hard-coded three times in `src/lionet/web/parts.py` (lines 130, 209 and 325). It means "no location claim on the hit records", not "Lionet searched and found nothing".
 
 | Card field | Picked by | Claims used | Rule |
 |---|---|---|---|
@@ -48,7 +48,7 @@ The top 50 (1,250 cards) look the same: 49% no place, 92% no role, 5% no employe
 
 ### Seed list text
 
-`enrich.py` checked each seed row against `fn.orgs` and `fn.geo`:
+`enrich.py` checked each seed row against `lionet.orgs` and `lionet.geo`:
 
 | List | Rows | `place` set | geo locates it | Host or study institution | Host resolves to an org id | Quote is the name only |
 |---|---|---|---|---|---|---|
@@ -65,7 +65,7 @@ The seed `role` field holds a real job title on the climate list (449 of 453 row
 
 ### Organization location
 
-FN knows a city with coordinates for 3,958 of 25,017 stored orgs: 61 come from ROR records and the rest from OpenAlex institution records the lane stored. The `orgs` table cannot hold that city. For the 212 top-20 cards without a place, the employer's org has a known city on 178 (84%). By lane and employer age (`stale.py`):
+Lionet knows a city with coordinates for 3,958 of 25,017 stored orgs: 61 come from ROR records and the rest from OpenAlex institution records the lane stored. The `orgs` table cannot hold that city. For the 212 top-20 cards without a place, the employer's org has a known city on 178 (84%). By lane and employer age (`stale.py`):
 
 | Lane | Empty places | Employer city, employer fact from 2021 on | Employer city, older | No city known |
 |---|---|---|---|---|
@@ -125,12 +125,12 @@ Each responsibility has one owner:
 
 | Responsibility | Owner | When |
 |---|---|---|
-| Turn seed rows into claims, including `place` and job titles | `src/fn/seedload.py` | seed load |
-| Store org city and coordinates | `src/fn/orgs.py` (new columns via a migration) | fn-orgs job and OpenAlex lane |
-| Fill gaps for the top people from outside sources | new `src/fn/enrich.py` step | search time, after `rank`, top 20 only |
-| Same lookup for one person | `src/fn/enrich.py`, called by `network.add` | on Add |
-| Pick and label the headline role, employer and place | `src/fn/present.py` | render |
-| Print the line | `src/fn/web/parts.py` (one `role_line`, not three copies) | render |
+| Turn seed rows into claims, including `place` and job titles | `src/lionet/seedload.py` | seed load |
+| Store org city and coordinates | `src/lionet/orgs.py` (new columns via a migration) | lionet-orgs job and OpenAlex lane |
+| Fill gaps for the top people from outside sources | new `src/lionet/enrich.py` step | search time, after `rank`, top 20 only |
+| Same lookup for one person | `src/lionet/enrich.py`, called by `network.add` | on Add |
+| Pick and label the headline role, employer and place | `src/lionet/present.py` | render |
+| Print the line | `src/lionet/web/parts.py` (one `role_line`, not three copies) | render |
 | Measure fill and freshness | new `scripts/eval/card_fill.py` | every change |
 
 The new enrich step has this contract:
@@ -151,7 +151,7 @@ Per search, the step costs at most 20 OpenAlex search calls ($0.02) plus free OR
 4. `present.py`: the place falls back to the employer's city when the employer fact is from the last five years, and the view model says so (`place_basis = "employer"`). The card prints the year next to any headline fact older than five years. Employer ties go to the org of the last known institution, else to a Belgian org, else by name. Show "place unknown" instead of `location not found`.
 5. `lanes/openalex.py`: date the location claim by the last affiliation year at that institution (`record_field`), not by the read day.
 6. New `enrich.py` step, as above. Expected gain from the samples: about 72% of seed-only top cards get a current institution and place, and about 30% of OpenAlex cards with an ORCID get a role title. Both rest on samples of 25 and 10.
-7. Contacts: no source in FN gives email today, and none of the free sources I tried gives one. The 453 climate and 95 Fayat `profile_url` pages might. Not measured.
+7. Contacts: no source in Lionet gives email today, and none of the free sources I tried gives one. The 453 climate and 95 Fayat `profile_url` pages might. Not measured.
 
 ### Tests and metrics
 
@@ -175,6 +175,6 @@ Unit tests, one per rule:
 ## Open decisions
 
 1. Can the employer's city put a pin on the map, or only fill the text? I recommend text with "(employer)" and a hollow pin.
-2. Should FN get an OpenAlex API key? It needs the owner's email and gives $1 a day. Without one, enrichment shares $0.10 a day with the whole network.
+2. Should Lionet get an OpenAlex API key? It needs the owner's email and gives $1 a day. Without one, enrichment shares $0.10 a day with the whole network.
 3. Is a host city from a fellowship year a place or a history fact? I recommend a history fact on the profile only, never the card's place.
 4. Where is the cut-off for "current": five years for every field, or shorter for roles?

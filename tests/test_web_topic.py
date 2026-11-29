@@ -5,11 +5,11 @@ import unittest
 import httpx
 from pydantic import SecretStr
 
-from fn import net
-from fn.contracts import Chip, Chips, LaneIn, LaneOut, Place
-from fn.lanes import web, web_topic
-from fn.steps import StepContext, run_step
-from fn.worker import Worker, new_id, now
+from lionet import net
+from lionet.contracts import Chip, Chips, LaneIn, LaneOut, Place
+from lionet.lanes import web, web_topic
+from lionet.steps import StepContext, run_step
+from lionet.worker import Worker, new_id, now
 from tests.helpers import make_db, make_settings
 from tests.test_extract import PageLLM, by_marker
 from tests.test_web_lane import KEY, PEOPLE, recorded
@@ -41,7 +41,7 @@ class WebTopicTest(unittest.TestCase):
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("question", given, "edited").id
         ctx = StepContext(search_id=search_id, store=self.store, llm=llm, http=http, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return run_step(ctx, "lane:web_topic", web_topic.run,
                         LaneIn(search_id=search_id, chips=given, first_heading=first_heading))
 

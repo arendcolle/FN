@@ -1,15 +1,15 @@
 # Task T9b: the import pages and the CSV export
 
-Branch `feat/import-export-pages`. After this task staff upload a CSV file, check what FN will do with it, confirm, land on the Network page with the new people, and download the network as a CSV file that imports again.
+Branch `feat/import-export-pages`. After this task staff upload a CSV file, check what Lionet will do with it, confirm, land on the Network page with the new people, and download the network as a CSV file that imports again.
 
-Read first: [design.md](../design.md) "Imports" and "Pages"; the plan's ["T9 provides"](../plan.md#t9-provides) and its table of inputs; the design system parts Field, DataTable, ImportSummary, Banner and FilterBar; the mockups `page-import.html` and `page-import-preview.html`; the Import strings in `notes/e2e/design-system/STRINGS.md`; and `src/fn/importer.py`, `src/fn/present.py`, `src/fn/web/staff.py` and `src/fn/web/parts.py` as they are now.
+Read first: [design.md](../design.md) "Imports" and "Pages"; the plan's ["T9 provides"](../plan.md#t9-provides) and its table of inputs; the design system parts Field, DataTable, ImportSummary, Banner and FilterBar; the mockups `page-import.html` and `page-import-preview.html`; the Import strings in `notes/e2e/design-system/STRINGS.md`; and `src/lionet/importer.py`, `src/lionet/present.py`, `src/lionet/web/staff.py` and `src/lionet/web/parts.py` as they are now.
 
 ## What changes
 
 ### 1. Import pages
 
-- `GET /imports/new`: the upload page: the file Field with its hint, Upload, and the table of the columns FN reads, built from `contracts.IMPORT_COLUMNS` with the descriptions in STRINGS.md.
-- `POST /imports`: reads the upload and calls `importer.upload`. The body is `multipart/form-data` and FN has no multipart library: read it from `request.stream()`, stop past 5 MB, and parse it with `email.parser.BytesParser(policy=email.policy.HTTP)` on the Content-Type header plus the body. No file chosen, a file over the cap and every `ImportRefused` re-render the upload page with the sentence under the field and status 400. On success it redirects (303) to the preview.
+- `GET /imports/new`: the upload page: the file Field with its hint, Upload, and the table of the columns Lionet reads, built from `contracts.IMPORT_COLUMNS` with the descriptions in STRINGS.md.
+- `POST /imports`: reads the upload and calls `importer.upload`. The body is `multipart/form-data` and Lionet has no multipart library: read it from `request.stream()`, stop past 5 MB, and parse it with `email.parser.BytesParser(policy=email.policy.HTTP)` on the Content-Type header plus the body. No file chosen, a file over the cap and every `ImportRefused` re-render the upload page with the sentence under the field and status 400. On success it redirects (303) to the preview.
 - `GET /imports/{id}`: the preview from `importer.get`: the title "Check <file>", the lead, the counts in words with a count of 0 left out, the notes on skipped rows and ignored columns, the name matches with their unticked boxes and the header box, the button "Import 15 people" and Discard, then the rows table with what happens to each row. The table shows the first 200 rows and says how many more there are. An import that is confirmed or discarded shows what happened and no buttons. Unknown id: 404.
 - `POST /imports/{id}/confirm`: the ticked rows arrive as `merge` fields. Calls `importer.confirm` and redirects (303) to `/people` with a Banner: "15 people imported from contacts.csv." and the link "Show them", which is `/people?import=<id>`. A second confirm changes nothing and redirects the same way.
 - `POST /imports/{id}/discard`: calls `importer.discard` and redirects to `/people` with the Banner "contacts.csv discarded. Nothing was imported."
@@ -19,7 +19,7 @@ Read first: [design.md](../design.md) "Imports" and "Pages"; the plan's ["T9 pro
 ### 2. Export
 
 - `exporter.py` (new): `csv_text(store, people: list[PersonView]) -> str`. One row per person. The columns are `contracts.IMPORT_COLUMNS` in their order, so the file imports again, then `belgian_organizations` (each with its years, joined by "; "), `added` and `profile` (the address of the Person page). `organization` is the employer. `city`, `state` and `country` come from the person's place text split on commas, with the later parts sorted into state or country through `geo`'s alias table; a place of one part is the city. `linkedin_url` and `orcid` come from the person's identifiers. The text starts with a byte-order mark so a spreadsheet reads the accents, uses commas and the `csv` module's quoting, and a cell that starts with `=`, `+`, `-` or `@` gets a leading apostrophe.
-- `GET /people/export.csv`: the same query as `/people` without the limit, as a download named `fn-network-<date>.csv`. Register it before `/people/{id}`, or that route answers it. It writes the export event through `network.record_export` with the count and whether a filter was on.
+- `GET /people/export.csv`: the same query as `/people` without the limit, as a download named `lionet-network-<date>.csv`. Register it before `/people/{id}`, or that route answers it. It writes the export event through `network.record_export` with the count and whether a filter was on.
 - The count line on the Network page and on Home ends with the Export link: "Export" without a filter, "Export these 9" with one, nothing at 0 people.
 
 - When people in the network have new facts, the count line also carries a link that turns the "New facts only" token on: "214 people · 12 not on the map · 3 with new facts · Export". It is left out at 0.

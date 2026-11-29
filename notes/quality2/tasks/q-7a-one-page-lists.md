@@ -2,7 +2,7 @@
 
 ## Goal
 
-FN's open lists reach researchers, and the business people an organizer invites sit in small named lists. The BelCham board page and the embassy's advisors page hold about 42 people with a role, an employer and a state (`research/people-sources.md`). This task adds two seed scripts and their loader specs. The lead runs the scripts; the builder writes them against saved sample pages with made-up names and never calls out. Decision W4 in `design.md` and the lead's ruling that the two one-page lists come first. The nonprofit officers from the Form 990 filings are Q-7b, which comes last; this task merges without it. Owner: `scripts/seeds/` and `seedload.py`. Needs nothing; Q-3 grades these lists medium already (`tasks/q-3-evidence.md`, `STRONG_LISTS`).
+Lionet's open lists reach researchers, and the business people an organizer invites sit in small named lists. The BelCham board page and the embassy's advisors page hold about 42 people with a role, an employer and a state (`research/people-sources.md`). This task adds two seed scripts and their loader specs. The lead runs the scripts; the builder writes them against saved sample pages with made-up names and never calls out. Decision W4 in `design.md` and the lead's ruling that the two one-page lists come first. The nonprofit officers from the Form 990 filings are Q-7b, which comes last; this task merges without it. Owner: `scripts/seeds/` and `seedload.py`. Needs nothing; Q-3 grades these lists medium already (`tasks/q-3-evidence.md`, `STRONG_LISTS`).
 
 ## Before the builder starts (the lead)
 
@@ -27,7 +27,7 @@ Each script copies the shape of `scripts/seeds/chambers.py`: a parser, `check_pa
 - Row: `place` the state, `jurisdiction` `[state]`, institutions the employer, `source_date` the first 10 characters of the `datetime` after "Last updated on", `date_method` "page text", `quote` `f"{name}, {role}, {employer}"`.
 - The text layer holds the title, the state headings, the quotes and the date line only. `save_raw(LIST, "advisors.html", text.encode(), text)`: the page's own bytes are never saved, so no phone number or email address is written anywhere.
 
-### `src/fn/seedload.py`
+### `src/lionet/seedload.py`
 
 `SPECS` (line 42) gains `"belcham": ListSpec(None, job=True)` and `"advisors": ListSpec(None, job=True, place=True)`.
 
@@ -46,7 +46,7 @@ None. Stop and report a failure.
 
 ## Hand check
 
-`uv run python -m unittest` all green. The lead runs `uv run scripts/seeds/belcham.py` and `uv run scripts/seeds/advisors.py`, then `uv run fn-seed`; counts rows per list against the research's 30 and 12; greps `data/seeds/advisors.jsonl` for "@" and digits of a phone pattern; opens two loaded people's pages.
+`uv run python -m unittest` all green. The lead runs `uv run scripts/seeds/belcham.py` and `uv run scripts/seeds/advisors.py`, then `uv run lionet-seed`; counts rows per list against the research's 30 and 12; greps `data/seeds/advisors.jsonl` for "@" and digits of a phone pattern; opens two loaded people's pages.
 
 ## Not doing
 

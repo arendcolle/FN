@@ -2,9 +2,9 @@ import json
 import unittest
 from datetime import timedelta
 
-from fn import stats
-from fn.contracts import Candidate, Event, Search, StepCall, StepRun
-from fn.worker import now
+from lionet import stats
+from lionet.contracts import Candidate, Event, Search, StepCall, StepRun
+from lionet.worker import now
 from tests.helpers import make_db
 
 START = now()

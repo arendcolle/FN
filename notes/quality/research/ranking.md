@@ -6,7 +6,7 @@ The ranker sums 1 / (60 + rank) over lanes whose ranks mean unrelated things, ad
 
 ## How the numbers were made
 
-- Scripts and outputs are in the scratchpad folder `quality/ranking/`, not in the repository. `features.py` copies the owner's database with the SQLite backup API from a read-only connection and works on the copy. It then replays `resolve.run` and `rank.fuse` from each search's stored lane outputs (`step_payloads`). `evaluate.py` scores each variant. No live call, no write to `var/fn.sqlite3`.
+- Scripts and outputs are in the scratchpad folder `quality/ranking/`, not in the repository. `features.py` copies the owner's database with the SQLite backup API from a read-only connection and works on the copy. It then replays `resolve.run` and `rank.fuse` from each search's stored lane outputs (`step_payloads`). `evaluate.py` scores each variant. No live call, no write to `var/lionet.sqlite3`.
 - 25 finished searches have candidates. 24 of them are gold cases with 83 picks. The 26th search with results, e4caaf4e, is not a gold case.
 - "Today" means the replay of the current code on the current data. It differs slightly from the stored rows: the stored rows give 3 picks in the top 10, the replay 2. Two picks at 9 and 10 in the stored rows are at 7 and 11 in the replay.
 - Gold picks match a candidate as `scripts/gold/cut_gate.py` does: by the pinned OpenAlex id from reach.json, else by group key.
@@ -18,14 +18,14 @@ The ranker sums 1 / (60 + rank) over lanes whose ranks mean unrelated things, ad
 
 ### 1. What decides order and cut today
 
-- Score is the sum of 1 / (60 + lane rank) per lane, plus a belgian_years part ranked by Belgian years (`src/fn/rank.py:20`, `:90-98`, `:67-87`). Ties break on person id.
-- belgian_years counts claims of the hit records only (`rank.py:76`). An entry also holds same-name records that no lane hit, and their claims are neither scored nor shown. The card also reads hit records only (`src/fn/present.py:272`). In e4caaf4e, 46 of the 510 shown entries hold more than one record.
-- `RankIn` carries the chips (`src/fn/contracts.py:667-669`) and `rank.run` never reads them (`rank.py:134-139`). Topic and place play no part in rank.
+- Score is the sum of 1 / (60 + lane rank) per lane, plus a belgian_years part ranked by Belgian years (`src/lionet/rank.py:20`, `:90-98`, `:67-87`). Ties break on person id.
+- belgian_years counts claims of the hit records only (`rank.py:76`). An entry also holds same-name records that no lane hit, and their claims are neither scored nor shown. The card also reads hit records only (`src/lionet/present.py:272`). In e4caaf4e, 46 of the 510 shown entries hold more than one record.
+- `RankIn` carries the chips (`src/lionet/contracts.py:667-669`) and `rank.run` never reads them (`rank.py:134-139`). Topic and place play no part in rank.
 - The only cut is `no_belgian_evidence`: a new-section entry that only OpenAlex found and that has no belgian_years part (`rank.py:101-106`). It cuts a median 55.8% of candidates (cut_gate run on the stored rows: median total 1,154, kept 510).
 - Each lane rank means something different, yet RRF weighs rank 1 of every lane the same (1/61):
-  - Seeds: bm25 over every word of every topic and institution chip, ORed, stop words included, first 100 people (`src/fn/lanes/seeds.py:17`, `:27-34`, `:44`).
-  - OpenAlex: place group of the last known institution (inside, unknown, outside), then the order the author was first seen: institution lists, then the authors of page 1 of Belgian works per topic (`src/fn/lanes/openalex.py:237`). The hit score counts works and lists but "orders nothing" (`openalex.py:211`). A median of 993 OpenAlex hits per search; 359 of them (36%) have a Belgian affiliation (lane payloads, 25 searches).
-  - Web: the page's place in Parallel's results, then the order people are named on it (`src/fn/lanes/web.py:102`).
+  - Seeds: bm25 over every word of every topic and institution chip, ORed, stop words included, first 100 people (`src/lionet/lanes/seeds.py:17`, `:27-34`, `:44`).
+  - OpenAlex: place group of the last known institution (inside, unknown, outside), then the order the author was first seen: institution lists, then the authors of page 1 of Belgian works per topic (`src/lionet/lanes/openalex.py:237`). The hit score counts works and lists but "orders nothing" (`openalex.py:211`). A median of 993 OpenAlex hits per search; 359 of them (36%) have a Belgian affiliation (lane payloads, 25 searches).
+  - Web: the page's place in Parallel's results, then the order people are named on it (`src/lionet/lanes/web.py:102`).
 - Two lanes that agree double the score, but only 13% of top-20 entries come from more than one lane.
 - The results page shows 50 cards per step (`present.py:45`, `RESULTS_STEP`).
 
@@ -113,7 +113,7 @@ The idea: one haiku call reads about 60 compact cards and the question, and retu
 
 - Value. It would catch topic fit that word matching misses (synonyms, "6G" and "wireless"), and it could read a web quote that says "Antwerp-born". But 68% of today's top-20 cards hold no topic claim at all, mostly OpenAlex people, so the model would have nothing to cite for them. Not measured: no labelled set exists to show a gain.
 - Cost. Extract calls on the same CLI take a median 10.9 s (p90 21.4 s) with a median 4,383 input tokens (`step_calls`, 19 calls). 60 cards of about 80 tokens each give a similar call (token count estimated, not measured). e4caaf4e took 4 min 17 s, of which the web lane took 3 min 50 s and rank 0.4 s. One rerank call adds about 4 to 8% to a search.
-- Testing. `FixtureLLM` replays answers by prompt hash (`src/fn/llm.py:145-176`). A `grade` task with fixtures under `tests/fixtures/llm/` runs in replay mode in CI. The offline evaluator from section 4 can replay recorded grades over stored searches.
+- Testing. `FixtureLLM` replays answers by prompt hash (`src/lionet/llm.py:145-176`). A `grade` task with fixtures under `tests/fixtures/llm/` runs in replay mode in CI. The offline evaluator from section 4 can replay recorded grades over stored searches.
 - Keeping reasons checked. Each card lists its claim ids. The step drops any cited id not in that card's list, and a grade with no valid id counts as 0. The step stores grades as score parts with claim ids, like belgian_years, so every shown reason is a stored, quoted claim.
 - Where it would sit: a step between rank and save that reorders only the first 60 and never adds or removes people.
 - Verdict: do not build now. Build the deterministic evidence first. Revisit when OpenAlex stores topic claims and the owner has labelled at least 10 searches' top 20.
@@ -124,13 +124,13 @@ Responsibility table, one owner per row:
 
 | Responsibility | Owner |
 |---|---|
-| Which chip words to query (stop words, generic words, cap) | `fn/lanes/seeds.py` |
-| Store the topic evidence of an OpenAlex author (matching work titles as claims) | `fn/lanes/openalex.py` |
-| Group records into entries | `fn/resolve.py` (unchanged) |
-| Compute an entry's evidence from every record: topic words and their claim ids, tie kind and Belgian years, place group and distance, source count | new `fn/evidence.py` |
-| Order, tiers and cut rules over lane ranks and evidence | `fn/rank.py` |
-| Card place and reasons from the same evidence (every record, not hits only) | `fn/present.py` |
-| Page size | `fn/present.py` (`RESULTS_STEP`) |
+| Which chip words to query (stop words, generic words, cap) | `lionet/lanes/seeds.py` |
+| Store the topic evidence of an OpenAlex author (matching work titles as claims) | `lionet/lanes/openalex.py` |
+| Group records into entries | `lionet/resolve.py` (unchanged) |
+| Compute an entry's evidence from every record: topic words and their claim ids, tie kind and Belgian years, place group and distance, source count | new `lionet/evidence.py` |
+| Order, tiers and cut rules over lane ranks and evidence | `lionet/rank.py` |
+| Card place and reasons from the same evidence (every record, not hits only) | `lionet/present.py` |
+| Page size | `lionet/present.py` (`RESULTS_STEP`) |
 | Offline replay gate over stored searches | new `scripts/gold/rank_eval.py` |
 
 Contracts:
@@ -152,7 +152,7 @@ Gates that prove an improvement, all run by `scripts/gold/rank_eval.py` on store
 - No reached gold pick is cut. Picks in the top 10 and top 50 never fall below today's replay (2 and 4).
 - Median kept people at most today's 510.
 - Top-20 census: seed-noise slots 0, weak OpenAlex-only slots 0, known-outside share of located searches at most 10%.
-- A labelled set: the owner marks each top-20 card of 10 searches good or noise, and precision at 20 is tracked per change. top5.csv from `fn-gold` has the shape for it.
+- A labelled set: the owner marks each top-20 card of 10 searches good or noise, and precision at 20 is tracked per change. top5.csv from `lionet-gold` has the shape for it.
 - One unit test per rule in `rank.py` and `evidence.py`.
 
 ## Open decisions

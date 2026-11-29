@@ -6,11 +6,11 @@ Three judges scored the first 20 cards of 20 questions (run c7). Of the 200 firs
 
 ## What to build
 
-### `src/fn/evidence.py`
+### `src/lionet/evidence.py`
 
-- `Age` gains `stale: bool = False`: true when the person has at least one dated claim and the newest year over all of them lies more than `STALE_YEARS = 10` years before today. Every dated claim counts, whatever its date method: a page FN read this year shows the person exists now, so a claim dated by the read date counts here (unlike in `recent`). The newest year of a claim is the newest of its `years`, `valid_to` and `claim_date`. A person without any dated claim is not stale.
+- `Age` gains `stale: bool = False`: true when the person has at least one dated claim and the newest year over all of them lies more than `STALE_YEARS = 10` years before today. Every dated claim counts, whatever its date method: a page Lionet read this year shows the person exists now, so a claim dated by the read date counts here (unlike in `recent`). The newest year of a claim is the newest of its `years`, `valid_to` and `claim_date`. A person without any dated claim is not stale.
 
-### `src/fn/rank.py`
+### `src/lionet/rank.py`
 
 - `order_key`, version-2 questions only: right after the element that holds the role fit and the verdict come two new elements, in this order: the job (`known` 0, `employer` 1, `none` 2, from `found.job`), then `found.age.stale` (False before True). Everything after them keeps its order. The key for a person without evidence (the version-2 form of `BLANK`) grows by the same two elements, with the last values (2 and True), so keys still compare.
 - Version-1 keys do not change.
@@ -24,7 +24,7 @@ Three judges scored the first 20 cards of 20 questions (run c7). Of the 200 firs
 
 ## Inputs a real run will meet
 
-A person with a role and an employer beside one with an employer only and one with neither, same tier and role fit; a person whose only dated claims are from 2004; a person whose only date is the day FN read a page this year; a person with no dated claim; a met role with no job beside an unknown role with a known job (the role fit still comes first); version-1 chips.
+A person with a role and an employer beside one with an employer only and one with neither, same tier and role fit; a person whose only dated claims are from 2004; a person whose only date is the day Lionet read a page this year; a person with no dated claim; a met role with no job beside an unknown role with a known job (the role fit still comes first); version-1 chips.
 
 ## Tests (each must fail without the change)
 
@@ -37,7 +37,7 @@ A test that pins the full version-2 order key tuple, or the version-2 key of a p
 
 ## Hand check
 
-`uv run python -m unittest` all green. On a throwaway copy of the owner's data, `FN_HTTP=replay FN_LLM=replay uv run fn-rerank --all` from the worktree's base and from the worktree: candidate rows of searches with version-1 chips are identical.
+`uv run python -m unittest` all green. On a throwaway copy of the owner's data, `LIONET_HTTP=replay LIONET_LLM=replay uv run lionet-rerank --all` from the worktree's base and from the worktree: candidate rows of searches with version-1 chips are identical.
 
 ## Not doing
 

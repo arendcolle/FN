@@ -6,7 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from fn.contracts import (
+from lionet.contracts import (
     Candidate,
     Chip,
     Chips,
@@ -28,12 +28,12 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn import geo, network, present, rank, search
-from fn.lanes import scout as scout_lane
-from fn.net import HttpError
-from fn.steps import StepContext, run_step
-from fn.store import Store
-from fn.worker import Worker, new_id, now
+from lionet import geo, network, present, rank, search
+from lionet.lanes import scout as scout_lane
+from lionet.net import HttpError
+from lionet.steps import StepContext, run_step
+from lionet.store import Store
+from lionet.worker import Worker, new_id, now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 CHIPS = Chips(topics=[Chip(text="wind", origin="edited")])
@@ -77,7 +77,7 @@ class SearchStepsTest(unittest.TestCase):
 
     def execute(self, lanes) -> str:
         search_id = self.worker.create_search("Who knows wind?", CHIPS, "edited").id
-        with mock.patch("fn.search.LANES", lanes):
+        with mock.patch("lionet.search.LANES", lanes):
             self.worker.execute(search_id)
         return search_id
 
@@ -94,7 +94,7 @@ class SearchStepsTest(unittest.TestCase):
             return blocked.run(ctx, inp)
 
         search_id = self.worker.create_search("Who knows wind?", CHIPS, "edited").id
-        with mock.patch("fn.search.LANES", [self.finds("seeds", "Ann Smith"), SimpleNamespace(name="web", run=wait)]):
+        with mock.patch("lionet.search.LANES", [self.finds("seeds", "Ann Smith"), SimpleNamespace(name="web", run=wait)]):
             future = self.worker.submit(search_id)
             deadline = time.monotonic() + 10
             while (progress := self.store.search_progress(search_id)).version < 1 and time.monotonic() < deadline:
@@ -111,7 +111,7 @@ class SearchStepsTest(unittest.TestCase):
 
     def run_with(self, given: Chips, lanes) -> str:
         search_id = self.worker.create_search("Who knows wind?", given, "edited").id
-        with mock.patch("fn.search.LANES", lanes):
+        with mock.patch("lionet.search.LANES", lanes):
             self.worker.execute(search_id)
         return search_id
 
@@ -140,7 +140,7 @@ class SearchStepsTest(unittest.TestCase):
             return LaneOut(lane="web_topic", query="", total_seen=0)
 
         lanes = [self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee"), SimpleNamespace(name="web_topic", run=watch)]
-        with mock.patch("fn.rank.tier", return_value=2):
+        with mock.patch("lionet.rank.tier", return_value=2):
             self.run_with(CHIPS, lanes)
         self.assertEqual(got, {"lane:web_topic": 2})
 
@@ -170,7 +170,7 @@ class SearchStepsTest(unittest.TestCase):
                     seen.append(inp.question)
                     return LaneOut(lane="web_topic", query="", total_seen=0)
 
-                with mock.patch("fn.search.LANES", [SimpleNamespace(name="web_topic", run=watch), scout_lane,
+                with mock.patch("lionet.search.LANES", [SimpleNamespace(name="web_topic", run=watch), scout_lane,
                                                     self.finds("linkedin", "Ann Smith")]):
                     worker.execute(search_id)
                 steps = self.store.list_steps(search_id)
@@ -197,7 +197,7 @@ class SearchStepsTest(unittest.TestCase):
 
     def test_a_search_in_which_every_lane_raises_fails(self):
         """With no lane left standing the search ends failed, and failed_lanes names every lane."""
-        with self.assertLogs("fn.worker", "ERROR"):
+        with self.assertLogs("lionet.worker", "ERROR"):
             search_id = self.execute([self.raises("seeds"), self.raises("openalex")])
         self.assertEqual(self.store.get_search(search_id).status, "failed")
         self.assertEqual(self.store.failed_lanes(search_id), ["lane:seeds", "lane:openalex"])
@@ -207,7 +207,7 @@ class SearchStepsTest(unittest.TestCase):
         worker = Worker(self.store, self.settings, llm=StubLLM(error=RuntimeError("logged out")), http=StubHttp())
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("Who knows wind?").id
-        with mock.patch("fn.search.LANES", [self.finds("seeds", "Ann Smith")]), self.assertLogs("fn.worker", "ERROR"):
+        with mock.patch("lionet.search.LANES", [self.finds("seeds", "Ann Smith")]), self.assertLogs("lionet.worker", "ERROR"):
             worker.execute(search_id)
         self.assertEqual([(s.step, s.status) for s in self.store.list_steps(search_id)], [("parse", "error")])
         self.assertEqual(self.store.search_progress(search_id).model_dump(), {"status": "failed", "people": 0, "version": 0})
@@ -222,9 +222,9 @@ class SearchStepsTest(unittest.TestCase):
         worker = Worker(self.store, self.settings, llm=llm, http=StubHttp())
         self.addCleanup(worker.shutdown)
         search_id = worker.create_search("Who knows wind?", V2, "edited").id
-        with mock.patch("fn.search.LANES", lanes), mock.patch("fn.rank.tier", return_value=2):
+        with mock.patch("lionet.search.LANES", lanes), mock.patch("lionet.rank.tier", return_value=2):
             if fit_run:
-                with mock.patch("fn.fitcheck.run", fit_run):
+                with mock.patch("lionet.fitcheck.run", fit_run):
                     worker.execute(search_id)
             else:
                 worker.execute(search_id)
@@ -273,14 +273,14 @@ class SearchStepsTest(unittest.TestCase):
     def test_a_lookup_that_added_claims_ranks_and_saves_again_after_the_fit_step(self):
         """With claim ids from the deepen step the search links the new employers, ranks and saves again, after the fit
         step ran."""
-        with mock.patch("fn.deepen.run", return_value=DeepenOut(claim_ids=["c1"])):
+        with mock.patch("lionet.deepen.run", return_value=DeepenOut(claim_ids=["c1"])):
             search_id = self.fitted([self.finds("seeds", "Ann Smith")])
         names = [s.step for s in self.store.list_steps(search_id)]
         self.assertEqual(names[-10:], ["resolve", "rank", "save", "fit", "rank", "save", "deepen", "link", "rank", "save"])
 
     def test_a_deepen_step_that_raises_keeps_the_first_ranking_and_the_fit_step_runs(self):
         """The error stays on the deepen step row, no extra rank runs and the search ends done."""
-        with mock.patch("fn.deepen.run", side_effect=ConnectionError("search is down")):
+        with mock.patch("lionet.deepen.run", side_effect=ConnectionError("search is down")):
             search_id = self.fitted([self.finds("seeds", "Ann Smith")])
         steps = [(s.step, s.status) for s in self.store.list_steps(search_id)]
         self.assertEqual(steps[-7:], [("resolve", "ok"), ("rank", "ok"), ("save", "ok"), ("fit", "ok"),
@@ -291,7 +291,7 @@ class SearchStepsTest(unittest.TestCase):
     def test_refinish_runs_no_deepen_step(self):
         """A rerank makes no lookup."""
         search_id = self.fitted([self.finds("seeds", "Ann Smith")])
-        with mock.patch("fn.deepen.run") as looked_up:
+        with mock.patch("lionet.deepen.run") as looked_up:
             search.refinish(self.context(search_id), self.store.get_search(search_id))
         looked_up.assert_not_called()
         self.assertEqual([s.step for s in self.store.list_steps(search_id)].count("deepen"), 1)
@@ -308,14 +308,14 @@ class SearchStepsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, empty.id):
             search.refinish(self.context(empty.id), empty)
 
-    def test_fn_rerank_changes_the_named_search_and_leaves_another_alone(self):
-        """fn-rerank ID saves new candidates for that search only and prints its kept count before and after."""
+    def test_lionet_rerank_changes_the_named_search_and_leaves_another_alone(self):
+        """lionet-rerank ID saves new candidates for that search only and prints its kept count before and after."""
         first = self.execute([self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")])
         other = self.execute([self.finds("seeds", "Bo Lind")])
         for search_id in (first, other):
             self.store.save_candidates(search_id, [], [])
         printed = io.StringIO()
-        with (mock.patch("fn.config.from_env", return_value=self.settings), mock.patch("fn.net.Client", return_value=StubHttp()),
+        with (mock.patch("lionet.config.from_env", return_value=self.settings), mock.patch("lionet.net.Client", return_value=StubHttp()),
               contextlib.redirect_stdout(printed)):
             self.assertEqual(search.rerank_main([first]), 0)
             self.assertEqual(search.rerank_main(["no-such-search"]), 1)
@@ -378,7 +378,7 @@ class SearchStepsTest(unittest.TestCase):
         topic = SimpleNamespace(name="web_topic", run=watch)
         lanes = [self.sleeps("seeds", 0, events, "Ann Smith"), self.sleeps("web", 0.3, events, "Pat Lee"), topic,
                  self.sleeps("linkedin", 0.6, events)]
-        with mock.patch("fn.rank.tier", return_value=2):
+        with mock.patch("lionet.rank.tier", return_value=2):
             self.execute(lanes)
         at = events.index(("start", "web_topic"))
         self.assertEqual(got, [2])
@@ -401,7 +401,7 @@ class SearchStepsTest(unittest.TestCase):
         for lane, query in (("web", "first"), ("linkedin", "gone"), ("seeds", "seeds"), ("web", "second")):
             run_step(ctx, f"lane:{lane}", lambda c, inp, lane=lane, query=query: LaneOut(lane=lane, query=query, total_seen=0),
                      LaneIn(search_id=search_id, chips=CHIPS))
-        with mock.patch("fn.search.LANES", [SimpleNamespace(name="seeds"), SimpleNamespace(name="web")]):
+        with mock.patch("lionet.search.LANES", [SimpleNamespace(name="seeds"), SimpleNamespace(name="web")]):
             search.refinish(ctx, self.store.get_search(search_id))
         (resolved,) = self.payloads(search_id, "resolve", 0)
         self.assertEqual([(o.lane, o.query) for o in ResolveIn.model_validate_json(resolved).outs],
@@ -431,7 +431,7 @@ class SearchStepsTest(unittest.TestCase):
             worker = Worker(self.store, self.settings, llm=StubLLM(), http=http)
             self.addCleanup(worker.shutdown)
             found = worker.create_search("Who knows wind?", CHIPS, "edited").id
-            with mock.patch("fn.search.LANES", [self.finds("seeds", "Ann Smith")]):
+            with mock.patch("lionet.search.LANES", [self.finds("seeds", "Ann Smith")]):
                 worker.execute(found)
             steps = [s for s in self.store.list_steps(found) if s.step == "cities"]
             self.assertEqual([(s.step, s.status) for s in steps], expected)
@@ -449,7 +449,7 @@ class SearchStepsTest(unittest.TestCase):
 
         with mock.patch.object(Store, "close", note):
             self.execute([self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee"), self.sleeps("linkedin", 0)])
-        self.assertEqual(len([n for n in closed if n.startswith("fn-lane")]), 4)
+        self.assertEqual(len([n for n in closed if n.startswith("lionet-lane")]), 4)
 
     def passes(self, *runs):
         """A stand-in for deepen.run that calls runs[n] on its nth call (the last one after that) and keeps each input."""
@@ -459,7 +459,7 @@ class SearchStepsTest(unittest.TestCase):
             self.inputs.append(inp)
             return runs[min(len(self.inputs), len(runs)) - 1](ctx, inp)
 
-        return mock.patch("fn.deepen.run", run)
+        return mock.patch("lionet.deepen.run", run)
 
     def first_slow(self, seconds: float):
         return self.passes(lambda ctx, inp: time.sleep(seconds) or DeepenOut(), lambda ctx, inp: DeepenOut())
@@ -496,7 +496,7 @@ class SearchStepsTest(unittest.TestCase):
             seen.append({c.id for c in ctx.store.claims_of([person_id])})
             return run(ctx, inp)
 
-        with self.passes(first, lambda ctx, inp: DeepenOut()), mock.patch("fn.rank.run", ranks):
+        with self.passes(first, lambda ctx, inp: DeepenOut()), mock.patch("lionet.rank.run", ranks):
             self.fitted([found, self.sleeps("web", 0.2)])
         self.assertEqual((stored[0] in seen[0], stored[0] in seen[1]), (False, True))
         self.assertEqual([(i.skip, i.used) for i in self.inputs], [([], 0), ([person_id], 1)])
@@ -510,7 +510,7 @@ class SearchStepsTest(unittest.TestCase):
             given.append(inp)
             return real(ctx, inp)
 
-        with mock.patch("fn.deepen.run", run):
+        with mock.patch("lionet.deepen.run", run):
             search_id = self.run_with(V2, [self.sleeps("seeds", 0), self.sleeps("web", 0.3)])
         first = next(s for s in self.store.list_steps(search_id) if s.step == "deepen")
         self.assertEqual(DeepenOut.model_validate_json(self.store.get_payload(first.id)[1]).note, "nobody to look up")
@@ -616,8 +616,8 @@ class SearchStepsTest(unittest.TestCase):
             return real(ctx, inp)
 
         with self.second(lambda ctx, inp: after.append(1) or DeepenOut(claim_ids=["c1"])), \
-                mock.patch("fn.rank.run", broken), \
-                self.assertLogs("fn.worker", "ERROR") as logs:
+                mock.patch("lionet.rank.run", broken), \
+                self.assertLogs("lionet.worker", "ERROR") as logs:
             search_id = self.fitted([self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")])
         self.assertIn("the lookups after done failed", logs.output[0])
         self.assertEqual((self.store.get_search(search_id).status, len(self.store.list_candidates(search_id))), ("done", 2))
@@ -632,7 +632,7 @@ class SearchStepsTest(unittest.TestCase):
             self.assertTrue(release.wait(10))
             return DeepenOut()
 
-        with self.second(hold), mock.patch("fn.search.LANES", [self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")]):
+        with self.second(hold), mock.patch("lionet.search.LANES", [self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")]):
             first = self.worker.create_search("Who knows wind?", V2, "edited").id
             second = self.worker.create_search("Who knows wind?", V2, "edited").id
             futures = [self.worker.submit(first), self.worker.submit(second)]
@@ -655,7 +655,7 @@ class SearchStepsTest(unittest.TestCase):
             self.assertTrue(release.wait(10))
             return DeepenOut(claim_ids=["c1"])
 
-        with self.second(hold), mock.patch("fn.search.LANES", [self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")]):
+        with self.second(hold), mock.patch("lionet.search.LANES", [self.finds("seeds", "Ann Smith"), self.finds("web", "Pat Lee")]):
             search_id = self.worker.create_search("Who knows wind?", V2, "edited").id
             future = self.worker.submit(search_id)
             self.assertTrue(inside.wait(10))

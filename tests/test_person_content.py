@@ -5,8 +5,8 @@ from html import unescape
 
 from fastapi.testclient import TestClient
 
-from fn import evidence, network, present
-from fn.contracts import (
+from lionet import evidence, network, present
+from lionet.contracts import (
     Candidate,
     CardFit,
     Claim,
@@ -16,8 +16,8 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.web.app import create_app
-from fn.worker import now
+from lionet.web.app import create_app
+from lionet.worker import now
 from tests.helpers import StubHttp, StubLLM, make_db, make_settings
 
 EARLIER = now() - timedelta(days=2)
@@ -88,22 +88,22 @@ class PersonContentCase(unittest.TestCase):
         return unescape(self.raw(f"/people/{person_id}", **params))
 
     def section(self, html: str, title: str) -> str:
-        found = re.search(rf'<section class="fn-profile__section" id="[a-z]+"><h2 class="fn-section text-title">{title}</h2>'
+        found = re.search(rf'<section class="lionet-profile__section" id="[a-z]+"><h2 class="lionet-section text-title">{title}</h2>'
                           r"(.*?)</section>", html, re.DOTALL)
         return found.group(1) if found else ""
 
     def lines(self, html: str, title: str = "Work") -> list[str]:
         """The fact lines of a section as the page words them, years included."""
-        found = re.findall(r'<span class="fn-claim__what text-body">(.*?)</span> <details', self.section(html, title))
+        found = re.findall(r'<span class="lionet-claim__what text-body">(.*?)</span> <details', self.section(html, title))
         return [re.sub(r"<[^>]+>", "", x) for x in found]
 
     def summary(self, html: str) -> dict[str, str]:
         rows = re.findall(r'<dt class="text-label">([^<]+)</dt><dd class="[^"]*">(.*?)</dd>',
-                          re.search(r'<dl class="fn-summary-list">.*?</dl>', html, re.DOTALL).group(0))
+                          re.search(r'<dl class="lionet-summary-list">.*?</dl>', html, re.DOTALL).group(0))
         return {key: re.sub(r"<[^>]+>", "", value) for key, value in rows}
 
     def role_line(self, html: str) -> str | None:
-        found = re.search(r'<p class="fn-profile__role text-body">(.*?)</p>', html)
+        found = re.search(r'<p class="lionet-profile__role text-body">(.*?)</p>', html)
         return found.group(1) if found else None
 
     def search_with(self, cards: list[list[str]], fits: list[CardFit | None] | None = None, search_id: str = "s1") -> None:
@@ -243,7 +243,7 @@ class YearsAndWordsTest(PersonContentCase):
         self.claim(ada, "affiliation", "Example Health", relation="works_at", years=[2009, 2011, 2012, 2019])
         html = self.page(ada)
         self.assertEqual(self.lines(html), ["Works at Example Health, 2009–2019"])
-        self.assertIn('<p class="fn-cite text-small">Years: 2009, 2011–2012, 2019</p>', html)
+        self.assertIn('<p class="lionet-cite text-small">Years: 2009, 2011–2012, 2019</p>', html)
         self.claim(ada, "affiliation", "Other Health", relation="worked_at", years=[2005, 2006])
         self.assertEqual(self.page(ada).count("Years:"), 1)
 
@@ -259,8 +259,8 @@ class YearsAndWordsTest(PersonContentCase):
         self.assertIsNone(present.person_views(self.store, [[jonas]], now().date())[0].role)
         self.assertRegex(self.section(html, "Sources"), r"example-society\.example</a> <span[^>]*>· no facts</span>")
         source = unescape(self.raw(f"/sources/{board.id}", claim=fact))
-        self.assertIn('<p class="fn-source__lead text-body">The page names Jonas Testman.</p>'
-                      '<p class="fn-source__cite text-small">example-society.example</p>', source)
+        self.assertIn('<p class="lionet-source__lead text-body">The page names Jonas Testman.</p>'
+                      '<p class="lionet-source__cite text-small">example-society.example</p>', source)
 
     def test_a_list_entry_reads_as_its_relation_and_the_organization_not_the_list(self):
         """A BAEF row reads 'Fellow of Belgian American Educational Foundation, 2015' under Ties, and cites the list."""
@@ -273,7 +273,7 @@ class YearsAndWordsTest(PersonContentCase):
         html = self.page(mira, search="s1", card=mira)
         self.assertIn("Fellow of Belgian American Educational Foundation, 2015", self.lines(html, TIES))
         source = unescape(self.raw(f"/sources/{row.id}", claim=fact))
-        self.assertIn('<p class="fn-source__cite text-small">BAEF Belgian Fellows, 2015</p>', source)
+        self.assertIn('<p class="lionet-source__cite text-small">BAEF Belgian Fellows, 2015</p>', source)
         self.assertRegex(source, r'The (record|page) (lists|says): Fellow of Belgian American Educational Foundation, 2015\.')
 
     def test_a_role_whose_organization_comes_from_another_source_stands_alone(self):
@@ -357,7 +357,7 @@ class PlacesAndTieRowTest(PersonContentCase):
         self.assertIn("Studied", self.summary(html))
         weak = self.person("Wim Proef", "wim")
         self.search_with([[weak]], [CardFit(tie_grade="weak", tie_claim_ids=[degree])], "s2")
-        self.assertNotIn('class="fn-summary-list"', self.page(weak, search="s2", card=weak))
+        self.assertNotIn('class="lionet-summary-list"', self.page(weak, search="s2", card=weak))
 
     def test_without_a_search_the_degree_is_the_tie_and_the_studied_row_goes(self):
         """A degree at UCLouvain (Wallonia) reads 'Tie to Belgium' and leaves out Studied and the Education section."""
@@ -440,8 +440,8 @@ class QuotesAndSourcesTest(PersonContentCase):
         self.assertIn(">LinkedIn record</a>, 2025", html)
         source = unescape(self.raw(f"/sources/src-{self.n}", claim=fact))
         self.assertIn("The record lists: Works at Example Health", source)
-        self.assertNotIn("fn-source__passage", source)
-        self.assertIn('<p class="fn-source__cite text-small">LinkedIn record, 2025</p>', source)
+        self.assertNotIn("lionet-source__passage", source)
+        self.assertIn('<p class="lionet-source__cite text-small">LinkedIn record, 2025</p>', source)
 
 
 class RecordsAndUndoTest(PersonContentCase):
@@ -450,7 +450,7 @@ class RecordsAndUndoTest(PersonContentCase):
         first, _ = self.twin_card()
         html = self.page(first, search="s1", card=first)
         self.assertIn('<a href="#sources">Combined from 2 records</a>', html)
-        rows = re.findall(r'<div class="fn-line__main"><p class="text-body"><a href="[^"]*">([^<]+)</a> <span[^>]*>([^<]+)</span>',
+        rows = re.findall(r'<div class="lionet-line__main"><p class="text-body"><a href="[^"]*">([^<]+)</a> <span[^>]*>([^<]+)</span>',
                           self.section(html, "Sources"))
         self.assertEqual(rows, [("OpenAlex record, Chalmers University of Technology", "· 1 fact"),
                                 ("OpenAlex record, Massachusetts Institute of Technology", "· 3 facts")])
@@ -460,7 +460,7 @@ class RecordsAndUndoTest(PersonContentCase):
         """Five sources of one record make one row; its fact count is the five claims."""
         first, _ = self.twin_card(sources=5)
         html = self.page(first, search="s1", card=first)
-        self.assertEqual(len(re.findall(r'class="fn-line"', self.section(html, "Sources"))), 2)
+        self.assertEqual(len(re.findall(r'class="lionet-line"', self.section(html, "Sources"))), 2)
         self.assertIn("· 5 facts", self.section(html, "Sources"))
         self.assertIn("Combined from 2 records", html)
 
@@ -520,7 +520,7 @@ class FoldTest(PersonContentCase):
 
     def reject_line(self, html: str, section: str, what: str, person: str) -> None:
         """Press Not correct on the line of the section that reads what, with the ids its form carries."""
-        chunk = next(c for c in self.section(html, section).split('<div class="fn-claim"') if f">{what}" in c)
+        chunk = next(c for c in self.section(html, section).split('<div class="lionet-claim"') if f">{what}" in c)
         claim, form = re.search(r'action="/claims/([^"/]+)/reject">(.*?)</form>', chunk, re.DOTALL).groups()
         also = re.findall(r'name="also" value="([^"]+)"', form)
         self.client.post(f"/claims/{claim}/reject", data={"also": also, "next": f"/people/{person}"})
@@ -596,12 +596,12 @@ class FoldTest(PersonContentCase):
         for params in ({}, {"all": "work"}):
             html = self.page(ada, **params)
             self.assertEqual(self.lines(html), want)
-        block = re.search(r'<div class="fn-claim" id="work-titles">(.*?)</details>', html, re.DOTALL).group(1)
+        block = re.search(r'<div class="lionet-claim" id="work-titles">(.*?)</details>', html, re.DOTALL).group(1)
         self.assertIn(">example.org</summary>", block)
-        body = re.search(r'<div class="fn-proof__body">(.*)', block + "</details>", re.DOTALL).group(1)
-        self.assertEqual(len(re.findall(r'<div class="fn-claim__head" id="claim-', body)), 3)
+        body = re.search(r'<div class="lionet-proof__body">(.*)', block + "</details>", re.DOTALL).group(1)
+        self.assertEqual(len(re.findall(r'<div class="lionet-claim__head" id="claim-', body)), 3)
         self.assertEqual(body.count("Not correct</button>"), 3)
-        self.assertNotIn("Not correct", block.split('<div class="fn-proof__body">')[0])
+        self.assertNotIn("Not correct", block.split('<div class="lionet-proof__body">')[0])
 
     def test_titles_of_two_hosts_say_so_and_a_title_of_punctuation_is_left_out_of_the_line(self):
         """Lecturer, docent and a dash from two hosts read as 'Docent · Lecturer' from 2 sources."""
@@ -655,7 +655,7 @@ class FoldTest(PersonContentCase):
         self.store.upsert_claim(draft, now())
         html = self.page(bo, search="s2", card=bo)
         self.assertEqual(self.lines(html, TIES), [f"New{CONSUL}", "Born in Leuven, Belgium"])
-        self.assertIn('<span class="fn-new text-label">New</span>Consul for', html)
+        self.assertIn('<span class="lionet-new text-label">New</span>Consul for', html)
 
     def test_places_at_one_spot_fold_to_the_longer_words(self):
         """Austin, TX and Austin at one spot are one line; Austin, Texas without coordinates and Born in stay."""
@@ -714,8 +714,8 @@ class FirstScreenBudgetTest(PersonContentCase):
             with self.subTest(page=name):
                 main = re.search(r"<main.*?</main>", html, re.DOTALL).group(0)
                 main = re.sub(r"<form.*?</form>", "", main, flags=re.DOTALL)
-                parts = re.findall(r'<div class="fn-profile__head">.*?</div>|<section class="fn-why">.*?</section>|'
-                                   r'<dl class="fn-summary-list">.*?</dl>', main, re.DOTALL)
+                parts = re.findall(r'<div class="lionet-profile__head">.*?</div>|<section class="lionet-why">.*?</section>|'
+                                   r'<dl class="lionet-summary-list">.*?</dl>', main, re.DOTALL)
                 words = len(re.sub(r"<[^>]+>", " ", " ".join(parts)).split())
                 self.assertLessEqual(words, 90, words)
 

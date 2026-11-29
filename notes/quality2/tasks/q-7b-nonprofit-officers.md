@@ -26,7 +26,7 @@ Columns `ein,name`, no person's name. Rows with EINs the research probe found on
 - `officers(xml: bytes) -> tuple[int, list[tuple[str, str]]]`: `xml.etree.ElementTree` in the `http://www.irs.gov/efile` namespace; the `TaxYr`, then `PersonNm` and `TitleTxt` of each `Form990PartVIISectionAGrp`, `OfficerDirectorTrusteeEmplGrp` and `OfficerDirTrstKeyEmplGrp`; a group without `PersonNm` is skipped.
 - Row: `name` title-cased when the filing writes it in capitals, `name_on_page` as written, `year` the tax year, `role` the title, institutions the org's name from the CSV as `member_of`, `source_url` `f"https://apps.irs.gov/pub/epostcard/990/xml/{index_year}/{batch}.zip#{object_id}_public.xml"`, `source_title` `f"Form {return_type} of {org}, tax year {year}"`, `source_date` None, `date_method` "none", `row_key` `common.row_key(LIST, name, year, ein)`, `quote` the line `f"{name_on_page}, {title}, {org}, tax year {year}"` of the filing's text layer.
 
-### `src/fn/seedload.py`
+### `src/lionet/seedload.py`
 
 `SPECS` (line 42) gains `"irs990": ListSpec(None, job=True)`. A 990 row's year dates its claims as a record field (line 96), so a lagging officer list reads as dated history.
 
@@ -44,7 +44,7 @@ None. Stop and report a failure.
 
 ## Hand check
 
-`uv run python -m unittest` all green. The lead runs `uv run scripts/seeds/irs990.py data/seeds/raw/irs990`, then `uv run fn-seed`; counts rows against the research's 100 to 150; checks that GS-23#2 and GS-32#4 are present as seed records; opens two loaded people's pages.
+`uv run python -m unittest` all green. The lead runs `uv run scripts/seeds/irs990.py data/seeds/raw/irs990`, then `uv run lionet-seed`; counts rows against the research's 100 to 150; checks that GS-23#2 and GS-32#4 are present as seed records; opens two loaded people's pages.
 
 ## Not doing
 

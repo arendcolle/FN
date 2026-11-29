@@ -3,8 +3,8 @@ import unittest
 from datetime import UTC, date, datetime
 from unittest import mock
 
-from fn import identity, network, present, resolve
-from fn.contracts import (
+from lionet import identity, network, present, resolve
+from lionet.contracts import (
     Candidate,
     ClaimDraft,
     Identifier,
@@ -14,8 +14,8 @@ from fn.contracts import (
     Search,
     Source,
 )
-from fn.steps import StepContext
-from fn.worker import new_id, now
+from lionet.steps import StepContext
+from lionet.worker import new_id, now
 from tests.helpers import make_db, make_settings
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
@@ -209,7 +209,7 @@ class LevelTest(StoreTest):
 class ResolveTest(StoreTest):
     def entries(self, *hits: LaneHit) -> list:
         ctx = StepContext(search_id="s", store=self.store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return resolve.run(ctx, ResolveIn(outs=[LaneOut(lane="openalex", query="q", total_seen=len(hits),
                                                         hits=list(hits))])).entries
 

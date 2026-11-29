@@ -7,8 +7,8 @@ from unittest import mock
 
 import httpx
 
-from fn import geo, orgs
-from fn.contracts import (
+from lionet import geo, orgs
+from lionet.contracts import (
     Chip,
     Chips,
     Claim,
@@ -20,9 +20,9 @@ from fn.contracts import (
     Source,
     normalize,
 )
-from fn.lanes import seeds
-from fn.steps import StepContext
-from fn.worker import Worker, new_id, now
+from lionet.lanes import seeds
+from lionet.steps import StepContext
+from lionet.worker import Worker, new_id, now
 from tests.helpers import StubHttp, StubLLM, cities_zip, make_db, make_seeded_db, make_settings
 
 TEXTS = {
@@ -64,7 +64,7 @@ class FtsQueryTest(unittest.TestCase):
 
     def lane(self, chips: Chips):
         ctx = StepContext(search_id="s", store=self.store, llm=None, http=None, now=now, new_id=new_id,
-                          log=logging.getLogger("fn.step"), settings=self.settings)
+                          log=logging.getLogger("lionet.step"), settings=self.settings)
         return seeds.run(ctx, LaneIn(search_id="s", chips=chips))
 
     def test_operators_quotes_and_punctuation_are_plain_text(self):
@@ -323,7 +323,7 @@ class SeedPlaceTest(unittest.TestCase):
 
     def lane(self, chips: Chips):
         ctx = StepContext(search_id="s", store=self.store, llm=None, http=CitiesHttp(), now=lambda: TODAY,
-                          new_id=new_id, log=logging.getLogger("fn.step"), settings=self.settings)
+                          new_id=new_id, log=logging.getLogger("lionet.step"), settings=self.settings)
         return seeds.run(ctx, LaneIn(search_id="s", chips=chips))
 
     def keys(self, out) -> list[str]:

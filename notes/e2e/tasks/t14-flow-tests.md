@@ -2,7 +2,7 @@
 
 Branch `test/staff-flows`. After this task `tests/test_flows.py` walks each of the seven flows of the [story map](../../design/story-map.md) through the app the way a staff member would: one request after another, reading each page for the next link or form.
 
-Read first: the story map; [design.md](../design.md) "Pages" and "What staff decisions do"; `tests/helpers.py` and `tests/test_search.py` for how tests build a store, fake lanes and a client; `tests/test_import_pages.py` for how a test posts a file; and the routes in `src/fn/web/staff.py` as they are now.
+Read first: the story map; [design.md](../design.md) "Pages" and "What staff decisions do"; `tests/helpers.py` and `tests/test_search.py` for how tests build a store, fake lanes and a client; `tests/test_import_pages.py` for how a test posts a file; and the routes in `src/lionet/web/staff.py` as they are now.
 
 ## Why
 
@@ -13,7 +13,7 @@ Every piece has its own tests. Nothing checks that the pieces connect: that the 
 One test class per flow in `tests/test_flows.py`, with made-up people. Each test uses `TestClient` only: it follows the links and posts the forms it finds in the returned HTML (find a form's action and hidden fields in the page instead of hard-coding the route), so a broken link or a renamed field fails the test. A small helper that pulls a form's action and fields, or a link by its text, out of the HTML keeps the tests short; use the standard library's `html.parser`.
 
 1. **Import a CSV file and see the people on the map.** Open Home on an empty network and follow Import. Post a semicolon CSV of five people with cities in two US states and Belgium, one row without a name. Read the preview's counts, confirm, follow "Show them", and check the five rows, the count line, and that the geo route gives a point for each person whose city exists.
-2. **Run a search and see who FN found.** With two fake lanes (as `tests/test_search.py` builds them) and one person already in the network: post a question, read the status route while the second lane blocks, release it, and check the page shows the network person under "In your network" and the new person with Add and Skip.
+2. **Run a search and see who Lionet found.** With two fake lanes (as `tests/test_search.py` builds them) and one person already in the network: post a question, read the status route while the second lane blocks, release it, and check the page shows the network person under "In your network" and the new person with Add and Skip.
 3. **Add or merge new people from a search.** On a stored search: Add a person and find them on the Network page; press "Same person" on a card whose name matches a network person and check one person holds both records; Skip a person and check the card and the hidden-skipped line on another search; Undo the skip.
 4. **A search finds new facts about someone in the network.** A person is in the network. A later search's lane writes a new claim for that person's identifier. The Network row then says "1 new fact", the profile marks the fact "New", a second visit does not, and Remove with Undo hides and restores the fact.
 5. **Browse the network on the map and open a profile.** Network page, filter by a place, the geo route narrows with it, a point's `href` opens the profile, and the profile shows the facts with their sources and a working link to each Source page.

@@ -2,7 +2,7 @@
 
 ## Goal
 
-The program of the 2022 Belgian economic mission to the US names every session with its speakers, their titles and their employers. It is the cleanest public record of whom Flanders put on a stage: 26 of the 99 gold picks are in it. FN reads none of it. This task adds its speakers as a seed list. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
+The program of the 2022 Belgian economic mission to the US names every session with its speakers, their titles and their employers. It is the cleanest public record of whom Flanders put on a stage: 26 of the 99 gold picks are in it. Lionet reads none of it. This task adds its speakers as a seed list. Background: [research/sources.md](../research/sources.md), decision D13 in [panel-records.md](../panel-records.md).
 
 ## What to build
 
@@ -33,12 +33,12 @@ One row per speaker, not per session:
 
 Left out, each counted in the printed summary:
 
-- staff of the delegation's own side, who are FN's users: people whose employer is Flanders Investment & Trade, the Delegation of Flanders, AWEX, hub.brussels, the Belgian Foreign Trade Agency, or a Belgian embassy or consulate
+- staff of the delegation's own side, who are Lionet's users: people whose employer is Flanders Investment & Trade, the Delegation of Flanders, AWEX, hub.brussels, the Belgian Foreign Trade Agency, or a Belgian embassy or consulate
 - members of the royal family and ministers
 - a name without a title or an employer on any line
 - a line the parser cannot split with confidence. Do not guess: a wrong employer on a person's card is worse than a missing person.
 
-### 2. The list in the loader (`src/fn/seedload.py`)
+### 2. The list in the loader (`src/lionet/seedload.py`)
 
 One line in the spec table: `missions`, no list claim, `role` is a job title, no place.
 
@@ -59,7 +59,7 @@ Each new test must be seen failing without the change it covers. No existing tes
 
 ## Hand check
 
-Run the scraper for real, then `uv run python scripts/seeds/check.py`. Then check 30 rows drawn at random against the PDF's text by hand: the name, the title and the employer must be what the program says for that person. Report how many of the 30 are fully right. If fewer than 27 are right, tighten the parser so it leaves more out, and check 30 again. Then load into a throwaway var folder (`mkvar.sh q8c`, `uv run fn-seed`) and paste: rows written, rows left out per reason, persons and claims added. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
+Run the scraper for real, then `uv run python scripts/seeds/check.py`. Then check 30 rows drawn at random against the PDF's text by hand: the name, the title and the employer must be what the program says for that person. Report how many of the 30 are fully right. If fewer than 27 are right, tighten the parser so it leaves more out, and check 30 again. Then load into a throwaway var folder (`mkvar.sh q8c`, `uv run lionet-seed`) and paste: rows written, rows left out per reason, persons and claims added. Count, with no names in your report, how many gold picks in `data/gold/gold-set.json` have the same folded name as a row.
 
 The data file and the raw PDF stay local: git ignores them. Leave them in the worktree and say where they are.
 

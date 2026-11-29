@@ -1,4 +1,4 @@
-# Task Q-9a: FN reads a web page itself
+# Task Q-9a: Lionet reads a web page itself
 
 ## Goal
 
@@ -6,20 +6,20 @@ The new scout lane (Q-9b) gets page addresses from a web researcher and needs ea
 
 ## What to build
 
-### `src/fn/net.py`
+### `src/lionet/net.py`
 
 - `HttpError.__init__(self, message: str, status: int | None = None)` keeps `status`; the raise for a non-2xx answer passes `response.status_code`.
 - `class Redirect(HttpError)` with `location: str`. `_send` raises it, recorded as today, for a 301, 302, 303, 307 or 308 that has a `Location` header.
 - `get(url, params=None, *, redirects: int = 0, agent: str | None = None)`: on `Redirect` with hops left, GET `urljoin(current, location)` as its own recorded call (the http and https check of `_request` applies). After more than `redirects` hops, raise `HttpError(f"GET {url} redirected more than {redirects} times")`. A live final answer is also written to the cache file of the first URL, so prefer and replay modes serve it there. When `agent` is set, the request goes out with `User-Agent: {agent}` in place of `net.USER_AGENT`, which holds the repository's address. A call without `agent` keeps today's header.
 - `HttpClient.get` in `contracts.py` (the protocol) gains the same keyword arguments. `tests/helpers.py` `StubHttp.get` takes `**options`.
 
-### `src/fn/contracts.py`
+### `src/lionet/contracts.py`
 
 `page_source` gains `*, kind: Literal["vendor_page", "page"] = "vendor_page", plain: bool = False`. `plain` skips the markdown pass and only applies `normalize`. The id holds `kind` in place of the fixed "vendor_page". Default calls are unchanged. The source kind `page` exists already.
 
-### `src/fn/pageread.py` (new)
+### `src/lionet/pageread.py` (new)
 
-- `MAX_CHARS = 40_000`, `MIN_CHARS = 300`, `MAX_REDIRECTS = 3`, `WORKERS = 6`, `AGENT = "FN"`, `USER_AGENT = "FN/0.1"`, `SKIP = {"script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "template", "iframe"}`, `BLOCKS = {"p", "div", "li", "br", "tr", "td", "dd", "dt", "h1" to "h6", "section", "article", "main", "blockquote"}`.
+- `MAX_CHARS = 40_000`, `MIN_CHARS = 300`, `MAX_REDIRECTS = 3`, `WORKERS = 6`, `AGENT = "Lionet"`, `USER_AGENT = "Lionet/0.1"`, `SKIP = {"script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "template", "iframe"}`, `BLOCKS = {"p", "div", "li", "br", "tr", "td", "dd", "dt", "h1" to "h6", "section", "article", "main", "blockquote"}`.
 - `@dataclass(frozen=True) class Read`: `url: str`, `title: str | None`, `text: str | None`, `failed: str | None`, `truncated: bool = False`.
 - `read_all(ctx: StepContext, urls: list[str]) -> list[Read]`: `read` over `fan_out(..., WORKERS)`, one `Read` per url in order; an exception becomes `failed=f"{type(exc).__name__}: {exc}"`.
 - `read(ctx, url) -> Read`: `allowed` first; then `ctx.http.get(url, redirects=MAX_REDIRECTS, agent=USER_AGENT)`. A body that starts with `%PDF-` fails with `a PDF, not a web page`. Any other body is decoded as UTF-8, else cp1252 with replacement, and goes to `html_text`. The text is cut to `MAX_CHARS` with `truncated` set.
@@ -36,7 +36,7 @@ A 200 page with a `main` of 50 characters and a long body; nested `article` insi
 
 The builder writes every page fixture by hand, with made-up names.
 
-- New `tests/test_pageread.py`, over `net.Client` with `httpx.MockTransport`: each failure reason above; `main` preferred and the body used when `main` is short; nav, script and footer text absent; the 40,000 cut; one robots.txt call for two pages on a host; a 404 robots allows; a 301 chain followed and the final body served in replay mode under the first url; the recorded request of a page fetch and of its robots.txt carries exactly `FN/0.1`; `windows` on a long text with one name, two far-apart names, overlapping parts, no name, and a short text.
+- New `tests/test_pageread.py`, over `net.Client` with `httpx.MockTransport`: each failure reason above; `main` preferred and the body used when `main` is short; nav, script and footer text absent; the 40,000 cut; one robots.txt call for two pages on a host; a 404 robots allows; a 301 chain followed and the final body served in replay mode under the first url; the recorded request of a page fetch and of its robots.txt carries exactly `Lionet/0.1`; `windows` on a long text with one name, two far-apart names, overlapping parts, no name, and a short text.
 - `tests/test_net.py`: `HttpError.status` on a 404; `redirects` follows, caps and refuses a non-http location; `agent` replaces the header and a call without it keeps today's.
 - A `page_source(..., kind="page", plain=True)` test: the kind is `page` and "a_b_c" stays as written.
 
