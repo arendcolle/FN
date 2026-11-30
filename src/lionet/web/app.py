@@ -109,6 +109,9 @@ def create_app(settings: Settings, llm: StructuredLLM | None, http: HttpClient |
                 log.error("request %s failed\n%s", route, error)
                 response = HTMLResponse(error_page(*server_error(request.url.path, error)), 500)
         response.headers.update(SECURITY_HEADERS)
+        if request.url.path.startswith("/static/"):
+            # A deploy changes files under the same URL, so the browser and Cloudflare check the ETag before reuse.
+            response.headers["Cache-Control"] = "no-cache"
         log_request(request, response, (time.perf_counter() - started) * 1000)
         return response
 

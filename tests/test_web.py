@@ -333,6 +333,17 @@ class WebTest(unittest.TestCase):
                 self.assertEqual(response.headers["referrer-policy"], "no-referrer")
         self.assertEqual(client.get("/static/lionet.css").status_code, 200)
 
+    def test_static_files_are_revalidated(self):
+        """Static files carry Cache-Control: no-cache, pages do not.
+
+        A deploy changes a file under the same URL, so a browser or proxy must check its ETag before reusing a copy.
+        """
+        client = self.client()
+        for path in ("/static/map.js", "/static/lionet.css"):
+            with self.subTest(path=path):
+                self.assertEqual(client.get(path).headers.get("cache-control"), "no-cache")
+        self.assertNotIn("cache-control", client.get("/").headers)
+
     def test_foreign_host_is_refused(self):
         client = self.client()
         self.assertEqual(client.get("/", headers={"host": "evil.example"}).status_code, 400)
