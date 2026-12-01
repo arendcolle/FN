@@ -1,0 +1,9 @@
+{
+  "name": "lionet-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.63.0",
+    "sharp": "0.35.5"
+  }
+}
