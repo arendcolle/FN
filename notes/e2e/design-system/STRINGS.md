@@ -8,7 +8,8 @@ This list holds every user-facing string the new and changed parts introduce, gr
 - List/Map switch links: "List", "Map"
 - Map popup, one person: `{name}`, `{role}, {employer}`, `{place}`, "`{n}` new facts" or "1 new fact", "Open profile"; on results, a person not among the shown cards ends with "Show in list" instead
 - Map count marker, accessible name: "`{n}` people near `{city}`", or "`{n}` people here" when nobody has a place text
-- Map popup, count marker: "`{n}` people near `{city}`" or "`{n}` people here", then per person `{name}`, `{role}, {employer}`, "`{n}` new facts"
+- Map hover label, from 900px up: `{name}`, then `{role}` or else `{employer}`; on a count marker "`{n}` people near `{city}`" or "`{n}` people here"
+- Map popup, count marker for one spot: "`{n}` people near `{city}`" or "`{n}` people here", then per person `{name}`, `{role}, {employer}`, "`{n}` new facts"
 - Back link: "Back to the results for “`{question, cut at 60 characters}…`”", "Back to your network", "Back to `{person name}`". No origin known: no back link
 - Undo refused (Banner, failed): "This could not be undone, because `{name}` changed since." with "Open profile"
 - A missing place: no words on the role line, which ends after the employer
