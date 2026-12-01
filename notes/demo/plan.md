@@ -13,7 +13,7 @@ The video walks the main flow in about 60 seconds:
 5. Open a new person and show "Why for this search", their facts and a source link (10s)
 6. Click Add, and the page says "Added to your network" (3s)
 7. Click "Network" in the top bar, and the new person is at the top of the list (3s)
-8. Click the East Coast cluster, and the map zooms in until it splits; click again down to Boston, then click the new person's dot, and their card opens next to it (10s)
+8. Click the East Coast cluster twice, and the map zooms in each time; scroll in on Boston, hover the new person's dot to show their name, then click it, and their card opens next to it (10s)
 9. Fly to Flanders and click the Leuven dot, and its card opens (6s)
 10. Zoom out to the whole network and scroll through the list (8s)
 11. End on the full map (2s)

@@ -11,7 +11,7 @@ const QUESTION = CAST.searches[0].question;
 const PERSON = process.env.DEMO_PERSON ?? "Lotte Verhaeghe";
 const WIDTH = 1440, HEIGHT = 900, SCALE = 2;
 const FRAMES = join(HERE, "frames");
-const BOSTON = [-71.075, 42.355], FLANDERS = [4.15, 51.0];
+const FLANDERS = [4.15, 51.0];
 // Scrolls and map moves play this many times slower while recording and are sped back up in the edit, for more frames.
 const SLOW = 2;
 
@@ -31,7 +31,14 @@ await context.addInitScript(() => {
   let lib;
   Object.defineProperty(window, "maplibregl", {configurable: true, get: () => lib, set(value) {
     const Base = value.Map;
-    value.Map = class extends Base { constructor(options) { super(options); window.demoMap = this; } };
+    value.Map = class extends Base {
+      constructor(options) { super(options); window.demoMap = this; }
+      // The app's own eases (a cluster click) run window.demoSlow times slower while the recorder asks for it.
+      easeTo(options, data) {
+        if (window.demoSlow && options) options = {...options, duration: (options.duration ?? 500) * window.demoSlow};
+        return super.easeTo(options, data);
+      }
+    };
     lib = value;
   }});
 });
@@ -149,21 +156,78 @@ async function settled() {
   await page.waitForLoadState("networkidle").catch(() => {});
 }
 
-const TOUR = [["easeTo", {around: BOSTON, zoom: 11.4, duration: 2200}],
-              ["flyTo", {center: FLANDERS, zoom: 8.3, duration: 3200, curve: 1.6}],
-              ["fitBounds", {bounds: [[-124, 26], [9, 54]], padding: 60, duration: 1800}]];
+const FLY = ["flyTo", {center: FLANDERS, zoom: 8.3, duration: 3200, curve: 1.6}];
+const FIT = ["fitBounds", {bounds: [[-124, 26], [9, 54]], padding: 60, duration: 1800}];
 
-// Warm-up: play the map moves of the take once, so every tile they pass is cached before recording.
-await page.goto(BASE + "/people");
-await mapIdle();
-for (const [method, options] of TOUR) {
-  await page.evaluate(([method, options]) => new Promise((done) => {
-    window.demoMap.once("moveend", done);
-    if (method === "fitBounds") window.demoMap.fitBounds(options.bounds, options);
-    else window.demoMap[method](options);
-  }), [method, {...options, duration: options.duration * SLOW}]);
+// The screen point of the cluster marker that holds the person, or null once the person has a dot of their own.
+async function clusterOf(person) {
+  return page.evaluate(async ([lng, lat]) => {
+    const map = window.demoMap, source = map.getSource("people"), box = map.getContainer().getBoundingClientRect();
+    for (const feature of map.querySourceFeatures("people")) {
+      if (!feature.properties.cluster) continue;
+      const leaves = await source.getClusterLeaves(feature.properties.cluster_id, Infinity, 0);
+      if (leaves.some((leaf) => Math.abs(leaf.geometry.coordinates[0] - lng) + Math.abs(leaf.geometry.coordinates[1] - lat) < 1e-4)) {
+        const p = map.project(feature.geometry.coordinates);
+        return {x: box.x + p.x, y: box.y + p.y};
+      }
+    }
+    return null;
+  }, [person.lon, person.lat]);
+}
+
+async function clickAt(at, hold = 0.12) {
+  await glideTo(at);
+  await pause(hold);
+  mark("click", at);
+  await page.mouse.down();
+  await pause(0.06);
+  await page.mouse.up();
+}
+
+// Clicks the cluster that holds the person up to twice, zooms in on them like a scroll wheel if they are still grouped,
+// hovers their dot so its label shows, then opens their card.
+async function openOnMap(person) {
+  for (let i = 0; i < 2; i++) {
+    const cluster = await clusterOf(person);
+    if (!cluster) break;
+    await page.evaluate((slow) => { window.demoSlow = slow; }, SLOW);
+    const before = current;
+    speed(before * SLOW);
+    await clickAt(cluster, 0.5);
+    await pause(0.3);
+    await mapIdle();
+    speed(before);
+    await page.evaluate(() => { window.demoSlow = 0; });
+    await pause(0.35);
+  }
+  if (await clusterOf(person)) {
+    await glideTo(await mapPoint([person.lon, person.lat]));
+    await pause(0.2);
+    await mapMove("easeTo", {around: [person.lon, person.lat], zoom: 12.6, duration: 1300});
+    await mapIdle();
+  }
+  // The map only sees a hover when the pointer moves onto the dot, so it comes in from the side.
+  const dot = await mapPoint([person.lon, person.lat]);
+  if (Math.hypot(pointer.x - dot.x, pointer.y - dot.y) < 40) await glideTo({x: dot.x - 90, y: dot.y + 60});
+  await glideTo(dot);
+  await pause(1.1);
+  await clickAt(await mapPoint([person.lon, person.lat]));
+  await pause(1.6);
+  await page.keyboard.press("Escape");
+}
+
+// Warm-up: play the map part twice with someone already in the network nearby, so every tile is cached before recording.
+for (let pass = 0; pass < 2; pass++) {
+  await page.goto(BASE + "/people");
+  await mapIdle();
+  await openOnMap(CAST.people.find((p) => p.name === "Elien Goossens"));
+  await mapMove(...FLY);
+  await mapIdle();
+  await openOnMap(CAST.people.find((p) => p.city === "Leuven"));
+  await mapMove(...FIT);
   await mapIdle();
 }
+events.length = 0;
 
 const cdp = await context.newCDPSession(page);
 const frames = [];
@@ -241,24 +305,16 @@ await settled();
 await mapIdle();
 await pause(0.7);
 
-// 7. Into Boston, onto the new person's dot
-await glideTo(await mapPoint(BOSTON));
-await pause(0.2);
-await mapMove(...TOUR[0]);
-await mapIdle();
-const added = CAST.people.find((p) => p.name === PERSON);
-await glideTo(await mapPoint([added.lon, added.lat]));
-await pause(1);
+// 7. Click into the East Coast cluster until Boston splits, then open the new person's card
+await openOnMap(CAST.people.find((p) => p.name === PERSON));
 
-// 8. Fly to Flanders
-await mapMove(...TOUR[1]);
+// 8. Fly to Flanders and open the Leuven card
+await mapMove(...FLY);
 await mapIdle();
-const leuven = CAST.people.find((p) => p.city === "Leuven");
-await glideTo(await mapPoint([leuven.lon, leuven.lat]));
-await pause(1);
+await openOnMap(CAST.people.find((p) => p.city === "Leuven"));
 
 // 9. The whole network, on the map and in the list
-await mapMove(...TOUR[2]);
+await mapMove(...FIT);
 await mapIdle();
 await pause(0.4);
 const rows = page.locator(".lionet-results__list h3");
