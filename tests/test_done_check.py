@@ -1,4 +1,5 @@
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -10,10 +11,12 @@ SKIPPED = (ROOT / "src" / "lionet" / "migrations",)
 
 class DoneCheckTest(unittest.TestCase):
     def test_no_name_of_the_removed_label_is_left_in_src_or_tests(self):
-        """No file under src/ or tests/ names the removed label, its step, column or limit; migrations are history."""
+        """No file git tracks under src/ or tests/ names the removed label, its step, column or limit; migrations are
+        history, and untracked local recordings hold page text, not code."""
         found = []
-        for path in sorted(p for d in ("src", "tests") for p in (ROOT / d).rglob("*") if p.is_file()):
-            if "__pycache__" in path.parts or any(path.is_relative_to(d) for d in SKIPPED):
+        tracked = subprocess.run(["git", "ls-files", "src", "tests"], cwd=ROOT, capture_output=True, text=True, check=True)
+        for path in sorted(ROOT / name for name in tracked.stdout.splitlines()):
+            if not path.is_file() or any(path.is_relative_to(d) for d in SKIPPED):
                 continue
             for number, line in enumerate(path.read_bytes().decode("utf-8", errors="replace").splitlines(), 1):
                 if PATTERN.search(line):
