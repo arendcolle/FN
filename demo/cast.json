@@ -1,0 +1,138 @@
+{
+  "searches": [
+    {
+      "question": "Flemish experts in medical robotics around Boston",
+      "chips": {
+        "topics": [
+          {
+            "text": "medical robotics",
+            "origin": "parsed",
+            "related": [
+              "surgical robotics",
+              "robot-assisted surgery",
+              "rehabilitation robotics",
+              "soft robots",
+              "exoskeletons",
+              "bionic prosthetics",
+              "robotic surgery",
+              "surgical instruments",
+              "surgical robot software"
+            ]
+          }
+        ],
+        "tie": {
+          "text": "Flemish",
+          "origin": "parsed"
+        },
+        "place": {
+          "text": "Boston",
+          "origin": "parsed",
+          "kind": "metro",
+          "need": "nice"
+        }
+      },
+      "hits": [
+        "Lotte Verhaeghe",
+        "Pieter-Jan Claeys",
+        "Anouk De Smedt",
+        "Wout Van Damme",
+        "Hanne Peeters",
+        "Jonas Wouters",
+        "Fien Maes",
+        "Bram Lemmens",
+        "Elien Goossens",
+        "Sander Jacobs",
+        "Margot Willems",
+        "Ruben Hermans"
+      ]
+    },
+    {
+      "question": "Belgian founders and engineers in San Francisco",
+      "days_ago": 5,
+      "chips": {
+        "topics": [
+          {
+            "text": "founders",
+            "origin": "parsed"
+          }
+        ],
+        "tie": {
+          "text": "Belgian",
+          "origin": "parsed"
+        },
+        "place": {
+          "text": "San Francisco",
+          "origin": "parsed",
+          "kind": "metro",
+          "need": "nice"
+        }
+      },
+      "hits": [
+        "Lucas Dewulf",
+        "Emma Van den Broeck",
+        "Charlotte Coppens"
+      ]
+    },
+    {
+      "question": "Flemish researchers in Chicago",
+      "days_ago": 12,
+      "chips": {
+        "topics": [
+          {
+            "text": "researchers",
+            "origin": "parsed"
+          }
+        ],
+        "tie": {
+          "text": "Flemish",
+          "origin": "parsed"
+        },
+        "place": {
+          "text": "Chicago",
+          "origin": "parsed",
+          "kind": "metro",
+          "need": "nice"
+        }
+      },
+      "hits": [
+        "Marie Claes",
+        "Stijn De Clercq"
+      ]
+    }
+  ],
+  "people": [
+    {"name": "Lotte Verhaeghe", "role": "Lead engineer, surgical robotics", "employer": "Charles River Robotics", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3601, "lon": -71.0589, "school": "KU Leuven", "degree": "PhD in mechanical engineering", "topic": "surgical robotics"},
+    {"name": "Pieter-Jan Claeys", "role": "Founder and CEO", "employer": "Beacon Surgical Systems", "city": "Cambridge", "state": "Massachusetts", "country": "US", "lat": 42.3736, "lon": -71.1097, "school": "Ghent University", "degree": "MSc in electromechanical engineering", "topic": "robot-assisted surgery", "network_days": 41},
+    {"name": "Anouk De Smedt", "role": "Research scientist, rehabilitation robotics", "employer": "Back Bay Rehab Lab", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3503, "lon": -71.081, "school": "KU Leuven", "degree": "PhD in biomedical engineering", "topic": "rehabilitation robotics"},
+    {"name": "Wout Van Damme", "role": "Director of clinical robotics", "employer": "Harborline Medical", "city": "Somerville", "state": "Massachusetts", "country": "US", "lat": 42.3876, "lon": -71.0995, "school": "KU Leuven", "degree": "MSc in engineering", "topic": "medical robotics"},
+    {"name": "Hanne Peeters", "role": "Assistant professor of robotics", "employer": "Worcester Institute of Applied Robotics", "city": "Worcester", "state": "Massachusetts", "country": "US", "lat": 42.2626, "lon": -71.8023, "school": "KU Leuven", "degree": "PhD in robotics", "topic": "soft robots for minimally invasive surgery", "network_days": 120},
+    {"name": "Jonas Wouters", "role": "Senior product manager", "employer": "Fenway Bionics", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3467, "lon": -71.0972, "school": "University of Antwerp", "degree": "MBA", "topic": "bionic prosthetics"},
+    {"name": "Fien Maes", "role": "Postdoctoral fellow", "employer": "Longwood Surgical Innovation Center", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3376, "lon": -71.106, "school": "Ghent University", "degree": "PhD in biomedical engineering", "topic": "image-guided robotic surgery"},
+    {"name": "Bram Lemmens", "role": "Robotics software lead", "employer": "Kendall Square Medtech", "city": "Cambridge", "state": "Massachusetts", "country": "US", "lat": 42.3629, "lon": -71.0901, "school": "KU Leuven", "degree": "MSc in computer science", "topic": "surgical robot software"},
+    {"name": "Elien Goossens", "role": "Venture partner, medical devices", "employer": "Commonwealth Health Ventures", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3554, "lon": -71.0605, "school": "UHasselt", "degree": "PhD in biomedical sciences", "topic": "medical robotics investment", "network_days": 9},
+    {"name": "Sander Jacobs", "role": "Mechanical design engineer", "employer": "Charles River Robotics", "city": "Boston", "state": "Massachusetts", "country": "US", "lat": 42.3656, "lon": -71.054, "school": "Ghent University", "degree": "MSc in mechanical engineering", "topic": "surgical instruments"},
+    {"name": "Margot Willems", "role": "Clinical research lead, robotic surgery", "employer": "Beacon Surgical Systems", "city": "Cambridge", "state": "Massachusetts", "country": "US", "lat": 42.377, "lon": -71.1167, "school": "KU Leuven", "degree": "MD", "topic": "robotic surgery trials"},
+    {"name": "Ruben Hermans", "role": "Engineer, exoskeletons", "employer": "Fenway Bionics", "city": "Waltham", "state": "Massachusetts", "country": "US", "lat": 42.3765, "lon": -71.2356, "school": "UHasselt", "degree": "PhD in robotics", "topic": "wearable exoskeletons"},
+    {"name": "Sofie Janssens", "role": "Partner", "employer": "Hudson & Scheldt Advisors", "city": "New York", "state": "New York", "country": "US", "lat": 40.7128, "lon": -74.006, "school": "KU Leuven", "degree": "Master of laws", "topic": "transatlantic trade law", "network_days": 210},
+    {"name": "Thomas Vermeulen", "role": "Head of data science", "employer": "Midtown Analytics", "city": "New York", "state": "New York", "country": "US", "lat": 40.7549, "lon": -73.984, "school": "Ghent University", "degree": "PhD in statistics", "topic": "machine learning", "network_days": 180},
+    {"name": "Laura Mertens", "role": "Curator of design", "employer": "Brooklyn Design Museum", "city": "Brooklyn", "state": "New York", "country": "US", "lat": 40.6782, "lon": -73.9442, "school": "University of Antwerp", "degree": "MA in art history", "topic": "Flemish design", "network_days": 95},
+    {"name": "Kobe Aerts", "role": "Policy analyst", "employer": "Potomac Policy Institute", "city": "Washington", "state": "District of Columbia", "country": "US", "lat": 38.9072, "lon": -77.0369, "school": "KU Leuven", "degree": "MA in European studies", "topic": "EU-US relations", "network_days": 150},
+    {"name": "Nele Desmet", "role": "Senior economist", "employer": "Capitol Development Bank", "city": "Washington", "state": "District of Columbia", "country": "US", "lat": 38.8977, "lon": -77.0365, "school": "Ghent University", "degree": "PhD in economics", "topic": "development economics", "network_days": 64},
+    {"name": "Arne Michiels", "role": "Professor of immunology", "employer": "Chesapeake Medical School", "city": "Baltimore", "state": "Maryland", "country": "US", "lat": 39.2904, "lon": -76.6122, "school": "KU Leuven", "degree": "PhD in medicine", "topic": "immunology", "network_days": 33},
+    {"name": "Emma Van den Broeck", "role": "Vice president of engineering", "employer": "Bayline Cloud", "city": "San Francisco", "state": "California", "country": "US", "lat": 37.7749, "lon": -122.4194, "school": "Ghent University", "degree": "MSc in computer science", "topic": "cloud infrastructure", "network_days": 240},
+    {"name": "Lucas Dewulf", "role": "Founder", "employer": "Mission Street Robotics", "city": "San Francisco", "state": "California", "country": "US", "lat": 37.7599, "lon": -122.4148, "school": "KU Leuven", "degree": "MSc in engineering", "topic": "warehouse robotics", "network_days": 14},
+    {"name": "Charlotte Coppens", "role": "Research scientist", "employer": "Palo Alto Vision Lab", "city": "Palo Alto", "state": "California", "country": "US", "lat": 37.4419, "lon": -122.143, "school": "VUB", "degree": "PhD in computer vision", "topic": "computer vision", "network_days": 77},
+    {"name": "Jens Stevens", "role": "Film producer", "employer": "Sunset Frame Pictures", "city": "Los Angeles", "state": "California", "country": "US", "lat": 34.0522, "lon": -118.2437, "school": "LUCA School of Arts", "degree": "MA in film", "topic": "film production", "network_days": 130},
+    {"name": "Marie Claes", "role": "Professor of materials science", "employer": "Lakeshore Institute of Technology", "city": "Chicago", "state": "Illinois", "country": "US", "lat": 41.8781, "lon": -87.6298, "school": "KU Leuven", "degree": "PhD in materials engineering", "topic": "battery materials", "network_days": 58},
+    {"name": "Stijn De Clercq", "role": "Supply chain director", "employer": "Midwest Chocolate Works", "city": "Chicago", "state": "Illinois", "country": "US", "lat": 41.8919, "lon": -87.6051, "school": "University of Antwerp", "degree": "Master in logistics", "topic": "food supply chains", "network_days": 101},
+    {"name": "Julie Martens", "role": "Honorary consul", "employer": "Peachtree Trade Office", "city": "Atlanta", "state": "Georgia", "country": "US", "lat": 33.749, "lon": -84.388, "school": "Ghent University", "degree": "Master in business economics", "topic": "trade promotion", "network_days": 300},
+    {"name": "Dries Verstraete", "role": "Petroleum engineer turned climate advisor", "employer": "Gulf Energy Transition Group", "city": "Houston", "state": "Texas", "country": "US", "lat": 29.7604, "lon": -95.3698, "school": "KU Leuven", "degree": "MSc in geology", "topic": "energy transition", "network_days": 170},
+    {"name": "Ine Vandenberghe", "role": "Principal engineer", "employer": "Hill Country Chips", "city": "Austin", "state": "Texas", "country": "US", "lat": 30.2672, "lon": -97.7431, "school": "KU Leuven", "degree": "PhD in electrical engineering", "topic": "chip design", "network_days": 45},
+    {"name": "Tim Smets", "role": "Marine biologist", "employer": "Puget Ocean Lab", "city": "Seattle", "state": "Washington", "country": "US", "lat": 47.6062, "lon": -122.3321, "school": "Ghent University", "degree": "PhD in marine biology", "topic": "ocean ecology", "network_days": 88},
+    {"name": "Eline Bogaert", "role": "Chief medical officer", "employer": "Front Range Health", "city": "Denver", "state": "Colorado", "country": "US", "lat": 39.7392, "lon": -104.9903, "school": "UHasselt", "degree": "MD", "topic": "digital health", "network_days": 27},
+    {"name": "Gert Van Hove", "role": "Head of research partnerships", "employer": "Flanders Robotics Cluster", "city": "Leuven", "state": null, "country": "BE", "lat": 50.8798, "lon": 4.7005, "school": "KU Leuven", "degree": "PhD in robotics", "topic": "robotics research", "network_days": 70},
+    {"name": "Katrien Dumon", "role": "Trade commissioner for North America", "employer": "Flemish Trade Desk", "city": "Brussels", "state": null, "country": "BE", "lat": 50.8503, "lon": 4.3517, "school": "VUB", "degree": "Master in political science", "topic": "trade promotion", "network_days": 260},
+    {"name": "Robbe Pauwels", "role": "Professor of biomedical engineering", "employer": "Ghent Medical Engineering Institute", "city": "Ghent", "state": null, "country": "BE", "lat": 51.0543, "lon": 3.7174, "school": "Ghent University", "degree": "PhD in biomedical engineering", "topic": "medical imaging", "network_days": 140},
+    {"name": "Lien Van Aken", "role": "Investment director", "employer": "Scheldt Life Sciences Fund", "city": "Antwerp", "state": null, "country": "BE", "lat": 51.2194, "lon": 4.4025, "school": "University of Antwerp", "degree": "PhD in pharmacy", "topic": "life sciences investment", "network_days": 190}
+  ]
+}
