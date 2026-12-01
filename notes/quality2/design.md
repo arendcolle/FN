@@ -89,7 +89,7 @@ Ruling of 13 November, after the first after-measurement: **W5. A web researcher
 - **U6. A source link opens a readable source page**: a back link, a heading that names the person, one sentence built from the stored fact, the passage in context, a link to the original, and the stored copy behind "Show the stored record".
 - **U7. A card shows one reason line built from a stored fact, at most 15 words, with its source's name, and no quote.** A card without such a fact shows its headline only. Lead's ruling on the second line, where two amendments disagreed: the headings already say topic and tie, so the card's second line says what the heading does not: the tie in words ("Studied at Ghent University") and the place fit ("in New York", "elsewhere in the US", "place unknown").
 - **U8. "Remove from network" for a person and "Not correct" for a fact.** After a fact is removed, its "Removed · Undo" line stays where the fact was and the page returns to that line.
-- **U9. The map opens on the area of the shown people**, with a zoom limit so one person does not open at street level. Count markers that overlap use the map library's own clustering. Markers are buttons with a label such as "4 people near Boston", open with Enter or Space and close with Esc.
+- **U9. The map opens on the area of the shown people**, with a zoom limit so one person does not open at street level. Count markers that overlap use the map library's own clustering. Markers are buttons with a label such as "4 people near Boston". Enter or Space zooms a cluster in and opens the popup of a one-spot count, and Esc closes it.
 
 ### Rulings after the second walkthrough
 

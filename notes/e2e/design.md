@@ -178,7 +178,7 @@ Boundaries:
 | Export | `/people/export.csv`, `/searches/{id}/export.csv` | The filtered network, or one search's kept people, as CSV |
 | Source | `/sources/{id}` | Unchanged |
 
-The header has two links, Search and Network. A dot on the map opens a popup at every screen width, with the name as a link, role and employer, place and "Open profile". From 900px up, clicking a row pans to its dot and opens the same popup. Results and Network share the layout, the map, the popup, the row-to-dot link and the count line, so the product reads as one.
+The header has two links, Search and Network. A dot on the map opens a popup at every screen width, with the name as a link, role and employer, place and "Open profile". From 900px up, clicking a row opens the same popup and pans the map only when the dot is out of view. Results and Network share the layout, the map, the popup, the row-to-dot link and the count line, so the product reads as one.
 
 ## Logging for later work
 
