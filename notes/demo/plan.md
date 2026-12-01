@@ -13,9 +13,12 @@ The video walks the main flow in about 60 seconds:
 5. Open a new person and show "Why for this search", their facts and a source link (10s)
 6. Click Add, and the page says "Added to your network" (3s)
 7. Click "Network" in the top bar, and the new person is at the top of the list (3s)
-8. Zoom the map into the US East Coast, then pan to Belgium (10s)
-9. Scroll through the network list (8s)
-10. End on the full map (2s)
+8. Click the East Coast cluster, and the map zooms in until it splits; click again down to Boston, then click the new person's dot, and their card opens next to it (10s)
+9. Fly to Flanders and click the Leuven dot, and its card opens (6s)
+10. Zoom out to the whole network and scroll through the list (8s)
+11. End on the full map (2s)
+
+The map clicks use the app's own behaviour from the map-hover change: a cluster zooms in, a dot opens its card without moving the list. The fly-over to Flanders stays a scripted move, since no click goes from Boston to Belgium.
 
 ## How the demo server works
 
